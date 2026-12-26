@@ -241,7 +241,7 @@ function startServer(env) {
     for (let i = 0; i < 5; i++) await call('status', 'wrong-key-guess-' + i, '203.0.113.60');
     ok((await call('status', KEY, '203.0.113.60')).status === 429, 'after 5 wrong keys an address is shut out, even with the right key');
     ok((await call('status', KEY, '203.0.113.61')).status === 200, 'other addresses are not shut out');
-    ok((await call('say', KEY, null, '?text=hello')).status === 200 && /admin: say from 203\.0\.113\.50/.test(S.log), 'keeper actions are logged with the address');
+    ok((await call('say', KEY, null, '?text=hello')).status === 200 && await until(() => /admin: say from 203\.0\.113\.50/.test(S.log), 3000), 'keeper actions are logged with the address');
     ok(!S.log.includes(KEY) && !S.log.includes(KEY.slice(0, 12)), 'the key never appears in the log');
     await S.stop();
     for (const weak of ['short-key', 'aaaaaaaaaaaaaaaaaaaa', 'abababababababababab']) {

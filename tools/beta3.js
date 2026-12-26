@@ -63,7 +63,8 @@ const api = http.createServer((req, res) => {
   });
 }).listen(apiPort);
 let hasSdk = true; try { require.resolve('@anthropic-ai/sdk', { paths: [path.join(base, 'server')].concat((process.env.NODE_PATH || '').split(path.delimiter).filter(Boolean)) }); } catch (e) { hasSdk = false; }
-const srv = cp.spawn(process.execPath, [path.join(base, 'server/server.js')], { env: Object.assign({}, process.env, { PORT: String(port), DATA_DIR: tmp, ADMIN_KEY: KEY, ANTHROPIC_API_KEY: 'sk-test', ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + apiPort, TOS_OPERATOR: 'The Test Keeper' }), stdio: ['ignore', 'pipe', 'pipe'] });
+// (CONN_PER_MIN: this test opens hundreds of connections from one address in a minute; the default is 30)
+const srv = cp.spawn(process.execPath, [path.join(base, 'server/server.js')], { env: Object.assign({}, process.env, { PORT: String(port), DATA_DIR: tmp, ADMIN_KEY: KEY, ANTHROPIC_API_KEY: 'sk-test', ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + apiPort, TOS_OPERATOR: 'The Test Keeper', CONN_PER_MIN: '1000' }), stdio: ['ignore', 'pipe', 'pipe'] });
 srv.stdout.on('data', d => log += d); srv.stderr.on('data', d => log += d);
 function pre(msg) { return new Promise((res) => { const ws = new WebSocket('ws://127.0.0.1:' + port + '/ws'); ws.onopen = () => ws.send(JSON.stringify(msg)); ws.onmessage = (ev) => res(JSON.parse(ev.data)); ws.onclose = () => res(null); }); }
 function rider(name, token) {
