@@ -9,7 +9,8 @@ const { D } = S;
 let failed = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed++; };
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 const KEY = 'test-keeper-key-0123456789';
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tsbeta2-'));
+// the Azure part needs saves under /home (the server refuses anything else there), so use /home when it can be written
+let tmp; try { tmp = fs.mkdtempSync('/home/tsbeta2-'); process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { } }); } catch (e) { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tsbeta2-')); }
 const port = 20000 + Math.floor(Math.random() * 20000);
 let log = '';
 function start(extra) {
@@ -58,7 +59,7 @@ function roster(token) {
   const cfg = (await get('/config.js')).body.toString();
   ok(/SR_CONFIG\.realm = window\.SR_CONFIG\.realm \|\| 'online'/.test(cfg), 'the page this server sends starts players on the Online realm');
   ok((await get('/tools/beta2.js')).code === 404 && (await get('/server/server.js')).code === 404 && (await get('/docs/WORLD_PLAN.md')).code === 404, 'tests, the server code and the notes are not sent');
-  const hz = (await get('/healthz')).body.toString(); ok(hz.startsWith('ok 0') && hz.includes(D.VERSION), 'the health check shows riders and version (' + hz + ')');
+  const hz = (await get('/healthz')).body.toString(); ok(hz === 'ok', 'the health check says only ok (' + hz + ')');
   // keeper tools
   ok((await get('/admin/players')).code === 403 && (await get('/admin/players', { 'X-Admin-Key': KEY.slice(0, -1) + 'x' })).code === 403, 'the keeper tools refuse a missing or wrong key');
   const a = await rider('Ashrider', '', '203.0.113.7:51234'), b = await rider('Bramble', '', '198.51.100.9:40000');

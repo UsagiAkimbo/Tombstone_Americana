@@ -93,7 +93,9 @@ const { D, W } = S;
 const ENV = process.env;
 const num = (v, d) => (v != null && v !== '' && isFinite(+v) ? +v : d);
 const PORT = num(ENV.PORT, 8080);
-const SERVE_STATIC = ENV.SERVE_STATIC !== '0';                 // 0 on Railway when the page lives on Vercel
+// security 12: 0, false, off or no (any case) turn the page's files off; unset or anything else leaves them on
+const offWord = (v) => /^(0|false|off|no)$/i.test(String(v == null ? '' : v).trim());
+const SERVE_STATIC = !offWord(ENV.SERVE_STATIC);                // off when the page lives on Vercel
 // a page address as a browser sends it in the Origin header: scheme://host[:port], lower case, no path or trailing slash
 // (security 1: the setting may be written with a slash or a path; a wildcard is never accepted)
 function normOrigin(v) {
@@ -136,6 +138,7 @@ const MAX_MSG = 4 * 1024;                                       // the largest c
 const JOIN_TIMEOUT = 10000;                                     // a connection that hasn't signed in and joined by then is closed
 const TICK = 1 / 30, SNAP_EVERY = 3;                            // 30 Hz world, 10 Hz snapshots
 const ROOT = path.resolve(__dirname, '..');
+const ROOT_REAL = (() => { try { return fs.realpathSync(ROOT); } catch (e) { return ROOT; } })();
 const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 // security 13: one log line per kind and address a minute at most, never a secret or token
 const secSeen = new Map();
@@ -191,10 +194,14 @@ function cachedFile(file, cb) {
 }
 function plain(res, code, text) { res.writeHead(code, Object.assign({ 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }, SEC_HEADERS)); res.end(text); }
 const server = http.createServer({ headersTimeout: 15000, requestTimeout: 30000, connectionsCheckingInterval: 5000 }, (req, res) => {   // security 6: slow HTTP requests can't hold sockets open
+  // security 12: an error while answering gets a plain reply, never a stack trace or a crash
+  try { handleHttp(req, res); } catch (e) { console.error('request error', e && e.message); try { if (!res.headersSent) plain(res, 500, 'server error'); else res.end(); } catch (e2) { } }
+});
+function handleHttp(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD' && !(req.method === 'POST' && String(req.url || '').startsWith('/admin/'))) return plain(res, 405, 'method not allowed');
   let p;
   try { p = decodeURIComponent((req.url || '/').split('?')[0]); } catch (e) { return plain(res, 400, 'bad request'); }
-  if (p === '/healthz') return plain(res, 200, 'ok ' + clients.size + ' ' + D.VERSION);
+  if (p === '/healthz') return plain(res, 200, 'ok');   // security 12: says only that the server is up (riders and version are on /admin/status)
   if (p.startsWith('/admin/')) return admin(req, res, p.slice(7));
   if (!SERVE_STATIC) return plain(res, 200, 'Sundown Reach server. Open the game page to play.');
   if (p === '/' || p === '') p = '/index.html';
@@ -202,6 +209,9 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 30000,
   const file = path.resolve(ROOT, '.' + p);
   const rel = path.relative(ROOT, file).split(path.sep).join('/').toLowerCase();
   if (!file.startsWith(ROOT + path.sep) || rel.startsWith('server/') || rel.startsWith('node_modules/') || rel.startsWith('tools/') || rel.startsWith('docs/') || rel.startsWith('assets/terrain-src/') || rel.split('/').some(s => s.startsWith('.')) || !STATIC_EXT.has(path.extname(rel))) return plain(res, 404, 'not found');
+  // security 12: follow links and serve only real files inside the game folder, never anything in the save folder
+  let real; try { real = fs.realpathSync(file); } catch (e) { return plain(res, 404, 'not found'); }
+  if (!real.startsWith(ROOT_REAL + path.sep) || real === DATA_DIR || real.startsWith(DATA_DIR + path.sep)) return plain(res, 404, 'not found');
   cachedFile(file, (err, f) => {
     if (err) return plain(res, 404, 'not found');
     const h = Object.assign({ 'Content-Type': MIME[path.extname(file).toLowerCase()], 'Cache-Control': 'no-cache', ETag: f.etag, Vary: 'Accept-Encoding' }, SEC_HEADERS);
@@ -211,7 +221,7 @@ const server = http.createServer({ headersTimeout: 15000, requestTimeout: 30000,
     const body = gz ? f.gz : f.raw; h['Content-Length'] = body.length;
     res.writeHead(200, h); res.end(req.method === 'HEAD' ? undefined : body);
   });
-});
+}
 server.on('clientError', (err, socket) => { try { socket.end(err && err.code === 'ERR_HTTP_REQUEST_TIMEOUT' ? 'HTTP/1.1 408 Request Timeout\r\n\r\n' : 'HTTP/1.1 400 Bad Request\r\n\r\n'); setTimeout(() => socket.destroy(), 1000).unref(); } catch (e) { } });
 
 // ---------------- minimal RFC 6455 websocket (text frames only) ----------------
@@ -721,6 +731,8 @@ function shutdown() {
 }
 process.on('SIGINT', shutdown); process.on('SIGTERM', shutdown);
 // a crash still saves everyone before the host restarts the server
+// security 5: a failed promise somewhere (a sign-in, a keeper call) is logged, not allowed to stop the server for everyone
+process.on('unhandledRejection', (e) => console.error('unhandled error', e && e.message));
 process.on('uncaughtException', (e) => { console.error('crash', e && e.stack); if (!stopping) { stopping = true; saveAll(); } process.exit(1); });
 
 prewarm();

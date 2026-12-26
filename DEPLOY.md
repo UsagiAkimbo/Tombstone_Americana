@@ -54,7 +54,7 @@ itself and starts on the Online realm, and nothing else needs hosting.
    Kudu console) and run `cd /home/site/wwwroot && npm install`, then restart. Claude Opus 5.6 needs your Anthropic
    organization on the standard 30-day data retention; a zero-data-retention organization should set `AI_MODEL=claude-opus-5-5`.
 6. **Monitoring > Health check:** path `/healthz`, Save.
-7. **Check it.** Open `https://<app>.azurewebsites.net/healthz`: it shows `ok`, the number of riders and the version.
+7. **Check it.** Open `https://<app>.azurewebsites.net/healthz`: it shows `ok`. (The number of riders and the version are on the keeper's `/admin/status`.)
    Open `https://<app>.azurewebsites.net`, create a rider, **Enter**. Open a second browser to see two riders.
    The log stream (Monitoring > Log stream) shows `server on port ... on Azure, accounts required, AI review on (claude-opus-5-6),
    keeper tools on` and each join. Open `https://<app>.azurewebsites.net/terms.html` and check your name and contact.
@@ -106,7 +106,7 @@ headers; its content security policy allows connections to `wss://*.up.railway.a
 to your own domain, add that `wss://` address there.
 
 ### 4. Check it
-- `https://<name>.up.railway.app/healthz` shows `ok` and the number of connected players.
+- `https://<name>.up.railway.app/healthz` shows `ok`.
 - Open the Vercel page, make a character, **Play online**.
 
 ## The keeper's desk (0.70.3)

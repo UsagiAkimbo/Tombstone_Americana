@@ -362,6 +362,23 @@ function startServer(env) {
     r.c.sock.destroy();
   }
 
+  // ===== static files, /healthz and error replies (item 12, addendum D) =====
+  {
+    for (const v of ['0', 'false', 'OFF', ' no ']) { const S = startServer({ SERVE_STATIC: v }); await S.ready; const r = await httpGet(S.port, '/index.html'); ok(r.status === 200 && !/<html/i.test(r.body) && /matches only/.test(S.log), 'SERVE_STATIC=' + JSON.stringify(v) + ' turns the page\'s files off'); await S.stop(); }
+    const dataIn = path.resolve(base, 'server', 'data-sectest-' + process.pid); fs.mkdirSync(dataIn, { recursive: true });
+    const S = startServer({ SERVE_STATIC: '1', DATA_DIR: dataIn }); await S.ready;
+    const g = (p) => httpGet(S.port, p);
+    ok((await g('/index.html')).status === 200, 'with SERVE_STATIC=1 the page is served');
+    const blocked = ['/server/server.js', '/server/accounts.js', '/tools/security.js', '/docs/SEASONS.md', '/.git/config', '/.env', '/.github/workflows/main_tombstone-americana.yml', '/package.json', '/DEPLOY.md', '/server/data-sectest-' + process.pid + '/accounts.json',
+      '/..%2fserver%2fserver.js', '/js/..%2f..%2fserver/server.js', '/%2e%2e/%2e%2e/etc/passwd', '/js/%2e%2e/server/accounts.js', '/index.html%00.js', '/SERVER/server.js'];
+    const res = []; for (const p of blocked) res.push([p, (await g(p)).status]);
+    ok(res.every(([, st]) => st === 404 || st === 400), 'source, saves, .env, .git, workflows, docs and path tricks are never served (' + res.filter(([, st]) => st !== 404 && st !== 400).map(x => x.join(' ')).join(', ') + ')');
+    const hz = await g('/healthz'); ok(hz.status === 200 && hz.body === 'ok', '/healthz says only "ok" (no riders, version or paths)');
+    const nf = await g('/nope.js'), bad = await g('/%E0%A4%A'), m = await httpGet(S.port, '/index.html', {}, 'DELETE');
+    ok([nf, bad, m].every(r => r.body.length < 40 && !/at |\/home\/|\/tmp\/|Error|node:/.test(r.body)) && hz.headers['x-content-type-options'] === 'nosniff', 'error replies are short and plain, with no paths or stack traces');
+    await S.stop(); fs.rmSync(dataIn, { recursive: true, force: true });
+  }
+
   console.log(failed ? failed + ' FAILED' : 'ALL PASS');
   process.exit(failed ? 1 : 0);
 })();
