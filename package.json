@@ -1,0 +1,15 @@
+{
+  "name": "tombstone-americana-server",
+  "version": "0.72.0",
+  "private": true,
+  "description": "Tombstone: Americana game server and page (one optional package: the Anthropic SDK, for AI review of moderation cases)",
+  "scripts": {
+    "start": "node server/server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "optionalDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
+  }
+}

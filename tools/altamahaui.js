@@ -1,0 +1,2 @@
+// 0.69 the Altamaha in the page (jsdom): builds within budget, the pickups, the tickets, the flag button; then the Fort King George and Belle Noire interiors.
+require('./zoneui.js')({ n: 'the Altamaha (0.69)', map: 'altamaha', tex: 'bayougrass', picks: ['ar_plug', 'ar_pin'], capital: 'phoenix', capStation: 'phx_station', ticket: 'Altamaha', station: 'ar_landing', back: 'Phoenix', lvl: 40, interiors: ['kinggeorge', 'bellenoire'] });

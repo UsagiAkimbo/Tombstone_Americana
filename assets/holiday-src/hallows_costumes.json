@@ -1,0 +1,44 @@
+[
+ {
+  "name": "hallows_witchhat",
+  "slot": "head",
+  "fits": [
+   "human",
+   "beast",
+   "float"
+  ],
+  "tris": 210,
+  "glow": false
+ },
+ {
+  "name": "hallows_pumpkinhelm",
+  "slot": "helm",
+  "fits": [
+   "human",
+   "float"
+  ],
+  "tris": 211,
+  "glow": true
+ },
+ {
+  "name": "hallows_horns",
+  "slot": "head",
+  "fits": [
+   "human",
+   "beast"
+  ],
+  "tris": 164,
+  "glow": false
+ },
+ {
+  "name": "hallows_batband",
+  "slot": "head",
+  "fits": [
+   "human",
+   "beast",
+   "float"
+  ],
+  "tris": 116,
+  "glow": false
+ }
+]

@@ -1,0 +1,2 @@
+// 0.68 the Comstock in the page (jsdom): builds within budget, the pickups, the tickets, the flag button; then the Opera House and the Gilded Hourglass interiors.
+require('./zoneui.js')({ n: 'the Comstock (0.68)', map: 'comstock', tex: 'caliche', picks: ['cs_pail', 'cs_fuse'], capital: 'phoenix', capStation: 'phx_station', ticket: 'Comstock', station: 'cs_station', back: 'Phoenix', lvl: 30, interiors: ['piper', 'hourglass'] });

@@ -1,0 +1,2 @@
+// 0.70 Death Valley in the page (jsdom): builds within budget, the pickups, the tickets, the flag button; then the Ubehebe Crater and Deep Web interiors.
+require('./zoneui.js')({ n: 'Death Valley (0.70)', map: 'deathvalley', tex: 'caliche', picks: ['dv_cotton', 'dv_sac'], capital: 'phoenix', capStation: 'phx_station', ticket: 'Death Valley', station: 'dv_stage', back: 'Phoenix', lvl: 50, interiors: ['ubehebe', 'deepweb'] });

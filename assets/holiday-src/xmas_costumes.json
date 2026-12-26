@@ -1,0 +1,65 @@
+[
+ {
+  "name": "xmas_santahat",
+  "slot": "head",
+  "fits": [
+   "human",
+   "beast",
+   "float"
+  ],
+  "tris": 212,
+  "glow": false
+ },
+ {
+  "name": "xmas_elfhat",
+  "slot": "head",
+  "fits": [
+   "human",
+   "beast",
+   "float"
+  ],
+  "tris": 240,
+  "glow": false
+ },
+ {
+  "name": "xmas_antlers",
+  "slot": "head",
+  "fits": [
+   "human",
+   "beast"
+  ],
+  "tris": 236,
+  "glow": false
+ },
+ {
+  "name": "xmas_hollycrown",
+  "slot": "head",
+  "fits": [
+   "human",
+   "beast",
+   "float"
+  ],
+  "tris": 240,
+  "glow": false
+ },
+ {
+  "name": "xmas_scarf",
+  "slot": "neck",
+  "fits": [
+   "human",
+   "beast"
+  ],
+  "tris": 176,
+  "glow": false
+ },
+ {
+  "name": "xmas_wreathcollar",
+  "slot": "neck",
+  "fits": [
+   "human",
+   "beast"
+  ],
+  "tris": 208,
+  "glow": false
+ }
+]

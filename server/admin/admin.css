@@ -1,0 +1,19 @@
+body { margin: 0; background: #140b05; color: #efe4cc; font: 15px/1.5 system-ui, sans-serif; }
+header { display: flex; align-items: baseline; gap: 16px; padding: 12px 20px; background: #24160b; border-bottom: 1px solid #6b5a40; }
+h1 { margin: 0; font: 600 20px Georgia, serif; color: #e8b060; }
+.dim { color: #b8a888; } .err { color: #ff8a70; } .ok { color: #9be08a; }
+.panel, main { max-width: 1000px; margin: 18px auto; padding: 0 16px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+input, select, textarea, button { background: #1d1610; color: #efe4cc; border: 1px solid #6b5a40; border-radius: 4px; padding: 6px 9px; font: inherit; }
+button { cursor: pointer; background: #3a2612; } button:hover { background: #4d3318; } button.on { background: #6b4518; border-color: #c89a52; }
+button.primary { background: #7a4f16; border-color: #e0a84e; } button.danger { background: #6a2015; border-color: #c05040; }
+nav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.case { border: 1px solid #5a4630; border-radius: 6px; margin: 12px 0; padding: 12px 14px; background: #1c120a; }
+.case h3 { margin: 0 0 6px; font-size: 16px; } .tag { display: inline-block; padding: 1px 7px; border-radius: 10px; background: #3a2612; font-size: 12px; margin-right: 6px; }
+.tag.report { background: #4a3010; } .tag.strike { background: #5a1a10; } .tag.appeal { background: #1a3a4a; }
+.chat { max-height: 220px; overflow: auto; background: #120a05; border: 1px solid #3a2a1a; border-radius: 4px; padding: 6px 8px; font: 13px/1.45 ui-monospace, monospace; white-space: pre-wrap; }
+.chat .subj { color: #ffcf8a; } .chat .refused { color: #ff8a70; }
+.ai { border-left: 3px solid #c89a52; padding: 6px 10px; margin: 10px 0; background: #22170c; }
+.ai b { color: #f0c878; } .decide { margin-top: 10px; display: grid; gap: 8px; }
+.decide textarea { width: 100%; min-height: 48px; box-sizing: border-box; }
+table { width: 100%; border-collapse: collapse; } td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid #3a2a1a; }

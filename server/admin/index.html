@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tombstone: Americana · Keeper</title>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<header>
+  <h1>Keeper's desk</h1>
+  <span id="status" class="dim">Not signed in</span>
+</header>
+<section id="login" class="panel">
+  <p>Enter the server's <b>ADMIN_KEY</b>. It stays in this browser tab only.</p>
+  <div class="row"><input id="key" type="password" placeholder="Keeper key" autocomplete="off"><button id="go">Open</button></div>
+  <p id="lmsg" class="err"></p>
+</section>
+<main id="desk" hidden>
+  <nav>
+    <button data-tab="open" class="on">Open cases <span id="nopen"></span></button>
+    <button data-tab="decided">Decided</button>
+    <button data-tab="players">Riders online</button>
+    <button data-tab="bans">Bans</button>
+    <button data-tab="say">Message everyone · passwords</button>
+  </nav>
+  <div id="view"></div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

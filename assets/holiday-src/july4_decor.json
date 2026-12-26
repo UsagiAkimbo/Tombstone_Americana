@@ -1,0 +1,72 @@
+[
+ {
+  "name": "july4_bandstand",
+  "kind": "centerpiece",
+  "r": 3.09,
+  "h": 6.73,
+  "tris": 1522,
+  "glow": false,
+  "n": 1,
+  "nTown": 0
+ },
+ {
+  "name": "july4_flagpole",
+  "kind": "street",
+  "r": 2.56,
+  "h": 8.23,
+  "tris": 392,
+  "glow": false,
+  "n": 3,
+  "nTown": 1
+ },
+ {
+  "name": "july4_fireworks",
+  "kind": "scatter",
+  "r": 1.35,
+  "h": 1.88,
+  "tris": 222,
+  "glow": true,
+  "n": 3,
+  "nTown": 0
+ },
+ {
+  "name": "july4_picnic",
+  "kind": "scatter",
+  "r": 1.46,
+  "h": 1.15,
+  "tris": 390,
+  "glow": false,
+  "n": 3,
+  "nTown": 1
+ },
+ {
+  "name": "july4_barrel",
+  "kind": "porch",
+  "r": 0.81,
+  "h": 1.67,
+  "tris": 192,
+  "glow": false,
+  "n": 5,
+  "nTown": 2
+ },
+ {
+  "name": "july4_arch",
+  "kind": "arch",
+  "r": 4.26,
+  "h": 5.5,
+  "tris": 610,
+  "glow": false,
+  "n": 2,
+  "nTown": 0
+ },
+ {
+  "name": "july4_lantern_post",
+  "kind": "street",
+  "r": 0.98,
+  "h": 2.7,
+  "tris": 216,
+  "glow": true,
+  "n": 6,
+  "nTown": 2
+ }
+]

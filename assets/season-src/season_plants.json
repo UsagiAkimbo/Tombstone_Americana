@@ -1,0 +1,50 @@
+[
+ {
+  "name": "season_pasqueflower",
+  "tris": 250,
+  "h": 0.62,
+  "r": 0.42
+ },
+ {
+  "name": "season_desertmarigold",
+  "tris": 296,
+  "h": 0.67,
+  "r": 0.44
+ },
+ {
+  "name": "season_blackberry",
+  "tris": 288,
+  "h": 0.92,
+  "r": 0.88
+ },
+ {
+  "name": "season_pricklypear",
+  "tris": 254,
+  "h": 1.14,
+  "r": 0.6
+ },
+ {
+  "name": "season_pawpaw",
+  "tris": 298,
+  "h": 2.48,
+  "r": 0.92
+ },
+ {
+  "name": "season_pinyon",
+  "tris": 272,
+  "h": 2.48,
+  "r": 1.12
+ },
+ {
+  "name": "season_wintergreen",
+  "tris": 242,
+  "h": 0.52,
+  "r": 0.62
+ },
+ {
+  "name": "season_yaupon",
+  "tris": 296,
+  "h": 1.12,
+  "r": 0.77
+ }
+]

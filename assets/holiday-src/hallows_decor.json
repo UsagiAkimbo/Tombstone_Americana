@@ -1,0 +1,92 @@
+[
+ {
+  "name": "hallows_pumpkins",
+  "kind": "centerpiece",
+  "r": 2.07,
+  "h": 2.82,
+  "tris": 1332,
+  "glow": true,
+  "n": 1,
+  "nTown": 1
+ },
+ {
+  "name": "hallows_scarecrow",
+  "kind": "street",
+  "r": 1.1,
+  "h": 2.9,
+  "tris": 373,
+  "glow": false,
+  "n": 2,
+  "nTown": 1
+ },
+ {
+  "name": "hallows_haybales",
+  "kind": "scatter",
+  "r": 1.21,
+  "h": 1.4,
+  "tris": 220,
+  "glow": false,
+  "n": 4,
+  "nTown": 1
+ },
+ {
+  "name": "hallows_deadtree",
+  "kind": "street",
+  "r": 1.78,
+  "h": 5.96,
+  "tris": 438,
+  "glow": true,
+  "n": 2,
+  "nTown": 0
+ },
+ {
+  "name": "hallows_tombstones",
+  "kind": "scatter",
+  "r": 1.44,
+  "h": 1.17,
+  "tris": 270,
+  "glow": false,
+  "n": 3,
+  "nTown": 0
+ },
+ {
+  "name": "hallows_cauldron",
+  "kind": "street",
+  "r": 1.05,
+  "h": 2.34,
+  "tris": 286,
+  "glow": true,
+  "n": 1,
+  "nTown": 0
+ },
+ {
+  "name": "hallows_cornshock",
+  "kind": "porch",
+  "r": 1.34,
+  "h": 2.48,
+  "tris": 186,
+  "glow": false,
+  "n": 4,
+  "nTown": 1
+ },
+ {
+  "name": "hallows_arch",
+  "kind": "arch",
+  "r": 4.36,
+  "h": 5.5,
+  "tris": 825,
+  "glow": true,
+  "n": 2,
+  "nTown": 0
+ },
+ {
+  "name": "hallows_blackcat",
+  "kind": "porch",
+  "r": 0.64,
+  "h": 2.21,
+  "tris": 183,
+  "glow": true,
+  "n": 3,
+  "nTown": 0
+ }
+]

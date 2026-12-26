@@ -1,0 +1,38 @@
+[
+ {
+  "name": "season_snowdrift",
+  "tris": 50,
+  "h": 0.375,
+  "r": 0.99
+ },
+ {
+  "name": "season_leafpile",
+  "tris": 116,
+  "h": 0.341,
+  "r": 0.99
+ },
+ {
+  "name": "season_wildflowers",
+  "tris": 120,
+  "h": 0.505,
+  "r": 0.39
+ },
+ {
+  "name": "season_puddle",
+  "tris": 21,
+  "h": 0.022,
+  "r": 0.87
+ },
+ {
+  "name": "season_tumbleweed",
+  "tris": 120,
+  "h": 0.821,
+  "r": 0.48
+ },
+ {
+  "name": "season_deadgrass",
+  "tris": 114,
+  "h": 0.53,
+  "r": 0.44
+ }
+]

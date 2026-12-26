@@ -1,0 +1,45 @@
+[
+ {
+  "name": "valentine_heartband",
+  "slot": "head",
+  "fits": [
+   "human",
+   "beast",
+   "float"
+  ],
+  "tris": 208,
+  "glow": false
+ },
+ {
+  "name": "valentine_rosecrown",
+  "slot": "head",
+  "fits": [
+   "human",
+   "beast",
+   "float"
+  ],
+  "tris": 240,
+  "glow": false
+ },
+ {
+  "name": "valentine_bow",
+  "slot": "head",
+  "fits": [
+   "human",
+   "beast",
+   "float"
+  ],
+  "tris": 120,
+  "glow": false
+ },
+ {
+  "name": "valentine_bowtie",
+  "slot": "neck",
+  "fits": [
+   "human",
+   "beast"
+  ],
+  "tris": 192,
+  "glow": false
+ }
+]

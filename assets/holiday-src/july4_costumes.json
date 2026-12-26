@@ -1,0 +1,45 @@
+[
+ {
+  "name": "july4_tophat",
+  "slot": "head",
+  "fits": [
+   "human",
+   "beast",
+   "float"
+  ],
+  "tris": 222,
+  "glow": false
+ },
+ {
+  "name": "july4_tricorn",
+  "slot": "head",
+  "fits": [
+   "human",
+   "beast",
+   "float"
+  ],
+  "tris": 198,
+  "glow": false
+ },
+ {
+  "name": "july4_bandana",
+  "slot": "neck",
+  "fits": [
+   "human",
+   "beast"
+  ],
+  "tris": 206,
+  "glow": false
+ },
+ {
+  "name": "july4_starcrown",
+  "slot": "head",
+  "fits": [
+   "human",
+   "beast",
+   "float"
+  ],
+  "tris": 170,
+  "glow": false
+ }
+]

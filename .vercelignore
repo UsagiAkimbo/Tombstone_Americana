@@ -1,0 +1,15 @@
+# Allowlist: Vercel uploads only the game page. server/, saves and docs stay off the page host.
+/*
+!index.html
+!terms.html
+!style.css
+!config.js
+!js
+!shared
+!holidays
+!vendor
+!vercel.json
+!assets
+assets/*
+!assets/icons.jpg
+!assets/logo.webp
