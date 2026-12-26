@@ -12,6 +12,8 @@ const SCRYPT = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 
 module.exports = function makeAccounts(o) {
   const { dir, writeAtomic, writeAtomicSync, hashTok, nameAllowed, acctHasRiders } = o;
+  const log = typeof o.log === 'function' ? o.log : () => { };   // security 13: failed sign-ins (the name only, cleaned; never a password)
+  const safeName = (u) => String(u || '').replace(/[^A-Za-z0-9_.-]/g, '?').slice(0, 20) || '(blank)';
   const FILE = path.join(dir, 'accounts.json'), SFILE = path.join(dir, 'sessions.json');
   let users = {}, sessions = {};
   try { const a = JSON.parse(fs.readFileSync(FILE, 'utf8')); if (a && a.users) users = a.users; } catch (e) { }
@@ -53,7 +55,7 @@ module.exports = function makeAccounts(o) {
     USER_RE,
     // { user, pass, agree, tos, legacyToken }
     async register(m, ip) {
-      if (ipCount('m', ip) >= IP_MAKE) return { err: 'Too many new accounts from this address. Wait a few minutes.' };
+      if (ipCount('m', ip) >= IP_MAKE) { log('limit', ip, 'new account refused: too many from this address'); return { err: 'Too many new accounts from this address. Wait a few minutes.' }; }
       const user = String(m.user || '').trim(), pass = m.pass;
       const bad = checkNew(user, pass); if (bad) return { err: bad };
       if (m.tos !== o.TOS_VERSION || m.agree !== true) return { err: 'Please read and agree to the Terms of Service first.' };
@@ -70,7 +72,7 @@ module.exports = function makeAccounts(o) {
       return { token: newSession(acct, user), user, acct };
     },
     async login(m, ip) {
-      if (ipCount('f', ip) >= IP_MAX) return { err: 'Too many tries from this address. Wait a few minutes.' };
+      if (ipCount('f', ip) >= IP_MAX) { log('limit', ip, 'sign-in refused: too many wrong passwords from this address'); return { err: 'Too many tries from this address. Wait a few minutes.' }; }
       const key = String(m.user || '').trim().toLowerCase(), U = own(users, key) ? users[key] : null;
       if (U && U.lockUntil > Date.now()) return { err: 'Too many wrong passwords. Try again in ' + Math.ceil((U.lockUntil - Date.now()) / 60000) + ' minutes.' };
       // the same work for a missing user, so timing doesn't tell which usernames exist
@@ -78,7 +80,8 @@ module.exports = function makeAccounts(o) {
       const k = await scrypt(typeof m.pass === 'string' ? m.pass.slice(0, 128) : '', salt);
       if (!U || !crypto.timingSafeEqual(k, Buffer.from(U.hash, 'base64'))) {
         ipCount('f', ip, true);
-        if (U) { U.fails = (U.fails || 0) + 1; if (U.fails >= MAX_FAILS) { U.lockUntil = Date.now() + LOCK_MS; U.fails = 0; } save(); }
+        if (U) { U.fails = (U.fails || 0) + 1; if (U.fails >= MAX_FAILS) { U.lockUntil = Date.now() + LOCK_MS; U.fails = 0; log('lock', ip, 'account ' + safeName(U.u) + ' locked for 15 minutes after ' + MAX_FAILS + ' wrong passwords'); } save(); }
+        log('login', ip, 'failed sign-in for ' + safeName(m.user) + (U ? '' : ' (no such account)'));
         return { err: 'Wrong username or password.' };
       }
       U.fails = 0; U.lockUntil = 0; U.last = new Date().toISOString();
@@ -97,11 +100,21 @@ module.exports = function makeAccounts(o) {
       U.fails = 0; U.lockUntil = 0; for (const h in sessions) if (sessions[h].acct === U.acct) delete sessions[h];
       save(); return { user: U.u, temp };
     },
-    async passwd(m) {
+    async passwd(m, ip) {
       const s = this.resolve(m.token); if (!s) return { err: 'Sign in again first.' };
       const key = s.user.toLowerCase(), U = users[key]; if (!U) return { err: 'Sign in again first.' };
+      // security 4: guessing the current password counts like wrong sign-ins (per address and per account), so a
+      // stolen session can't be used to find the password
+      if (ipCount('f', ip) >= IP_MAX) { log('limit', ip, 'password change refused: too many wrong passwords from this address'); return { err: 'Too many tries from this address. Wait a few minutes.' }; }
+      if (U.lockUntil > Date.now()) return { err: 'Too many wrong passwords. Try again in ' + Math.ceil((U.lockUntil - Date.now()) / 60000) + ' minutes.' };
       const k = await scrypt(typeof m.old === 'string' ? m.old.slice(0, 128) : '', Buffer.from(U.salt, 'base64'));
-      if (!crypto.timingSafeEqual(k, Buffer.from(U.hash, 'base64'))) return { err: 'Your current password is wrong.' };
+      if (!crypto.timingSafeEqual(k, Buffer.from(U.hash, 'base64'))) {
+        ipCount('f', ip, true); U.fails = (U.fails || 0) + 1;
+        if (U.fails >= MAX_FAILS) { U.lockUntil = Date.now() + LOCK_MS; U.fails = 0; log('lock', ip, 'account ' + safeName(U.u) + ' locked for 15 minutes after ' + MAX_FAILS + ' wrong passwords'); }
+        save(); log('login', ip, 'wrong current password in a password change for ' + safeName(U.u));
+        return { err: 'Your current password is wrong.' };
+      }
+      U.fails = 0;
       const bad = checkNew(U.u, m.pass); if (bad) return { err: bad };
       const salt = crypto.randomBytes(16); U.salt = salt.toString('base64'); U.hash = (await scrypt(m.pass, salt)).toString('base64');
       for (const h in sessions) if (sessions[h].acct === U.acct) delete sessions[h];   // sign out everywhere else

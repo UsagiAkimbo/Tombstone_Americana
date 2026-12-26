@@ -340,7 +340,7 @@ const BAD = /admin|moderator|claude|anthropic|sheriff|staff/i;
 // ---------------- 0.70.2-0.70.3: accounts, the keeper's tools, cases, bans and appeals ----------------
 const TOS_VERSION = '2026-12-25';                                  // the Terms of Service players agree to (terms.html)
 const REQUIRE_LOGIN = ENV.REQUIRE_LOGIN !== '0';                   // 0.70.3: online play needs an account (0 lets rider keys in)
-const A = require('./accounts.js')({ dir: DATA_DIR, writeAtomic, writeAtomicSync, hashTok, TOS_VERSION, nameAllowed: (n) => !D.nameAllowed || D.nameAllowed(n), acctHasRiders: (h) => loadAcct(h).length > 0 });
+const A = require('./accounts.js')({ dir: DATA_DIR, writeAtomic, writeAtomicSync, hashTok, TOS_VERSION, nameAllowed: (n) => !D.nameAllowed || D.nameAllowed(n), acctHasRiders: (h) => loadAcct(h).length > 0, log: (kind, ip, txt) => secLog(kind, ip, txt) });
 const AI = require('./ai.js')({});
 const CASES = require('./cases.js')({ dir: DATA_DIR, writeAtomic, writeAtomicSync, ai: AI });
 const BANS_FILE = path.join(DATA_DIR, 'bans.json');
@@ -551,7 +551,7 @@ function preJoin(ws, c, m) {
   switch (m.c) {
     case 'register': if (banned('ip', c.ip)) return send({ t: 'err', txt: 'New accounts can\'t be made from this address.' }); return A.register(m, c.ip).then(authed, fail);
     case 'login': return A.login(m, c.ip).then(authed, fail);
-    case 'passwd': return A.passwd(m).then(authed, fail);
+    case 'passwd': return A.passwd(m, c.ip).then(authed, fail);
     case 'logout': A.logout(m.token); return send({ t: 'bye' });
     case 'roster': { const h = acctFor(m.token); return send({ t: 'roster', list: h ? rosterOf(h) : [], user: h ? A.userOf(h) : null }); }
     case 'appeal': {

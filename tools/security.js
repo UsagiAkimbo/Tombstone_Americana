@@ -239,6 +239,44 @@ function startServer(env) {
     const N = startServer({}); await N.ready; ok((await httpGet(N.port, '/admin/status', { 'X-Admin-Key': '' })).status === 404, 'with no ADMIN_KEY the keeper tools are off'); await N.stop();
   }
 
+  // ===== identity: accounts, sessions, riders (item 4) =====
+  {
+    const VER = require(path.resolve(base, 'shared/sim.js')).D.VERSION;
+    const S = startServer({ REQUIRE_LOGIN: '1' }); await S.ready;
+    const ask = async (m) => { const r = await wsOpen(S.port, { Origin: SITE }); if (!r.ok) return { status: r.status }; sendJ(r.c, m); await until(() => r.c.msgs.length || r.c.closed, 8000); const out = r.c.msgs[0] || {}; out.code = r.c.code; r.c.sock.destroy(); return out; };
+    const reg = (user, pass) => ask({ c: 'register', user, pass, agree: true, tos: '2026-12-25' });
+    const a = await reg('alice_t', 'canyon-lantern-42'), b = await reg('bobby_t', 'saddle-river-77');
+    ok(a.t === 'auth' && b.t === 'auth' && /^[a-f0-9]{48}$/.test(a.token) && a.token !== b.token, 'sign-up gives a random 48-character session token, different per account');
+    const ja = await ask({ c: 'join', v: VER, token: a.token, name: 'Alpharider', cls: 'warden', race: 'frontiersman', side: 'union' });
+    ok(ja.t === 'joined', 'an account can make and ride its own rider');
+    await wait(300);
+    const steal1 = await ask({ c: 'join', v: VER, token: b.token, name: 'Alpharider', cls: 'warden' }), steal2 = await ask({ c: 'join', v: VER, token: b.token, name: 'alpharider', cls: 'warden' });
+    ok(steal1.t === 'err' && /taken/.test(steal1.txt) && steal2.t === 'err', 'another account can\'t load or take over a rider by sending its name, in any letter case');
+    const forged = await ask({ c: 'join', v: VER, token: crypto.randomBytes(24).toString('hex'), name: 'Alpharider', cls: 'warden' }), none = await ask({ c: 'join', v: VER, name: 'Alpharider', cls: 'warden' });
+    ok(forged.code === 4002 && none.code === 4002, 'a made-up token, or none, is sent to sign in');
+    const ra = await ask({ c: 'roster', token: b.token }); ok(Array.isArray(ra.list) && ra.list.length === 0, 'an account\'s roster lists only its own riders');
+    await wait(400);
+    const files = fs.readdirSync(S.tmp).map(f => { try { return fs.statSync(path.join(S.tmp, f)).isFile() ? fs.readFileSync(path.join(S.tmp, f), 'utf8') : ''; } catch (e) { return ''; } }).join('\n');
+    ok(files.length > 0 && !files.includes(a.token) && !files.includes('canyon-lantern-42') && /"salt"/.test(files), 'saved files hold salted password hashes and hashed tokens, never a password or token');
+    const bad = await ask({ c: 'login', user: 'alice_t', pass: 'wrong-guess-xyz' }); ok(bad.t === 'err' && /security: login .*failed sign-in for alice_t/.test(S.log) && !S.log.includes('wrong-guess-xyz'), 'a failed sign-in is logged with the name, never the password');
+    let last; for (let i = 0; i < 7; i++) last = await ask({ c: 'passwd', token: a.token, old: 'not-it-' + i, pass: 'new-pass-word-1' });
+    ok(last.t === 'err' && /Too many/.test(last.txt), 'guessing the current password in a password change is limited like sign-ins');
+    const c2 = await reg('carol_t', 'mesa-coyote-55'); const ch = await ask({ c: 'passwd', token: c2.token, old: 'mesa-coyote-55', pass: 'badge-pistol-19' });
+    const oldTok = await ask({ c: 'join', v: VER, token: c2.token, name: 'Carolrider', cls: 'warden' });
+    ok(ch.t === 'auth' && oldTok.code === 4002, 'changing a password ends the old sessions');
+    await S.stop();
+  }
+
+  // sessions expire 30 days after the last visit
+  {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tsacct-')), real = Date.now;
+    const Acc = require(path.resolve(base, 'server/accounts.js'))({ dir, writeAtomic: (f, t, cb) => { fs.writeFileSync(f, t); if (cb) cb(); }, writeAtomicSync: (f, t) => fs.writeFileSync(f, t), hashTok: (t) => crypto.createHash('sha256').update(t).digest('hex'), TOS_VERSION: 't1' });
+    const r = await Acc.register({ user: 'dora_t', pass: 'lasso-cactus-31', agree: true, tos: 't1' }, '192.0.2.1');
+    const t0 = real(); Date.now = () => t0 + 29 * 864e5; const alive = !!Acc.resolve(r.token);
+    Date.now = () => t0 + 29 * 864e5 + 31 * 864e5; const gone = !Acc.resolve(r.token); Date.now = real;
+    ok(alive && gone, 'a session lasts 30 days from the last visit, then stops working');
+  }
+
   console.log(failed ? failed + ' FAILED' : 'ALL PASS');
   process.exit(failed ? 1 : 0);
 })();
