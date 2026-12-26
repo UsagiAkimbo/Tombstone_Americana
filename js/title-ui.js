@@ -94,7 +94,18 @@ function go(s) {
   if (s === 'create') { if (!cur.look) cur.look = D.defaultLook(Math.random() < 0.5 ? 'm' : 'f', Math.floor(Math.random() * D.LOOK.heritages.length)); cur.step = 'pick'; renderCreate(); }
   view.spin = 0;
 }
-function realmName() { return realm() === 'online' ? 'Online, ' + (serverUrl().replace(/^wss?:\/\//, '') || 'no server set') + (LS.get('sundown.user') ? ' · ' + LS.get('sundown.user') : '') : 'Hired Guns (solo)'; }
+// 0.72.1: the realm's short name for the menu; the full address is still what we connect to.
+// SR_CONFIG.realmName wins; an Azure host shows its region part (app-hash.westus3-01.azurewebsites.net -> westus3-01).
+function realmLabel(url) {
+  const cfg = (window.SR_CONFIG && String(window.SR_CONFIG.realmName || '').trim()) || '';
+  const home = ((opts && opts.server) || defaultServer()).trim();
+  if (cfg && String(url || '').trim() === home) return cfg;   // the name only fits the server it was set for
+  const host = String(url || '').replace(/^wss?:\/\//, '').replace(/[/?#].*$/, '').replace(/:\d+$/, '');
+  if (!host) return '';
+  const az = host.match(/^[^.]+\.([^.]+)\.azurewebsites\.net$/i);
+  return az ? az[1] : host;
+}
+function realmName() { return realm() === 'online' ? 'Online, ' + (realmLabel(serverUrl()) || 'no server set') + (LS.get('sundown.user') ? ' · ' + LS.get('sundown.user') : '') : 'Hired Guns (solo)'; }
 
 // ---------------- rider select ----------------
 function renderSelect() {
