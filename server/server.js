@@ -211,7 +211,9 @@ function wantsDeflate(req) {
   }
   return false;
 }
-function wsAccept(req, socket) {
+// security 5: keys that could reach an object's prototype are dropped from every message as it is read
+const noProto = (k, v) => (k === '__proto__' || k === 'constructor' || k === 'prototype') ? undefined : v;
+function wsAccept(req, socket, ip) {
   const key = req.headers['sec-websocket-key'];
   if (!key || req.headers['sec-websocket-version'] !== '13') { socket.destroy(); return null; }
   const acc = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
@@ -246,23 +248,25 @@ function wsAccept(req, socket) {
   const allow = () => {
     const now = Date.now(); ws.tok = Math.min(40, ws.tok + (now - ws.lastFill) / 1000 * 25); ws.lastFill = now;
     if (ws.tok >= 1) { ws.tok--; return true; }
-    if (++ws.strikes > 200) ws.close(1008);
+    ws.strikes++; secLog('rate', ip, 'messages over the limit dropped (' + ws.strikes + ' so far on this connection)');
+    if (ws.strikes > 200) { secLog('flood', ip, 'connection closed: kept sending over the limit'); ws.close(1008); }
     return false;
   };
+  const bad = (code, why) => { secLog('frame', ip, 'connection closed: ' + why); ws.close(code); };
   socket.on('data', (chunk) => {
     ws.buf = ws.buf.length ? Buffer.concat([ws.buf, chunk]) : chunk;
-    if (ws.buf.length > MAX_MSG * 4) { ws.close(1009); return; }
+    if (ws.buf.length > MAX_MSG * 4) { bad(1009, 'message too large'); return; }
     while (ws.buf.length >= 2) {
       const b0 = ws.buf[0], b1 = ws.buf[1];
       const fin = b0 & 0x80, op = b0 & 0x0f;
       let len = b1 & 0x7f, o = 2;
       if (len === 126) { if (ws.buf.length < 4) return; len = ws.buf.readUInt16BE(2); o = 4; }
-      else if (len === 127) { ws.close(1009); return; }
-      if (len > MAX_MSG) { ws.close(1009); return; }
-      if (!(b1 & 0x80)) { ws.close(1002); return; }             // clients must mask
+      else if (len === 127) { bad(1009, 'message too large'); return; }
+      if (len > MAX_MSG) { bad(1009, 'message too large'); return; }
+      if (!(b1 & 0x80)) { bad(1002, 'broken frame'); return; }             // clients must mask
       const rsv1 = b0 & 0x40;
-      if ((b0 & 0x30) || (rsv1 && (!deflate || op === 0 || op >= 8))) { ws.close(1002); return; }
-      if (op >= 8 && (len > 125 || !fin)) { ws.close(1002); return; }
+      if ((b0 & 0x30) || (rsv1 && (!deflate || op === 0 || op >= 8))) { bad(1002, 'broken frame'); return; }
+      if (op >= 8 && (len > 125 || !fin)) { bad(1002, 'broken frame'); return; }
       if (ws.buf.length < o + 4 + len) return;
       const mk = ws.buf.subarray(o, o + 4);
       let payload = Buffer.from(ws.buf.subarray(o + 4, o + 4 + len));
@@ -271,20 +275,20 @@ function wsAccept(req, socket) {
       if (op === 8) { ws.close(); return; }
       if (op === 9) { if (allow()) socket.write(Buffer.concat([Buffer.from([0x8a, payload.length]), payload])); continue; }
       if (op === 10) continue;
-      if (op === 2) { ws.close(1003); return; }                 // this game speaks JSON text only
+      if (op === 2) { bad(1003, 'binary frame'); return; }                 // this game speaks JSON text only
       if (op === 0) {
-        if (!ws.frag) { ws.close(1002); return; }
-        if (ws.frag.length + payload.length > MAX_MSG) { ws.close(1009); return; }
+        if (!ws.frag) { bad(1002, 'broken frame'); return; }
+        if (ws.frag.length + payload.length > MAX_MSG) { bad(1009, 'message too large'); return; }
         ws.frag = Buffer.concat([ws.frag, payload]); if (!fin) continue; payload = ws.frag; ws.frag = null;
-        if (ws.fragZ) { ws.fragZ = false; payload = inflate(payload); if (!payload) { ws.close(1009); return; } }
+        if (ws.fragZ) { ws.fragZ = false; payload = inflate(payload); if (!payload) { bad(1009, 'message too large'); return; } }
       } else if (op === 1) {
-        if (ws.frag) { ws.close(1002); return; }
+        if (ws.frag) { bad(1002, 'broken frame'); return; }
         if (!fin) { ws.frag = payload; ws.fragZ = !!rsv1; continue; }
-        if (rsv1) { payload = inflate(payload); if (!payload) { ws.close(1009); return; } }
-      } else { ws.close(1002); return; }
+        if (rsv1) { payload = inflate(payload); if (!payload) { bad(1009, 'message too large'); return; } }
+      } else { bad(1002, 'broken frame'); return; }
       if (!allow()) continue;
-      let msg; try { msg = JSON.parse(payload.toString('utf8')); } catch (e) { continue; }
-      try { ws.onmessage && ws.onmessage(msg); } catch (e) { console.error('message error', e && e.message); }
+      let msg; try { msg = JSON.parse(payload.toString('utf8'), noProto); } catch (e) { secLog('message', ip, 'unreadable message dropped'); continue; }
+      try { ws.onmessage && ws.onmessage(msg); } catch (e) { console.error('message error', e && e.message); secLog('message', ip, 'a message caused an error and was dropped'); }
       if (!ws.open) return;
     }
   });
@@ -614,7 +618,7 @@ server.on('upgrade', (req, socket) => {
   if (ALLOWED_ORIGINS.length && !ALLOWED_ORIGINS.includes(origin)) { secLog('origin', ipOf(req), 'refused a connection from ' + (origin ? origin.slice(0, 80) : 'a page with no Origin header')); socket.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return; }
   const ip = ipOf(req);   // 0.70.3: a barred address may still sign in to read its ban and appeal; riding and new accounts are refused in join()
   if (clients.size >= MAX_CLIENTS || (perIp.get(ip) || 0) >= MAX_PER_IP) { socket.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
-  const ws = wsAccept(req, socket); if (!ws) return;
+  const ws = wsAccept(req, socket, ip); if (!ws) return;
   perIp.set(ip, (perIp.get(ip) || 0) + 1);
   const c = { ws, ip, pid: 0, h: '', joined: false, lastPos: 0 };
   clients.add(c);

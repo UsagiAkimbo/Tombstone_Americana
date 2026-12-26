@@ -39,7 +39,8 @@ function wsOpen(port, headers, pathName) {
 function frame(op, payload, opts) {
   const p = Buffer.isBuffer(payload) ? payload : Buffer.from(payload, 'utf8'), mk = crypto.randomBytes(4), n = p.length;
   let head; if (n < 126) { head = Buffer.alloc(2); head[1] = 0x80 | n; } else if (n < 65536) { head = Buffer.alloc(4); head[1] = 0x80 | 126; head.writeUInt16BE(n, 2); } else { head = Buffer.alloc(10); head[1] = 0x80 | 127; head.writeBigUInt64BE(BigInt(n), 2); }
-  head[0] = ((opts && opts.fin === false) ? 0 : 0x80) | op;
+  head[0] = ((opts && opts.fin === false) ? 0 : 0x80) | ((opts && opts.rsv1) ? 0x40 : 0) | op;
+  if (opts && opts.unmasked) { head[1] &= 0x7f; return Buffer.concat([head, p]); }
   const m = Buffer.from(p); for (let i = 0; i < m.length; i++) m[i] ^= mk[i & 3];
   return Buffer.concat([head, mk, m]);
 }
@@ -275,6 +276,32 @@ function startServer(env) {
     const t0 = real(); Date.now = () => t0 + 29 * 864e5; const alive = !!Acc.resolve(r.token);
     Date.now = () => t0 + 29 * 864e5 + 31 * 864e5; const gone = !Acc.resolve(r.token); Date.now = real;
     ok(alive && gone, 'a session lasts 30 days from the last visit, then stops working');
+  }
+
+  // ===== hostile messages on the real server (item 5) and floods (item 6) =====
+  {
+    const VER = require(path.resolve(base, 'shared/sim.js')).D.VERSION, zlib = require('zlib');
+    const S = startServer({ REQUIRE_LOGIN: '0', MAX_PER_IP: '50' }); await S.ready;
+    const rider = async (name, hdr) => { const r = await wsOpen(S.port, Object.assign({ Origin: SITE }, hdr || {})); sendJ(r.c, { c: 'join', v: VER, name, cls: 'warden', race: 'frontiersman', side: 'union' }); await until(() => r.c.msgs.some(m => m.t === 'joined') || r.c.closed, 8000); return r.c; };
+    const closesWith = async (bytes, hdr) => { const c = await rider('Tester' + String.fromCharCode(97 + Math.floor(Math.random() * 26)) + String.fromCharCode(97 + Math.floor(Math.random() * 26)), hdr); c.sock.write(bytes); await until(() => c.closed || c.code, 4000); const code = c.code; c.sock.destroy(); return code; };
+    ok(await closesWith(frame(1, JSON.stringify({ c: 'chat', txt: 'x'.repeat(5000) }))) === 1009, 'a message over the 4 KB limit closes the connection (1009)');
+    ok(await closesWith(frame(2, Buffer.from([1, 2, 3]))) === 1003, 'a binary message closes the connection (1003)');
+    ok(await closesWith(frame(1, '{"c":"pos"}', { unmasked: true })) === 1002, 'an unmasked frame closes the connection (1002)');
+    const tb = zlib.deflateRawSync(Buffer.alloc(3 << 20, 0x61));   // about 3 KB on the wire, under the size limit
+    ok(await closesWith(frame(1, tb, { rsv1: true }), { 'Sec-WebSocket-Extensions': 'permessage-deflate' }) === 1009, 'a compressed message that is small on the wire but would unpack to 3 MB is refused (1009)');
+    const c = await rider('Fuzzrider');
+    for (const t of ['not json', '[1,2', 'null', '42', '"c"', '[]', '{"c":null}', '{"c":"__proto__"}', '{"c":"constructor"}', '{"c":"hasOwnProperty"}', '{"c":"toString"}',
+      '{"c":"buy","it":"__proto__","n":5}', '{"c":"tradeSet","__proto__":{"polluted":1},"money":-5}', '{"c":"pos","x":1e999,"z":"NaN"}', '[' .repeat(1500) + ']'.repeat(1500)]) sendJ(c, t);
+    await wait(600);
+    const h = await httpGet(S.port, '/healthz');
+    ok(!c.closed && h.status === 200 && !/message error|TypeError|RangeError/.test(S.log), 'unreadable, odd-shaped and prototype-named messages are dropped: no error, server still up');
+    ok(/security: message .*unreadable message dropped/.test(S.log), 'dropped messages are logged');
+    for (let i = 0; i < 400; i++) sendJ(c, { c: 'tgt', id: 0 });
+    await until(() => c.closed, 3000);
+    ok(c.closed && c.code === 1008 && /security: rate /.test(S.log) && /security: flood /.test(S.log), 'a connection that floods messages is limited, logged and then closed (1008)');
+    ok(/security: frame .*message too large/.test(S.log), 'closed connections are logged with the reason');
+    ok((await httpGet(S.port, '/healthz')).status === 200, 'the server is still up after all of it');
+    await S.stop();
   }
 
   console.log(failed ? failed + ' FAILED' : 'ALL PASS');
