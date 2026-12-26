@@ -379,6 +379,29 @@ function startServer(env) {
     await S.stop(); fs.rmSync(dataIn, { recursive: true, force: true });
   }
 
+  // password hashing: scrypt N=2^14 r=8 p=5, old p=1 hashes upgraded at sign-in, a cap on hashes at once
+  {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tskdf-')), hashTok = (t) => crypto.createHash('sha256').update(t).digest('hex');
+    const salt = crypto.randomBytes(16), oldHash = crypto.scryptSync('dusty-trail-88', salt, 32, { N: 16384, r: 8, p: 1, maxmem: 64 << 20 });
+    fs.writeFileSync(path.join(dir, 'accounts.json'), JSON.stringify({ users: { oldie_t: { u: 'oldie_t', salt: salt.toString('base64'), hash: oldHash.toString('base64'), acct: 'a'.repeat(40), tos: 't1', fails: 0, lockUntil: 0 } } }));
+    const mk = () => require(path.resolve(base, 'server/accounts.js'))({ dir, writeAtomic: (f, t, cb) => { fs.writeFileSync(f, t); if (cb) cb(); }, writeAtomicSync: (f, t) => fs.writeFileSync(f, t), hashTok, TOS_VERSION: 't1' });
+    let Acc = mk();
+    const r1 = await Acc.login({ user: 'oldie_t', pass: 'dusty-trail-88' }, '192.0.2.9');
+    const saved = JSON.parse(fs.readFileSync(path.join(dir, 'accounts.json'), 'utf8')).users.oldie_t;
+    ok(r1.token && saved.kdf && saved.kdf.N === 16384 && saved.kdf.r === 8 && saved.kdf.p === 5 && saved.hash !== oldHash.toString('base64'), 'an account hashed the old way (p=1) still signs in, and its hash is upgraded to N=2^14, r=8, p=5');
+    Acc = mk(); const r2 = await Acc.login({ user: 'oldie_t', pass: 'dusty-trail-88' }, '192.0.2.9'), r3 = await Acc.login({ user: 'oldie_t', pass: 'wrong-trail-88' }, '192.0.2.9');
+    ok(r2.token && r3.err, 'after the upgrade the same password still works and a wrong one does not');
+    const nw = await Acc.register({ user: 'newbie_t', pass: 'fresh-canyon-12', agree: true, tos: 't1' }, '192.0.2.10');
+    ok(nw.token && JSON.parse(fs.readFileSync(path.join(dir, 'accounts.json'), 'utf8')).users.newbie_t.kdf.p === 5, 'new accounts are hashed with p=5');
+    // a burst of sign-ins: at most 2 hashes run at once, 40 more wait, the rest are told the server is busy
+    let live = 0, peak = 0; const real = crypto.scrypt;
+    crypto.scrypt = function (...a) { const cb = a[a.length - 1]; live++; peak = Math.max(peak, live); return real.apply(crypto, a.slice(0, -1).concat([(e, k) => { live--; cb(e, k); }])); };
+    const burst = await Promise.all(Array.from({ length: 60 }, (_, i) => Acc.login({ user: 'nobody_' + i, pass: 'x'.repeat(10) }, '198.51.100.' + i)));
+    crypto.scrypt = real;
+    const busy = burst.filter(b => /busy/.test(b.err || '')).length;
+    ok(peak <= 2 && busy >= 10 && busy <= 20, 'a burst of 60 sign-ins runs at most 2 hashes at once (peak ' + peak + ') and tells ' + busy + ' to try again');
+  }
+
   console.log(failed ? failed + ' FAILED' : 'ALL PASS');
   process.exit(failed ? 1 : 0);
 })();
