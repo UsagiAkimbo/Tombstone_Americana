@@ -108,10 +108,10 @@ const TRUST_PROXY = ENV.TRUST_PROXY === '1';                    // 1 behind Rail
 const WS_HARD_CAP = 340;
 const MAX_CLIENTS = Math.min(WS_HARD_CAP, num(ENV.MAX_CLIENTS, 150));
 if (num(ENV.MAX_CLIENTS, 150) > WS_HARD_CAP) console.error('MAX_CLIENTS is above ' + WS_HARD_CAP + ' (the plan allows 350 websockets); using ' + WS_HARD_CAP);
-const CONN_PER_MIN = num(ENV.CONN_PER_MIN, 30);                 // new connections one address may open a minute (sign-in, roster and riding each open one)
+const CONN_PER_MIN = num(ENV.CONN_PER_MIN, 60);                 // new connections one address may open a minute (sign-in, roster and riding each open one; a household shares one)
 const DEAD_MS = num(ENV.DEAD_SECONDS, 75) * 1000, SLOW_MS = num(ENV.SLOW_SECONDS, 30) * 1000;                        // no bytes from the page for 75 s (it answers pings), or 1 MB unsent for 30 s: closed
-const IDLE_MIN = num(ENV.IDLE_MINUTES, 0);                      // 0 = off; above 0, a rider who sends nothing for that many minutes is sent out (saved first)
-const MAX_PER_IP = num(ENV.MAX_PER_IP, 4);
+const IDLE_MIN = num(ENV.IDLE_MINUTES, 30);                     // a rider who does nothing this many minutes is warned, then sent out (saved first); 0 = off
+const MAX_PER_IP = num(ENV.MAX_PER_IP, 8);                      // connections open at once from one address (a household or dorm can share one)
 const ADMIN_KEY = String(ENV.ADMIN_KEY || '');                  // 0.70.2: turns on the keeper's /admin/... addresses (16+ characters)
 const SAVE_EVERY = num(ENV.SAVE_EVERY, 15) * 1000;              // 0.70.2: each rider is saved this often (seconds)
 const NET_STATS = ENV.NET_STATS === '1';                       // 1 logs players, tick time and bandwidth every 10 s
@@ -561,8 +561,11 @@ function cleanIp(v) {
 function ipOf(req) {
   let ip = '';
   if (TRUST_PROXY) {
-    if (ON_AZURE) ip = cleanIp(req.headers['x-client-ip']);
+    if (ON_AZURE) { ip = cleanIp(req.headers['x-client-ip']); if (!ip) secLog('proxy-xff', '-', 'warning: no X-Client-IP header from Azure\'s front end; using X-Forwarded-For'); }
     if (!ip) { const xf = String(req.headers['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(Boolean); ip = cleanIp(xf[xf.length - 1]); }
+    // security 7: behind the proxy with neither header, the socket address is the proxy's own, shared by everyone.
+    // Per-address limits are skipped for it (so players aren't all counted as one) and a warning is logged.
+    if (!ip) { secLog('proxy-none', '-', 'warning: no client address headers behind the proxy; per-address limits skipped for this connection'); return 'unknown'; }
   }
   return ip || cleanIp(req.socket && req.socket.remoteAddress) || 'unknown';
 }
@@ -633,6 +636,7 @@ function join(ws, c, m) {
   }
   const pid = host.join(ch);
   if (mutes[h] && mutes[h] > Date.now()) { const pe = world.ents.get(pid); if (pe) pe.muteUntil = mutes[h]; }
+  noteShared(c.ip, h);
   c.pid = pid; c.h = h; c.user = A.userOf(h); c.joined = true; c.lastPos = Date.now(); byTok.set(h, c);
   c.saveAt = Date.now() + 3000 + Math.random() * SAVE_EVERY;           // 0.70.1: saves are spread over the half minute
   ws.send(JSON.stringify({ t: 'joined', you: pid, token, user: c.user, now: Date.now() }));   // 0.72 now: the page's calendar and weather follow the server's clock
@@ -641,6 +645,15 @@ function join(ws, c, m) {
   console.log(`${name} (${ch.cls} ${ch.lvl}) joined, ${clients.size} connected`);
 }
 
+// security 7: if many different accounts ride from one address, the proxy headers may be misread (everyone would
+// look like one address); log a warning so the keeper can check
+const sharedSeen = new Map();
+function noteShared(ip, h) {
+  if (ip === 'unknown') return; const now = Date.now(), m = sharedSeen.get(ip) || new Map(); m.set(h, now);
+  for (const [k, t] of m) if (now - t > 600e3) m.delete(k);
+  sharedSeen.set(ip, m); if (sharedSeen.size > 5000) sharedSeen.clear();
+  if (m.size >= 6) secLog('shared-ip', ip, 'warning: ' + m.size + ' different accounts rode from this address in 10 minutes; check that the proxy headers give each player\'s own address');
+}
 // security 6: new connections per address in the last minute
 const connTimes = new Map();
 function connRate(ip) { const now = Date.now(), a = (connTimes.get(ip) || []).filter(t => now - t < 60e3); a.push(now); connTimes.set(ip, a); return a.length; }
@@ -648,15 +661,25 @@ setInterval(() => { const now = Date.now(); for (const [ip, a] of connTimes) if 
 // security 6: every few seconds, ping each page and close connections that went silent, that can't keep up, or
 // (only when IDLE_MINUTES is set) riders who have sent nothing for that long
 setInterval(() => {
-  const now = Date.now();
+  const now = Date.now(); let dead = 0, riding = 0;
+  for (const c of clients) if (c.joined) riding++;
   for (const c of clients) {
     const ws = c.ws; if (!ws.open) continue;
     if (now - ws.lastPing >= DEAD_MS / 3) { ws.lastPing = now; try { ws.socket.write(Buffer.from([0x89, 0])); } catch (e) { } }
-    if (now - ws.lastIn > DEAD_MS) { secLog('dead', c.ip, 'closed a connection that stopped answering'); ws.close(1001); continue; }
+    if (now - ws.lastIn > DEAD_MS) { dead++; secLog('dead', c.ip, 'closed a connection that stopped answering'); ws.close(1001); continue; }
     if (ws.socket.writableLength > 1 << 20) { ws.slowSince = ws.slowSince || now; if (now - ws.slowSince > SLOW_MS) { secLog('slow', c.ip, 'closed a connection that could not keep up'); ws.close(1008); continue; } }
     else ws.slowSince = 0;
-    if (IDLE_MIN > 0 && c.joined && now - c.lastAct > IDLE_MIN * 60e3) { try { ws.send(JSON.stringify({ t: 'err', txt: 'You were away for ' + IDLE_MIN + ' minutes, so you rode out of town. Your rider is saved.' }), true); } catch (e) { } ws.close(4004); }
+    if (IDLE_MIN > 0 && c.joined) {
+      const idle = now - c.lastAct, limit = IDLE_MIN * 60e3, warnAt = Math.max(limit - 120e3, limit * 0.8);
+      if (idle > limit) { try { ws.send(JSON.stringify({ t: 'err', txt: 'You were away for ' + IDLE_MIN + ' minutes, so you rode out of town. Your rider is saved. Reload the page to ride again.' }), true); } catch (e) { } ws.close(4004); continue; }
+      if (idle > warnAt && !c.idleWarned) {
+        c.idleWarned = true; const left = Math.max(1, Math.round((limit - idle) / 60e3));
+        try { ws.send(JSON.stringify({ t: 'err', txt: 'You have been still a while. Move or type in the next ' + left + ' minute' + (left > 1 ? 's' : '') + ' to stay in town.' })); } catch (e) { }
+        try { world.msg(c.pid, 'Still there, partner? Move or type in the next ' + left + ' minute' + (left > 1 ? 's' : '') + ', or you ride out of town (your rider is saved).', 'err'); } catch (e) { }
+      }
+    }
   }
+  if (dead >= 5 && dead * 2 >= riding) console.error('security: warning: ' + dead + ' of ' + riding + ' riders went silent at once; if this repeats, pings or keep-alives may not be getting through the proxy');
 }, 2000).unref();
 server.on('upgrade', (req, socket) => {
   socket.on('error', () => { });
@@ -665,9 +688,10 @@ server.on('upgrade', (req, socket) => {
   const origin = req.headers.origin === undefined ? '' : String(req.headers.origin).trim().toLowerCase();
   if (ALLOWED_ORIGINS.length && !ALLOWED_ORIGINS.includes(origin)) { secLog('origin', ipOf(req), 'refused a connection from ' + (origin ? origin.slice(0, 80) : 'a page with no Origin header')); socket.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return; }
   const ip = ipOf(req);   // 0.70.3: a barred address may still sign in to read its ban and appeal; riding and new accounts are refused in join()
-  if (connRate(ip) > CONN_PER_MIN) { secLog('conn-rate', ip, 'refused: more than ' + CONN_PER_MIN + ' new connections in a minute'); socket.end('HTTP/1.1 429 Too Many Requests\r\n\r\n'); return; }
+  const known = ip !== 'unknown';
+  if (known && connRate(ip) > CONN_PER_MIN) { secLog('conn-rate', ip, 'refused: more than ' + CONN_PER_MIN + ' new connections in a minute'); socket.end('HTTP/1.1 429 Too Many Requests\r\n\r\n'); return; }
   if (clients.size >= MAX_CLIENTS) { secLog('full', ip, 'refused: the server is full (' + MAX_CLIENTS + ')'); socket.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
-  if ((perIp.get(ip) || 0) >= MAX_PER_IP) { secLog('per-ip', ip, 'refused: ' + MAX_PER_IP + ' connections already open from this address'); socket.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
+  if (known && (perIp.get(ip) || 0) >= MAX_PER_IP) { secLog('per-ip', ip, 'refused: ' + MAX_PER_IP + ' connections already open from this address'); socket.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
   const ws = wsAccept(req, socket, ip); if (!ws) return;
   perIp.set(ip, (perIp.get(ip) || 0) + 1);
   const c = { ws, ip, pid: 0, h: '', joined: false, lastPos: 0, lastAct: Date.now() };
@@ -676,7 +700,8 @@ server.on('upgrade', (req, socket) => {
   ws.onmessage = (m) => {
     if (!c.joined) return join(ws, c, m);
     if (!m || typeof m.c !== 'string') return;
-    c.lastAct = Date.now();
+    if (m.c === 'hb') return;                                  // the page's keep-alive: a sign of life (any frame is), not of play
+    c.lastAct = Date.now(); c.idleWarned = false;
     let dt = 0.1;
     if (m.c === 'pos') { const now = Date.now(); dt = Math.min(0.5, Math.max(0, (now - c.lastPos) / 1000)); c.lastPos = now; }   // real time since the last position (sim.setPos keeps the allowance)
     else if (m.c === 'chat') logChat(c, m.txt);

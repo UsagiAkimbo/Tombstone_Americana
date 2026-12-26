@@ -48,6 +48,7 @@ module.exports = function makeAccounts(o) {
   const own = (ob, k) => Object.prototype.hasOwnProperty.call(ob, k);
   // counts per address: only wrong passwords and new accounts count, so good sign-ins from a shared address never lock it
   function ipCount(kind, ip, add) {
+    if (ip === 'unknown') return 0;   // no real address (proxy headers missing): only the per-account limits apply
     const k = kind + ip, now = Date.now(), a = (ipTries.get(k) || []).filter(t => now - t < IP_WINDOW);
     if (add) a.push(now); if (a.length) ipTries.set(k, a); else ipTries.delete(k); return a.length;
   }

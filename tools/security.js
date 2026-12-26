@@ -331,11 +331,30 @@ function startServer(env) {
     await until(() => silent.closed, 9000); await wait(500);
     ok(silent.closed && silent.code === 1001 && !live.closed && live.pings > 0 && /security: dead/.test(D2.log), 'a connection that stops answering pings is closed; one that answers stays (IDLE_MINUTES off)');
     live.sock.destroy(); await D2.stop();
-    const I = startServer({ REQUIRE_LOGIN: '0', DEAD_SECONDS: '30', IDLE_MINUTES: '0.05' }); await I.ready;
+    const I = startServer({ REQUIRE_LOGIN: '0', DEAD_SECONDS: '30', IDLE_MINUTES: '0.08' }); await I.ready;
     const r = await wsOpen(I.port, { Origin: SITE }); r.c.pong = true; sendJ(r.c, { c: 'join', v: VER, name: 'Sleepyone', cls: 'warden', race: 'frontiersman', side: 'union' });
-    await until(() => r.c.closed, 9000);
-    ok(r.c.code === 4004 && r.c.msgs.some(m => m.t === 'err' && /saved/.test(m.txt)), 'with IDLE_MINUTES set, a rider who sends nothing is told and sent out');
+    const hbT = setInterval(() => sendJ(r.c, { c: 'hb' }), 400);
+    await until(() => r.c.closed, 12000); clearInterval(hbT);
+    const errs = r.c.msgs.filter(m => m.t === 'err').map(m => m.txt);
+    ok(r.c.code === 4004 && errs.length >= 2 && /still a while/.test(errs[0]) && /saved/.test(errs[errs.length - 1]), 'an idle rider is warned first, then sent out (4004); keep-alives don\'t count as play');
     r.c.sock.destroy(); await I.stop();
+    const I2 = startServer({ REQUIRE_LOGIN: '0', DEAD_SECONDS: '30', IDLE_MINUTES: '0.08' }); await I2.ready;
+    const r2 = await wsOpen(I2.port, { Origin: SITE }); r2.c.pong = true; sendJ(r2.c, { c: 'join', v: VER, name: 'Busyone', cls: 'warden', race: 'frontiersman', side: 'union' });
+    const actT = setInterval(() => sendJ(r2.c, { c: 'tgt', id: 0 }), 1000); await wait(8000); clearInterval(actT);
+    ok(!r2.c.closed, 'a rider who keeps playing is never sent out');
+    r2.c.sock.destroy(); await I2.stop();
+    ok(/IDLE_MINUTES, 30\)/.test(fs.readFileSync(path.join(base, 'server/server.js'), 'utf8')), 'IDLE_MINUTES is 30 unless set (0 turns it off)');
+    // misread proxy headers: everyone would look like one address
+    const P = startServer({ REQUIRE_LOGIN: '0', TRUST_PROXY: '1', WEBSITE_SITE_NAME: 'test-site', MAX_PER_IP: '3' }); await P.ready;
+    const ps = []; for (let i = 0; i < 6; i++) ps.push(await wsOpen(P.port, { Origin: SITE }));
+    ok(ps.every(x => x.ok) && /security: proxy-none .*no client address headers/.test(P.log), 'with no client address headers behind the proxy, per-address limits are skipped (players aren\'t lumped together) and a warning is logged');
+    ps.forEach(x => x.ok && x.c.sock.destroy()); await wait(200);
+    const qs = []; for (let i = 0; i < 6; i++) { const q = await wsOpen(P.port, { Origin: SITE, 'X-Client-IP': '203.0.113.77' }); if (q.ok) { sendJ(q.c, { c: 'join', v: VER, name: 'Housemate' + 'abcdef'[i], cls: 'warden', race: 'frontiersman', side: 'union' }); await until(() => q.c.msgs.some(m => m.t === 'joined') || q.c.closed, 6000); } qs.push(q); if (i === 2) { qs.forEach(x => x.ok && x.c.sock.destroy()); await wait(300); } }
+    await until(() => /security: shared-ip/.test(P.log), 3000);
+    ok(/security: shared-ip 203\.0\.113\.77 warning: 6 different accounts/.test(P.log), 'when 6 different accounts ride from one address in 10 minutes, a warning says to check the proxy headers');
+    qs.forEach(x => x.ok && x.c.sock.destroy()); await P.stop();
+    const Dflt = fs.readFileSync(path.join(base, 'server/server.js'), 'utf8');
+    ok(/MAX_PER_IP, 8\)/.test(Dflt) && /CONN_PER_MIN, 60\)/.test(Dflt), 'by default an address may hold 8 connections and open 60 a minute (room for a household)');
     const H = startServer({}); await H.ready;
     const slow = await new Promise((res) => { const sock = require('net').connect(H.port, '127.0.0.1', () => { sock.write('GET /healthz HTTP/1.1\r\nHost: x\r\n'); }); const t0 = Date.now(); sock.on('close', () => res(Date.now() - t0)); sock.on('error', () => { }); sock.resume(); setTimeout(() => { res(99999); sock.destroy(); }, 45000); });
     ok(slow < 40000, 'an HTTP request that never finishes its headers is cut off (after ' + Math.round(slow / 1000) + ' s)');
