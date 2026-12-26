@@ -30,7 +30,7 @@ World.prototype.reward = function (m, s) {
   if (tag[0] === 'p') { const p = this.parties.get(+tag.slice(1)); grp = p ? p.members.map(id => this.ents.get(id)).filter(Boolean) : []; }
   else { const e = this.ents.get(+tag.slice(1)); grp = e ? [e] : []; }
   grp = grp.filter(e => this.same(e, m) && d2(e, m) < 90 * 90);
-  const real = grp.filter(e => !e.bot);
+  const real = grp.filter(e => !e.bot && e.ch);   // security 5: only riders get experience and loot (a creature credited with a kill has no sheet)
   if (!grp.length) return;
   m.lootedBy = grp.map(e => e.id);
   const n = grp.length, base = (20 + m.lvl * 14) * (m.def.boss ? 6 : m.def.elite ? 2.2 : 1);
