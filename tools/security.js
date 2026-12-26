@@ -64,6 +64,111 @@ function startServer(env) {
   return S;
 }
 
+// ===== server authority and message checks in the game itself (items 3 and 5) =====
+{
+  const S = require(path.resolve(base, 'shared/sim.js'));
+  for (const f of fs.readFileSync(path.join(base, 'server/server.js'), 'utf8').match(/require\('\.\.\/shared\/([a-z0-9-]+)\.js'\)/g).map(x => x.match(/shared\/([a-z0-9-]+)/)[1])) require(path.resolve(base, 'shared/' + f + '.js'));
+  const H = require(path.resolve(base, 'shared/host.js')), { D, W } = S;
+  const w = new S.World({ seed: 9, online: true }), host = new H.Host(w); w.nameExists = (n) => ['Ada', 'Bo'].includes(n);
+  const ia = host.join(w.newChar('warden', 'Ada', 'frontiersman', 'union')), ib = host.join(w.newChar('hexer', 'Bo', 'frontiersman', 'union'));
+  const A = w.ents.get(ia), B = w.ents.get(ib);
+  const put = (e, at) => { e.map = at.map || 'zone'; e.inst = at.inst || 0; e.x = at.x; e.z = at.z; e.y = W.heightAt(e.map, e.x, e.z); e.mvBank = null; };
+  const cmd = (id, m) => host.command(id, m, 0.1);
+  // impossible speed: positions sent faster than the page sends them add no speed
+  {
+    put(A, { x: -100, z: 300 }); const v = A.speed * (1 + w.mod(A, 'speed'));
+    const run = (rate, step) => { put(A, { x: -100, z: 300 }); const x0 = A.x; for (let i = 0; i < rate * 5; i++) host.command(ia, { c: 'pos', x: A.x + step, z: A.z }, 1 / rate); return (A.x - x0) / 5; };
+    const honest = run(10, v / 10), spam = run(25, 0.6), flood = run(200, 0.3), jump = run(25, 3);
+    ok(Math.abs(honest - v) < 0.05, 'an honest rider moves at full speed (' + honest.toFixed(1) + ' of ' + v.toFixed(1) + ' yd/s)');
+    ok(spam <= v * 1.5 && flood <= v * 1.5 && jump <= v * 1.5, 'spamming small or large position steps stays under 1.5x speed (' + [spam, flood, jump].map(x => x.toFixed(1)).join(', ') + ' yd/s; before: up to 60)');
+    ok(A.tp > 0, 'too-fast positions are snapped back');
+    const nan = { x: A.x, z: A.z }; cmd(ia, { c: 'pos', x: NaN, z: 1e309 }); cmd(ia, { c: 'pos', x: '5', z: [1] }); ok(A.x === nan.x && A.z === nan.z, 'positions that are not finite numbers are ignored');
+  }
+  // trades: negative or fractional money, duplicate slots, other riders' items
+  {
+    put(A, { x: -100, z: 300 }); put(B, { x: -101, z: 300 }); A.ch.money = 1000; B.ch.money = 1000; A.combat = B.combat = 0;
+    A.ch.bags = [{ k: 'junk', n: 'Rock', v: 1, c: 1 }]; B.ch.bags = [{ k: 'junk', n: 'Shell', v: 1, c: 1 }];
+    cmd(ia, { c: 'tradeAsk', id: ib }); cmd(ib, { c: 'tradeYes' });
+    cmd(ia, { c: 'tradeSet', items: [0, 0, 0, 5, -1, '0'], money: -500 }); cmd(ib, { c: 'tradeSet', items: [], money: 2.7 });
+    cmd(ia, { c: 'tradeOk' }); cmd(ib, { c: 'tradeOk' });
+    ok(A.ch.money === 1002 && B.ch.money === 998 && A.ch.bags.length === 0 && B.ch.bags.filter(x => x.n === 'Rock').length === 1, 'a trade turns negative money into 0, rounds fractions down and moves a listed item once (money ' + A.ch.money + '/' + B.ch.money + ')');
+  }
+  // the mailbox: negative money, replayed takes
+  {
+    const box = W.MAILBOXES[0]; put(A, box); put(B, box); A.ch.money = 1000; B.ch.money = 0;
+    cmd(ia, { c: 'mailSend', to: 'Bo', sub: 'x', body: 'y', money: -400 }); cmd(ia, { c: 'mailSend', to: 'Bo', sub: 'x', body: 'y', money: 12.5 });
+    const L = (w.shared.mail && w.shared.mail['bo']) || Object.values(w.shared.mail || {}).flat();
+    ok(A.ch.money >= 1000 - 2 * D.POSTAGE && A.ch.money <= 1000 && [].concat(L).every(l => !l || l.money === 0), 'mail can\'t carry negative or fractional money (only postage was paid)');
+    cmd(ia, { c: 'mailSend', to: 'Bo', sub: 'gift', body: 'z', money: 300 });
+    const mine = [].concat((w.shared.mail || {})['bo'] || []).find(l => l && l.money === 300) || Object.values(w.shared.mail || {}).flat().find(l => l && l.money === 300);
+    if (mine) { for (let i = 0; i < 5; i++) cmd(ib, { c: 'mailTake', id: mine.id }); }
+    ok(mine && B.ch.money === 300, 'taking the money from a letter five times pays it once');
+  }
+  // the bank: no duplicates by depositing and withdrawing the same slot
+  {
+    const banker = [...w.ents.values()].find(e => e.kind === 'npc' && (D.BANKERS || ['fenn']).includes(e.ty));
+    if (banker) {
+      put(A, banker); A.x += 1; A.ch.bags = [{ k: 'gear', n: 'Test Hat', slot: 'head', v: 5, q: 1 }]; A.ch.bank = [];
+      for (let i = 0; i < 4; i++) { cmd(ia, { c: 'deposit', i: 0 }); cmd(ia, { c: 'withdraw', i: 0 }); cmd(ia, { c: 'deposit', i: -1 }); cmd(ia, { c: 'withdraw', i: 99 }); }
+      const hats = A.ch.bags.concat(A.ch.bank).filter(x => x.n === 'Test Hat').length; ok(hats === 1, 'deposits and withdrawals never copy an item (' + hats + ' hat)');
+    } else ok(false, 'found a banker to test');
+  }
+  // the Trading Post: negative bids and starting prices
+  {
+    const auc = [...w.ents.values()].find(e => e.kind === 'npc' && (D.AUCTIONEERS || ['auctioneer']).includes(e.ty));
+    if (auc) {
+      put(A, auc); A.x += 1; A.ch.money = 1000; A.ch.bags = [{ k: 'junk', n: 'Pebble', v: 1, c: 1 }];
+      for (const st of [-5, 0, 0.5, NaN, '9', 1e308]) cmd(ia, { c: 'mkList', i: 0, start: st, h: 24 });
+      ok(A.ch.bags.length === 1, 'a lot can\'t be listed for a negative, zero, fractional or absurd price');
+      const before = A.ch.money; for (const amt of [-100, 0, 0.5, NaN]) cmd(ia, { c: 'mkBid', id: 1, amt }); ok(A.ch.money === before, 'negative or broken bids do nothing');
+    } else ok(false, 'found an auctioneer to test');
+  }
+  // vendors: counts are only 1 or 5, selling an empty slot does nothing
+  {
+    const v = [...w.ents.values()].find(e => e.kind === 'npc' && e.npc && e.npc.vendor); const con = Object.keys(D.CONSUMABLES).find(k => !D.CONSUMABLES[k].craft);
+    if (v) { put(A, v); A.x += 1; A.ch.money = 100000; A.ch.bags = []; const m0 = A.ch.money;
+      for (const n of [-5, 1e9, 3, 0.5]) cmd(ia, { c: 'buy', it: con, n });
+      const got = A.ch.bags.reduce((s, x) => s + (x.c || 1), 0), paid = m0 - A.ch.money;
+      ok(got === 4 && paid === D.CONSUMABLES[con].price * 4, 'buying with a negative, huge or odd count buys one each time (' + got + ' bought)');
+      for (const i of [-1, 99, '0', 0.5]) cmd(ia, { c: 'sell', i }); ok(A.ch.bags.length > 0, 'selling a slot that is not a number in range does nothing');
+    } else ok(false, 'found a vendor to test');
+  }
+  // replays: a finished quest turned in six times pays once
+  {
+    const qid = Object.keys(D.QUESTS).find(k => { const q = D.QUESTS[k]; return q && q.giver && q.money > 0 && q.gear === undefined && Array.isArray(q.obj) && q.obj.length && [...w.ents.values()].some(e => e.kind === 'npc' && e.ty === q.giver); });
+    const q = qid && D.QUESTS[qid], giver = q && [...w.ents.values()].find(e => e.kind === 'npc' && e.ty === q.giver);
+    if (q && giver) {
+      put(A, giver); A.x += 1; A.ch.money = 0; A.ch.quests = {}; A.ch.qdone = A.ch.qdone || {}; delete A.ch.qdone[qid];
+      A.ch.quests[qid] = q.obj.map(o => o.n);
+      for (let i = 0; i < 6; i++) cmd(ia, { c: 'turnin', q: qid });
+      ok(A.ch.money === q.money, 'turning a finished quest in six times pays once (' + A.ch.money + ' for a ' + q.money + ' reward)');
+      A.ch.quests[qid] = q.obj.map(() => 0); cmd(ia, { c: 'turnin', q: qid }); ok(A.ch.money === q.money, 'an unfinished quest can\'t be turned in');
+    } else ok(false, 'found a quest giver to test');
+  }
+  // hostile input on every command: no throw, no prototype changes, money and stacks stay sane, nothing duplicates
+  {
+    const cmds = Object.keys(S.World.commands).concat(['pos', 'tgt', 'atk', 'cast', 'stop', 'release', 'equip', 'unequip', 'destroy', 'talent', 'resetTal', 'chat']);
+    const vals = [0, 1, 2, 3, -1, -1e9, 1e9, 1e308, NaN, Infinity, 0.5, '1', 'x', '__proto__', 'constructor', null, true, [], [0], [-1, 1e9], {}, JSON.parse('{"__proto__":{"polluted":1}}'), 'a'.repeat(4000), ia, ib, 40];
+    const keys = ['i', 'j', 'id', 'n', 'c', 'money', 'amt', 'start', 'bo', 'h', 'to', 'sub', 'body', 'it', 's', 'k', 'q', 'tab', 'items', 'v', 'x', 'z', 'r', 'ab', 'row', 'pick', 'slot', 'gem', 'idx', 'g', 'txt', 'name', 'cls', 'e', 'up', 'look', 'side', 'race', 'key', 'map'];
+    let seed = 4242; const R = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }, pick = (a) => a[Math.floor(R() * a.length)];
+    const places = [...w.ents.values()].filter(e => e.kind === 'npc' || e.kind === 'obj');
+    let thrown = 0, bad = '';
+    for (let r = 0; r < 12000; r++) {
+      if (r % 200 === 0) { const t = pick(places); put(A, t); A.x += 1; put(B, t); B.x += 2; A.ch.money = 5000; }
+      const m = { c: pick(cmds) }; for (let k = Math.floor(R() * 4); k > 0; k--) m[pick(keys)] = pick(vals);
+      try { cmd(ia, m); if (R() < 0.3) cmd(ib, { c: pick(cmds), id: ia, i: 0, n: 'Ada' }); if (r % 50 === 0) host.step(1 / 30); } catch (e) { thrown++; if (!bad) bad = m.c + ': ' + e.message; }
+      if (r % 50 === 0) {
+        if (({}).polluted || Object.prototype.polluted) { bad = bad || 'prototype changed by ' + m.c; break; }
+        for (const p of [A, B]) {
+          if (!Number.isInteger(p.ch.money) || p.ch.money < 0) bad = bad || 'money ' + p.ch.money + ' after ' + m.c;
+          const seen = new Set(); for (const it of [...p.ch.bags, ...(p.ch.bank || []), ...Object.values(p.ch.eq || {})].filter(x => x && typeof x === 'object')) { if (seen.has(it)) bad = bad || 'item copied by ' + m.c; seen.add(it); if (it.c != null && (!Number.isInteger(it.c) || it.c <= 0)) bad = bad || 'stack count ' + it.c + ' after ' + m.c; }
+        }
+      }
+    }
+    ok(!thrown && !bad, '12,000 hostile messages across ' + cmds.length + ' commands: nothing thrown, no prototype change, money and stacks sane, nothing copied' + (bad ? ' (' + bad + ')' : ''));
+  }
+}
+
 (async () => {
   // ===== origins (item 8, addendum A) =====
   {

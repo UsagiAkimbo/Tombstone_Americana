@@ -645,8 +645,12 @@ class World {
   setPos(e, x, z, ry, dt) {
     if (e.dead || this.stunned(e)) { e.tp++; return; }
     const d = Math.hypot(x - e.x, z - e.z);
-    const maxd = e.speed * (1 + this.mod(e, 'speed')) * Math.max(dt, 0.05) * 1.35 + 0.5;
-    if (d > maxd) { e.tp++; return; } // too fast: snap the client back
+    // security 3: a movement allowance that fills with real time (at most 0.6 s worth) and empties with distance
+    // moved, so sending positions faster than the page does can't add speed; 1.35x the rider's speed covers lag
+    const v = Math.max(0.5, e.speed * (1 + this.mod(e, 'speed')) * 1.35);
+    e.mvBank = Math.min(0.6, (e.mvBank == null ? 0.3 : e.mvBank) + Math.max(0, Math.min(0.5, dt || 0)));
+    if (d > v * e.mvBank + 0.3) { e.tp++; return; } // too fast: snap the client back
+    e.mvBank = Math.max(-0.3 / v, e.mvBank - d / v);   // the 0.3 m slack is lent, not given: it is paid back from the next moves
     const r = W.collide(e.map, e.x, e.z, x, z, 0.6);
     if (Math.abs(r[0] - x) > 0.3 || Math.abs(r[1] - z) > 0.3) e.tp++;
     if (d > 0.05 && e.cast) this.interruptCast(e);

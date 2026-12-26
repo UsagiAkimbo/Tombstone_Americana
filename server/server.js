@@ -623,7 +623,7 @@ server.on('upgrade', (req, socket) => {
     if (!c.joined) return join(ws, c, m);
     if (!m || typeof m.c !== 'string') return;
     let dt = 0.1;
-    if (m.c === 'pos') { const now = Date.now(); dt = Math.min(0.5, Math.max(0.03, (now - c.lastPos) / 1000)); c.lastPos = now; }
+    if (m.c === 'pos') { const now = Date.now(); dt = Math.min(0.5, Math.max(0, (now - c.lastPos) / 1000)); c.lastPos = now; }   // real time since the last position (sim.setPos keeps the allowance)
     else if (m.c === 'chat') logChat(c, m.txt);
     host.command(c.pid, m, dt);
   };
