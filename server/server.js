@@ -117,7 +117,21 @@ const NET_STATS = ENV.NET_STATS === '1';                       // 1 logs players
 // (which sets WEBSITE_SITE_NAME) it is off unless DEFLATE=1; NO_DEFLATE=1 turns it off anywhere
 const ON_AZURE = !!ENV.WEBSITE_SITE_NAME;
 const NO_DEFLATE = ENV.NO_DEFLATE === '1' || (ON_AZURE && ENV.DEFLATE !== '1');
-const DATA_DIR = path.resolve(ENV.DATA_DIR || path.join(__dirname, 'data'));
+// security 9: on Azure the saves must live under /home (kept across restarts and deploys) and outside the deployed
+// app folder (a deploy replaces it, and the page could be served from it). The real path is checked, so a
+// symlink can't point the saves back into the app folder. A bad setting stops the server rather than lose saves.
+function pickDataDir() {
+  const raw = ENV.DATA_DIR ? path.resolve(String(ENV.DATA_DIR)) : (ON_AZURE ? '/home/data' : path.join(__dirname, 'data'));
+  const realOf = (p0) => { let p = p0; const rest = []; try { while (!fs.existsSync(p) && path.dirname(p) !== p) { rest.unshift(path.basename(p)); p = path.dirname(p); } return path.join(fs.realpathSync(p), ...rest); } catch (e) { return p0; } };
+  const real = realOf(raw), app = realOf(path.resolve(__dirname, '..'));
+  const inside = (a, b) => a === b || a.startsWith(b.endsWith(path.sep) ? b : b + path.sep);
+  if (ON_AZURE && (!inside(real, '/home') || real === '/home' || inside(real, app) || inside(app, real) || inside(real, '/home/site'))) {
+    console.error('DATA_DIR must be a folder under /home, outside the app folder (for example /home/data). It resolves to ' + real + '. Not starting, so no saves go where a deploy would wipe them.');
+    process.exit(1);
+  }
+  return real;
+}
+const DATA_DIR = pickDataDir();
 const MAX_MSG = 4 * 1024;                                       // the largest client message is a chat line
 const JOIN_TIMEOUT = 10000;                                     // a connection that hasn't signed in and joined by then is closed
 const TICK = 1 / 30, SNAP_EVERY = 3;                            // 30 Hz world, 10 Hz snapshots

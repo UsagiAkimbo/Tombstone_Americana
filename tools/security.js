@@ -55,10 +55,12 @@ function httpGet(port, p, headers, method, body) {
 
 // ---------- the server ----------
 function startServer(env) {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tssec-'));
+  // as on Azure: the saves must be under /home, so a test that sets WEBSITE_SITE_NAME keeps them there
+  let tmp = ''; if (env && env.WEBSITE_SITE_NAME && !env.DATA_DIR) { try { tmp = fs.mkdtempSync('/home/tssec-'); } catch (e) { } }
+  if (!tmp) tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tssec-'));
   const port = 20000 + Math.floor(Math.random() * 30000);
   const srv = cp.spawn(process.execPath, [path.join(base, 'server/server.js')], { env: Object.assign({}, process.env, { PORT: String(port), DATA_DIR: tmp, SERVE_STATIC: '0', NET_STATS: '0', WEBSITE_SITE_NAME: '' }, env), stdio: ['ignore', 'pipe', 'pipe'] });
-  const S = { port, tmp, srv, log: '' };
+  const S = { port, tmp, srv, log: '' }; if (tmp.startsWith('/home/')) srv.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { } });
   srv.stdout.on('data', d => S.log += d); srv.stderr.on('data', d => S.log += d);
   S.ready = until(() => /server on port/.test(S.log) || srv.exitCode !== null, 20000);
   S.stop = () => new Promise((r) => { if (srv.exitCode !== null) return r(); srv.on('exit', r); srv.kill('SIGTERM'); setTimeout(r, 3000); });
@@ -327,6 +329,26 @@ function startServer(env) {
     const slow = await new Promise((res) => { const sock = require('net').connect(H.port, '127.0.0.1', () => { sock.write('GET /healthz HTTP/1.1\r\nHost: x\r\n'); }); const t0 = Date.now(); sock.on('close', () => res(Date.now() - t0)); sock.on('error', () => { }); sock.resume(); setTimeout(() => { res(99999); sock.destroy(); }, 45000); });
     ok(slow < 40000, 'an HTTP request that never finishes its headers is cut off (after ' + Math.round(slow / 1000) + ' s)');
     await H.stop();
+  }
+
+  // ===== saves: where they live, and saving on shutdown (item 9, addendum C) =====
+  {
+    const VER = require(path.resolve(base, 'shared/sim.js')).D.VERSION;
+    const refuse = async (dir) => { const S = startServer({ WEBSITE_SITE_NAME: 'test-site', DATA_DIR: dir }); await until(() => S.srv.exitCode !== null, 15000); const r = S.srv.exitCode === 1 && /DATA_DIR must be a folder under \/home/.test(S.log); await S.stop(); return r; };
+    ok(await refuse(path.join(os.tmpdir(), 'tssec-outside')), 'on Azure, a DATA_DIR outside /home stops the server with a clear message');
+    ok(await refuse(path.resolve(base, 'server/data')) && await refuse('/home/site/wwwroot/data') && await refuse('/home'), 'on Azure, a DATA_DIR inside the app folder, under /home/site or /home itself is refused');
+    let linkTested = false; try { const homeTmp = fs.mkdtempSync('/home/tssec-'); const link = path.join(homeTmp, 'data'); fs.symlinkSync(path.resolve(base, 'server'), link); ok(await refuse(link), 'on Azure, a DATA_DIR under /home that is a link back into the app folder is refused'); fs.rmSync(homeTmp, { recursive: true, force: true }); linkTested = true; } catch (e) { }
+    if (!linkTested) ok(true, 'link check skipped (no writable /home on this machine)');
+    const S = startServer({ REQUIRE_LOGIN: '0', SAVE_EVERY: '600' }); await S.ready;
+    const r = await wsOpen(S.port, { Origin: SITE }); sendJ(r.c, { c: 'join', v: VER, name: 'Saverider', cls: 'warden', race: 'frontiersman', side: 'union' }); await until(() => r.c.msgs.some(m => m.t === 'joined'), 8000);
+    await wait(300);
+    const file = fs.readdirSync(path.join(S.tmp, 'chars')).map(f => path.join(S.tmp, 'chars', f))[0], before = fs.readFileSync(file, 'utf8');
+    sendJ(r.c, { c: 'chat', txt: '/played' }); sendJ(r.c, { c: 'emote', e: 'wave' }); await wait(1200);
+    S.srv.kill('SIGTERM'); await until(() => S.srv.exitCode !== null, 8000);
+    const after = JSON.parse(fs.readFileSync(file, 'utf8')).find(x => x.name === 'Saverider');
+    ok(S.srv.exitCode === 0 && r.c.code === 1012 && after && fs.readFileSync(file, 'utf8') !== before, 'on SIGTERM every rider is saved and told the server is restarting (1012)');
+    ok(!fs.readdirSync(path.join(S.tmp, 'chars')).some(f => /\.tmp/.test(f)) && fs.readdirSync(path.join(S.tmp, 'chars')).every(f => /^[a-f0-9]{40}\.json$/.test(f)), 'save files are named by a hash only (no rider or user names in paths) and no half-written files are left');
+    r.c.sock.destroy();
   }
 
   console.log(failed ? failed + ' FAILED' : 'ALL PASS');
