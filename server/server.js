@@ -94,7 +94,13 @@ const ENV = process.env;
 const num = (v, d) => (v != null && v !== '' && isFinite(+v) ? +v : d);
 const PORT = num(ENV.PORT, 8080);
 const SERVE_STATIC = ENV.SERVE_STATIC !== '0';                 // 0 on Railway when the page lives on Vercel
-const ALLOWED_ORIGINS = String(ENV.ALLOWED_ORIGINS || '').split(',').map(s => s.trim().replace(/\/+$/, '').toLowerCase()).filter(Boolean);
+// a page address as a browser sends it in the Origin header: scheme://host[:port], lower case, no path or trailing slash
+// (security 1: the setting may be written with a slash or a path; a wildcard is never accepted)
+function normOrigin(v) {
+  const t = String(v || '').trim(); if (!t || t.includes('*')) return '';
+  try { const u = new URL(t); if (u.protocol !== 'https:' && u.protocol !== 'http:') return ''; return u.origin.toLowerCase(); } catch (e) { return ''; }
+}
+const ALLOWED_ORIGINS = String(ENV.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean).map((s) => { const o = normOrigin(s); if (!o) console.error('ALLOWED_ORIGINS: ignored an entry that is not a plain page address (no wildcards): ' + s.slice(0, 80)); return o; }).filter(Boolean);
 const TRUST_PROXY = ENV.TRUST_PROXY === '1';                    // 1 behind Railway's proxy so per-IP limits see real addresses
 const MAX_CLIENTS = num(ENV.MAX_CLIENTS, 150);
 const MAX_PER_IP = num(ENV.MAX_PER_IP, 4);
@@ -111,6 +117,15 @@ const JOIN_TIMEOUT = 10000;
 const TICK = 1 / 30, SNAP_EVERY = 3;                            // 30 Hz world, 10 Hz snapshots
 const ROOT = path.resolve(__dirname, '..');
 const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+// security 13: one log line per kind and address a minute at most, never a secret or token
+const secSeen = new Map();
+function secLog(kind, ip, txt) {
+  const k = kind + '|' + ip, now = Date.now(), last = secSeen.get(k);
+  if (last && now - last.t < 60e3) { last.n++; return; }
+  const more = last && last.n ? ' (and ' + last.n + ' more in the last minute)' : '';
+  secSeen.set(k, { t: now, n: 0 }); if (secSeen.size > 5000) secSeen.clear();
+  console.log('security: ' + kind + ' ' + (ip || '?') + ' ' + String(txt).replace(/[\u0000-\u001f]/g, ' ').slice(0, 200) + more);
+}
 
 // ---------------- static files ----------------
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
@@ -571,8 +586,9 @@ function join(ws, c, m) {
 server.on('upgrade', (req, socket) => {
   socket.on('error', () => { });
   if ((req.url || '').split('?')[0] !== '/ws' || String(req.headers.upgrade || '').toLowerCase() !== 'websocket') { socket.destroy(); return; }
-  const origin = String(req.headers.origin || '').replace(/\/+$/, '').toLowerCase();
-  if (ALLOWED_ORIGINS.length && !ALLOWED_ORIGINS.includes(origin)) { socket.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return; }
+  // only the game's own page may open a connection: exact match on the normalized Origin; no Origin header is refused
+  const origin = req.headers.origin === undefined ? '' : String(req.headers.origin).trim().toLowerCase();
+  if (ALLOWED_ORIGINS.length && !ALLOWED_ORIGINS.includes(origin)) { secLog('origin', ipOf(req), 'refused a connection from ' + (origin ? origin.slice(0, 80) : 'a page with no Origin header')); socket.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return; }
   const ip = ipOf(req);   // 0.70.3: a barred address may still sign in to read its ban and appeal; riding and new accounts are refused in join()
   if (clients.size >= MAX_CLIENTS || (perIp.get(ip) || 0) >= MAX_PER_IP) { socket.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
   const ws = wsAccept(req, socket); if (!ws) return;
