@@ -405,6 +405,7 @@ function startServer(env) {
     fs.writeFileSync(path.join(dir, 'accounts.json'), JSON.stringify({ users: { oldie_t: { u: 'oldie_t', salt: salt.toString('base64'), hash: oldHash.toString('base64'), acct: 'a'.repeat(40), tos: 't1', fails: 0, lockUntil: 0 } } }));
     const mk = () => require(path.resolve(base, 'server/accounts.js'))({ dir, writeAtomic: (f, t, cb) => { fs.writeFileSync(f, t); if (cb) cb(); }, writeAtomicSync: (f, t) => fs.writeFileSync(f, t), hashTok, TOS_VERSION: 't1' });
     let Acc = mk();
+    const bk = path.join(dir, 'accounts.before-p5.json'); ok(fs.existsSync(bk) && JSON.parse(fs.readFileSync(bk, 'utf8')).users.oldie_t.hash === oldHash.toString('base64'), 'before any upgrade, one copy of the accounts is kept as the older server reads them (accounts.before-p5.json)');
     const r1 = await Acc.login({ user: 'oldie_t', pass: 'dusty-trail-88' }, '192.0.2.9');
     const saved = JSON.parse(fs.readFileSync(path.join(dir, 'accounts.json'), 'utf8')).users.oldie_t;
     ok(r1.token && saved.kdf && saved.kdf.N === 16384 && saved.kdf.r === 8 && saved.kdf.p === 5 && saved.hash !== oldHash.toString('base64'), 'an account hashed the old way (p=1) still signs in, and its hash is upgraded to N=2^14, r=8, p=5');

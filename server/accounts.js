@@ -21,6 +21,9 @@ module.exports = function makeAccounts(o) {
   const FILE = path.join(dir, 'accounts.json'), SFILE = path.join(dir, 'sessions.json');
   let users = {}, sessions = {};
   try { const a = JSON.parse(fs.readFileSync(FILE, 'utf8')); if (a && a.users) users = a.users; } catch (e) { }
+  // for a rollback: before any password is rehashed with p=5, keep one copy of the accounts as the older server
+  // reads them (accounts.before-p5.json, written once, next to accounts.json)
+  try { const BK = path.join(dir, 'accounts.before-p5.json'); if (fs.existsSync(FILE) && !fs.existsSync(BK) && !Object.values(users).some(U => U && U.kdf)) fs.copyFileSync(FILE, BK); } catch (e) { console.error('accounts backup failed', e.message); }
   try { const s = JSON.parse(fs.readFileSync(SFILE, 'utf8')); if (s && s.sessions) sessions = s.sessions; } catch (e) { }
   const byAcct = new Map(); for (const k in users) byAcct.set(users[k].acct, k);
   const ipTries = new Map();
