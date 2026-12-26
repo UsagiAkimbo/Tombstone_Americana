@@ -25,7 +25,7 @@ function wsOpen(port, headers, pathName) {
           const p = c.buf.subarray(o, o + len); c.buf = c.buf.subarray(o + len);
           if (op === 1) { try { c.msgs.push(JSON.parse(p.toString('utf8'))); } catch (e) { } }
           else if (op === 8) { c.code = p.length >= 2 ? p.readUInt16BE(0) : 1005; }
-          else if (op === 9) c.pings = (c.pings || 0) + 1;
+          else if (op === 9) { c.pings = (c.pings || 0) + 1; if (c.pong) try { c.sock.write(frame(10, p)); } catch (e) { } }
         }
       });
       sock.on('close', () => { c.closed = true; }); sock.on('error', () => { c.closed = true; });
@@ -302,6 +302,31 @@ function startServer(env) {
     ok(/security: frame .*message too large/.test(S.log), 'closed connections are logged with the reason');
     ok((await httpGet(S.port, '/healthz')).status === 200, 'the server is still up after all of it');
     await S.stop();
+  }
+
+  // ===== flooding: caps, connection rate, silent and idle connections (item 6) =====
+  {
+    const VER = require(path.resolve(base, 'shared/sim.js')).D.VERSION;
+    const S = startServer({ REQUIRE_LOGIN: '0', MAX_CLIENTS: '1000', MAX_PER_IP: '50', CONN_PER_MIN: '6', DEAD_SECONDS: '3' }); await S.ready;
+    ok(/MAX_CLIENTS is above 340/.test(S.log), 'a MAX_CLIENTS above what the plan allows is held to 340 (and logged)');
+    const rs = []; for (let i = 0; i < 7; i++) rs.push(await wsOpen(S.port, { Origin: SITE }));
+    ok(rs.slice(0, 6).every(r => r.ok) && rs[6].status === 429 && /security: conn-rate/.test(S.log), 'the 7th new connection in a minute from one address is refused (429) and logged');
+    rs.forEach(r => r.ok && r.c.sock.destroy()); await S.stop();
+    const D2 = startServer({ REQUIRE_LOGIN: '0', DEAD_SECONDS: '3', IDLE_MINUTES: '0' }); await D2.ready;
+    const join = async (name, pong) => { const r = await wsOpen(D2.port, { Origin: SITE }); r.c.pong = pong; sendJ(r.c, { c: 'join', v: VER, name, cls: 'warden', race: 'frontiersman', side: 'union' }); await until(() => r.c.msgs.some(m => m.t === 'joined'), 8000); return r.c; };
+    const silent = await join('Quietone', false), live = await join('Liveone', true);
+    await until(() => silent.closed, 9000); await wait(500);
+    ok(silent.closed && silent.code === 1001 && !live.closed && live.pings > 0 && /security: dead/.test(D2.log), 'a connection that stops answering pings is closed; one that answers stays (IDLE_MINUTES off)');
+    live.sock.destroy(); await D2.stop();
+    const I = startServer({ REQUIRE_LOGIN: '0', DEAD_SECONDS: '30', IDLE_MINUTES: '0.05' }); await I.ready;
+    const r = await wsOpen(I.port, { Origin: SITE }); r.c.pong = true; sendJ(r.c, { c: 'join', v: VER, name: 'Sleepyone', cls: 'warden', race: 'frontiersman', side: 'union' });
+    await until(() => r.c.closed, 9000);
+    ok(r.c.code === 4004 && r.c.msgs.some(m => m.t === 'err' && /saved/.test(m.txt)), 'with IDLE_MINUTES set, a rider who sends nothing is told and sent out');
+    r.c.sock.destroy(); await I.stop();
+    const H = startServer({}); await H.ready;
+    const slow = await new Promise((res) => { const sock = require('net').connect(H.port, '127.0.0.1', () => { sock.write('GET /healthz HTTP/1.1\r\nHost: x\r\n'); }); const t0 = Date.now(); sock.on('close', () => res(Date.now() - t0)); sock.on('error', () => { }); sock.resume(); setTimeout(() => { res(99999); sock.destroy(); }, 45000); });
+    ok(slow < 40000, 'an HTTP request that never finishes its headers is cut off (after ' + Math.round(slow / 1000) + ' s)');
+    await H.stop();
   }
 
   console.log(failed ? failed + ' FAILED' : 'ALL PASS');

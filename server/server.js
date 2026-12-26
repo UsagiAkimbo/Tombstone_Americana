@@ -102,7 +102,13 @@ function normOrigin(v) {
 }
 const ALLOWED_ORIGINS = String(ENV.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean).map((s) => { const o = normOrigin(s); if (!o) console.error('ALLOWED_ORIGINS: ignored an entry that is not a plain page address (no wildcards): ' + s.slice(0, 80)); return o; }).filter(Boolean);
 const TRUST_PROXY = ENV.TRUST_PROXY === '1';                    // 1 behind Railway's proxy so per-IP limits see real addresses
-const MAX_CLIENTS = num(ENV.MAX_CLIENTS, 150);
+// security 6: Basic B1 allows at most 350 websockets, so the cap stays under that whatever the setting says
+const WS_HARD_CAP = 340;
+const MAX_CLIENTS = Math.min(WS_HARD_CAP, num(ENV.MAX_CLIENTS, 150));
+if (num(ENV.MAX_CLIENTS, 150) > WS_HARD_CAP) console.error('MAX_CLIENTS is above ' + WS_HARD_CAP + ' (the plan allows 350 websockets); using ' + WS_HARD_CAP);
+const CONN_PER_MIN = num(ENV.CONN_PER_MIN, 30);                 // new connections one address may open a minute (sign-in, roster and riding each open one)
+const DEAD_MS = num(ENV.DEAD_SECONDS, 75) * 1000, SLOW_MS = num(ENV.SLOW_SECONDS, 30) * 1000;                        // no bytes from the page for 75 s (it answers pings), or 1 MB unsent for 30 s: closed
+const IDLE_MIN = num(ENV.IDLE_MINUTES, 0);                      // 0 = off; above 0, a rider who sends nothing for that many minutes is sent out (saved first)
 const MAX_PER_IP = num(ENV.MAX_PER_IP, 4);
 const ADMIN_KEY = String(ENV.ADMIN_KEY || '');                  // 0.70.2: turns on the keeper's /admin/... addresses (16+ characters)
 const SAVE_EVERY = num(ENV.SAVE_EVERY, 15) * 1000;              // 0.70.2: each rider is saved this often (seconds)
@@ -113,7 +119,7 @@ const ON_AZURE = !!ENV.WEBSITE_SITE_NAME;
 const NO_DEFLATE = ENV.NO_DEFLATE === '1' || (ON_AZURE && ENV.DEFLATE !== '1');
 const DATA_DIR = path.resolve(ENV.DATA_DIR || path.join(__dirname, 'data'));
 const MAX_MSG = 4 * 1024;                                       // the largest client message is a chat line
-const JOIN_TIMEOUT = 10000;
+const JOIN_TIMEOUT = 10000;                                     // a connection that hasn't signed in and joined by then is closed
 const TICK = 1 / 30, SNAP_EVERY = 3;                            // 30 Hz world, 10 Hz snapshots
 const ROOT = path.resolve(__dirname, '..');
 const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
@@ -170,7 +176,7 @@ function cachedFile(file, cb) {
   });
 }
 function plain(res, code, text) { res.writeHead(code, Object.assign({ 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }, SEC_HEADERS)); res.end(text); }
-const server = http.createServer((req, res) => {
+const server = http.createServer({ headersTimeout: 15000, requestTimeout: 30000, connectionsCheckingInterval: 5000 }, (req, res) => {   // security 6: slow HTTP requests can't hold sockets open
   if (req.method !== 'GET' && req.method !== 'HEAD' && !(req.method === 'POST' && String(req.url || '').startsWith('/admin/'))) return plain(res, 405, 'method not allowed');
   let p;
   try { p = decodeURIComponent((req.url || '/').split('?')[0]); } catch (e) { return plain(res, 400, 'bad request'); }
@@ -192,7 +198,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, h); res.end(req.method === 'HEAD' ? undefined : body);
   });
 });
-server.on('clientError', (err, socket) => { try { socket.end('HTTP/1.1 400 Bad Request\r\n\r\n'); } catch (e) { } });
+server.on('clientError', (err, socket) => { try { socket.end(err && err.code === 'ERR_HTTP_REQUEST_TIMEOUT' ? 'HTTP/1.1 408 Request Timeout\r\n\r\n' : 'HTTP/1.1 400 Bad Request\r\n\r\n'); setTimeout(() => socket.destroy(), 1000).unref(); } catch (e) { } });
 
 // ---------------- minimal RFC 6455 websocket (text frames only) ----------------
 // 0.70.1: permessage-deflate (RFC 7692). Every browser offers it; each message is squeezed on its own (no shared
@@ -222,7 +228,7 @@ function wsAccept(req, socket, ip) {
     (deflate ? 'Sec-WebSocket-Extensions: permessage-deflate; server_no_context_takeover; client_no_context_takeover\r\n' : '') + '\r\n');
   socket.setNoDelay(true);
   // token bucket: position updates at ~10 Hz plus casts and clicks; 40 burst, 25 a second
-  const ws = { socket, open: true, onmessage: null, onclose: null, buf: Buffer.alloc(0), frag: null, fragZ: false, tok: 40, lastFill: Date.now(), strikes: 0, deflate };
+  const ws = { socket, open: true, onmessage: null, onclose: null, buf: Buffer.alloc(0), frag: null, fragZ: false, tok: 40, lastFill: Date.now(), strikes: 0, deflate, lastIn: Date.now(), lastPing: Date.now(), slowSince: 0 };
   ws.send = (text, plain) => {   // plain: a last message before closing goes uncompressed, so the page reads it before the close (0.70.3)
     if (!ws.open) return;
     if (socket.writableLength > 1 << 20) return;               // a client that can't keep up loses snapshots, not memory
@@ -254,6 +260,7 @@ function wsAccept(req, socket, ip) {
   };
   const bad = (code, why) => { secLog('frame', ip, 'connection closed: ' + why); ws.close(code); };
   socket.on('data', (chunk) => {
+    ws.lastIn = Date.now();
     ws.buf = ws.buf.length ? Buffer.concat([ws.buf, chunk]) : chunk;
     if (ws.buf.length > MAX_MSG * 4) { bad(1009, 'message too large'); return; }
     while (ws.buf.length >= 2) {
@@ -610,6 +617,23 @@ function join(ws, c, m) {
   console.log(`${name} (${ch.cls} ${ch.lvl}) joined, ${clients.size} connected`);
 }
 
+// security 6: new connections per address in the last minute
+const connTimes = new Map();
+function connRate(ip) { const now = Date.now(), a = (connTimes.get(ip) || []).filter(t => now - t < 60e3); a.push(now); connTimes.set(ip, a); return a.length; }
+setInterval(() => { const now = Date.now(); for (const [ip, a] of connTimes) if (!a.length || now - a[a.length - 1] > 60e3) connTimes.delete(ip); }, 60e3).unref();
+// security 6: every few seconds, ping each page and close connections that went silent, that can't keep up, or
+// (only when IDLE_MINUTES is set) riders who have sent nothing for that long
+setInterval(() => {
+  const now = Date.now();
+  for (const c of clients) {
+    const ws = c.ws; if (!ws.open) continue;
+    if (now - ws.lastPing >= DEAD_MS / 3) { ws.lastPing = now; try { ws.socket.write(Buffer.from([0x89, 0])); } catch (e) { } }
+    if (now - ws.lastIn > DEAD_MS) { secLog('dead', c.ip, 'closed a connection that stopped answering'); ws.close(1001); continue; }
+    if (ws.socket.writableLength > 1 << 20) { ws.slowSince = ws.slowSince || now; if (now - ws.slowSince > SLOW_MS) { secLog('slow', c.ip, 'closed a connection that could not keep up'); ws.close(1008); continue; } }
+    else ws.slowSince = 0;
+    if (IDLE_MIN > 0 && c.joined && now - c.lastAct > IDLE_MIN * 60e3) { try { ws.send(JSON.stringify({ t: 'err', txt: 'You were away for ' + IDLE_MIN + ' minutes, so you rode out of town. Your rider is saved.' }), true); } catch (e) { } ws.close(4004); }
+  }
+}, 2000).unref();
 server.on('upgrade', (req, socket) => {
   socket.on('error', () => { });
   if ((req.url || '').split('?')[0] !== '/ws' || String(req.headers.upgrade || '').toLowerCase() !== 'websocket') { socket.destroy(); return; }
@@ -617,15 +641,18 @@ server.on('upgrade', (req, socket) => {
   const origin = req.headers.origin === undefined ? '' : String(req.headers.origin).trim().toLowerCase();
   if (ALLOWED_ORIGINS.length && !ALLOWED_ORIGINS.includes(origin)) { secLog('origin', ipOf(req), 'refused a connection from ' + (origin ? origin.slice(0, 80) : 'a page with no Origin header')); socket.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return; }
   const ip = ipOf(req);   // 0.70.3: a barred address may still sign in to read its ban and appeal; riding and new accounts are refused in join()
-  if (clients.size >= MAX_CLIENTS || (perIp.get(ip) || 0) >= MAX_PER_IP) { socket.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
+  if (connRate(ip) > CONN_PER_MIN) { secLog('conn-rate', ip, 'refused: more than ' + CONN_PER_MIN + ' new connections in a minute'); socket.end('HTTP/1.1 429 Too Many Requests\r\n\r\n'); return; }
+  if (clients.size >= MAX_CLIENTS) { secLog('full', ip, 'refused: the server is full (' + MAX_CLIENTS + ')'); socket.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
+  if ((perIp.get(ip) || 0) >= MAX_PER_IP) { secLog('per-ip', ip, 'refused: ' + MAX_PER_IP + ' connections already open from this address'); socket.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
   const ws = wsAccept(req, socket, ip); if (!ws) return;
   perIp.set(ip, (perIp.get(ip) || 0) + 1);
-  const c = { ws, ip, pid: 0, h: '', joined: false, lastPos: 0 };
+  const c = { ws, ip, pid: 0, h: '', joined: false, lastPos: 0, lastAct: Date.now() };
   clients.add(c);
   const jt = setTimeout(() => { if (!c.joined) ws.close(1008); }, JOIN_TIMEOUT); jt.unref();
   ws.onmessage = (m) => {
     if (!c.joined) return join(ws, c, m);
     if (!m || typeof m.c !== 'string') return;
+    c.lastAct = Date.now();
     let dt = 0.1;
     if (m.c === 'pos') { const now = Date.now(); dt = Math.min(0.5, Math.max(0, (now - c.lastPos) / 1000)); c.lastPos = now; }   // real time since the last position (sim.setPos keeps the allowance)
     else if (m.c === 'chat') logChat(c, m.txt);
@@ -683,5 +710,6 @@ process.on('SIGINT', shutdown); process.on('SIGTERM', shutdown);
 process.on('uncaughtException', (e) => { console.error('crash', e && e.stack); if (!stopping) { stopping = true; saveAll(); } process.exit(1); });
 
 prewarm();
+
 server.listen(PORT, () => console.log(`Tombstone: Americana ${D.VERSION} server on port ${PORT}` + (SERVE_STATIC ? ` (game at http://localhost:${PORT})` : ' (matches only)') + `, saves in ${DATA_DIR}` +
   `, compression ${NO_DEFLATE ? 'off' : 'on'}` + (REQUIRE_LOGIN ? ', accounts required' : ', rider keys allowed') + (CASES.aiOn ? ', AI review on (' + AI.model + ')' : ', AI review off') + (ON_AZURE ? ', on Azure' : '') + (ADMIN_STRONG ? ', keeper tools on' : ADMIN_KEY ? ', keeper tools OFF (ADMIN_KEY needs 16+ characters with at least 8 different ones)' : '')));
