@@ -2,7 +2,7 @@
 // settings, talks to it over raw websockets (so headers like Origin and X-Forwarded-For can be set), and checks the
 // limits the security directive of Dec 26 2026 asks for. Prints PASS/FAIL lines and ALL PASS at the end.
 'use strict';
-const base = process.argv[2] || '.';
+const base = require('path').resolve(process.argv[2] || '.');
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process'), http = require('http'), crypto = require('crypto');
 let failed = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed++; };
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
@@ -56,7 +56,7 @@ function httpGet(port, p, headers, method, body) {
 // ---------- the server ----------
 function startServer(env) {
   // as on Azure: the saves must be under /home, so a test that sets WEBSITE_SITE_NAME keeps them there
-  let tmp = ''; if (env && env.WEBSITE_SITE_NAME && !env.DATA_DIR) { try { tmp = fs.mkdtempSync('/home/tssec-'); } catch (e) { } }
+  let tmp = ''; if (env && env.WEBSITE_SITE_NAME && !env.DATA_DIR) for (const d of ['/home', os.homedir()]) { if (tmp || !(d + '/').startsWith('/home/') && d !== '/home') continue; try { tmp = fs.mkdtempSync(path.join(d, 'tssec-')); } catch (e) { } }   // /home, or the home folder under it (GitHub's runner)
   if (!tmp) tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tssec-'));
   const port = 20000 + Math.floor(Math.random() * 30000);
   const srv = cp.spawn(process.execPath, [path.join(base, 'server/server.js')], { env: Object.assign({}, process.env, { PORT: String(port), DATA_DIR: tmp, SERVE_STATIC: '0', NET_STATS: '0', WEBSITE_SITE_NAME: '' }, env), stdio: ['ignore', 'pipe', 'pipe'] });
@@ -367,7 +367,7 @@ function startServer(env) {
     const refuse = async (dir) => { const S = startServer({ WEBSITE_SITE_NAME: 'test-site', DATA_DIR: dir }); await until(() => S.srv.exitCode !== null, 15000); const r = S.srv.exitCode === 1 && /DATA_DIR must be a folder under \/home/.test(S.log); await S.stop(); return r; };
     ok(await refuse(path.join(os.tmpdir(), 'tssec-outside')), 'on Azure, a DATA_DIR outside /home stops the server with a clear message');
     ok(await refuse(path.resolve(base, 'server/data')) && await refuse('/home/site/wwwroot/data') && await refuse('/home'), 'on Azure, a DATA_DIR inside the app folder, under /home/site or /home itself is refused');
-    let linkTested = false; try { const homeTmp = fs.mkdtempSync('/home/tssec-'); const link = path.join(homeTmp, 'data'); fs.symlinkSync(path.resolve(base, 'server'), link); ok(await refuse(link), 'on Azure, a DATA_DIR under /home that is a link back into the app folder is refused'); fs.rmSync(homeTmp, { recursive: true, force: true }); linkTested = true; } catch (e) { }
+    let linkTested = false; try { let homeTmp = ''; for (const d of ['/home', os.homedir()]) { if (homeTmp || !(d === '/home' || d.startsWith('/home/'))) continue; try { homeTmp = fs.mkdtempSync(path.join(d, 'tssec-')); } catch (e) { } } if (!homeTmp) throw new Error('no /home'); const link = path.join(homeTmp, 'data'); fs.symlinkSync(path.resolve(base, 'server'), link); ok(await refuse(link), 'on Azure, a DATA_DIR under /home that is a link back into the app folder is refused'); fs.rmSync(homeTmp, { recursive: true, force: true }); linkTested = true; } catch (e) { }
     if (!linkTested) ok(true, 'link check skipped (no writable /home on this machine)');
     const S = startServer({ REQUIRE_LOGIN: '0', SAVE_EVERY: '600' }); await S.ready;
     const r = await wsOpen(S.port, { Origin: SITE }); sendJ(r.c, { c: 'join', v: VER, name: 'Saverider', cls: 'warden', race: 'frontiersman', side: 'union' }); await until(() => r.c.msgs.some(m => m.t === 'joined'), 8000);

@@ -4,7 +4,8 @@
   "private": true,
   "description": "Tombstone: Americana game server and page (one optional package: the Anthropic SDK, for AI review of moderation cases)",
   "scripts": {
-    "start": "node server/server.js"
+    "start": "node server/server.js",
+    "test": "node tools/security.js . && node tools/beta.js . && node tools/beta2.js . && node tools/beta3.js ."
   },
   "engines": {
     "node": ">=18"

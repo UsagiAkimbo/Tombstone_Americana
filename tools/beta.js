@@ -1,6 +1,6 @@
 // 0.70.1 beta server work (node): creatures far from every rider rest, snapshots carry only what changed, townsfolk
 // checks look at one place, and the real server speaks compressed websockets and saves in the background.
-const base = process.argv[2];
+const base = require('path').resolve(process.argv[2] || '.');   // a relative path works too (npm test passes .)
 const S = require(base + '/shared/sim.js'); const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process'), http = require('http'), crypto = require('crypto');
 const files = fs.readFileSync(base + '/server/server.js', 'utf8').match(/require\('\.\.\/shared\/([a-z0-9-]+)\.js'\)/g).map(s => s.match(/shared\/([a-z0-9-]+)/)[1]);
 for (const f of files) require(base + '/shared/' + f + '.js');

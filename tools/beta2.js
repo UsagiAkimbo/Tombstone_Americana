@@ -1,7 +1,7 @@
 // 0.70.2 public test (node): the real server sends the page gzipped and starts players online, has the keeper's tools
 // (players, kick, ban, mute, say, reports), lets a rider key find its riders in a new browser, reads Azure's
 // proxy addresses, and on a restart saves everyone and tells their pages to come back.
-const base = process.argv[2];
+const base = require('path').resolve(process.argv[2] || '.');   // a relative path works too (npm test passes .)
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process'), http = require('http'), zlib = require('zlib');
 const S = require(base + '/shared/sim.js');
 for (const f of fs.readFileSync(base + '/server/server.js', 'utf8').match(/require\('\.\.\/shared\/([a-z0-9-]+)\.js'\)/g).map(s => s.match(/shared\/([a-z0-9-]+)/)[1])) require(base + '/shared/' + f + '.js');
@@ -10,7 +10,8 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m);
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 const KEY = 'test-keeper-key-0123456789';
 // the Azure part needs saves under /home (the server refuses anything else there), so use /home when it can be written
-let tmp; try { tmp = fs.mkdtempSync('/home/tsbeta2-'); process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { } }); } catch (e) { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tsbeta2-')); }
+let tmp = ''; for (const d of ['/home', os.homedir()]) { if (tmp || !(d === '/home' || d.startsWith('/home/'))) continue; try { tmp = fs.mkdtempSync(path.join(d, 'tsbeta2-')); } catch (e) { } }   // /home, or the home folder under it (GitHub's runner)
+if (tmp) process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { } }); else tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tsbeta2-'));
 const port = 20000 + Math.floor(Math.random() * 20000);
 let log = '';
 function start(extra) {

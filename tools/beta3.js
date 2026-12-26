@@ -1,6 +1,6 @@
 // 0.70.3 accounts, chat filter, Terms, cases, AI review and appeals (node): the real server with a stand-in for the
 // Anthropic API (when the @anthropic-ai/sdk package can be found, e.g. NODE_PATH=<folder with node_modules>).
-const base = process.argv[2];
+const base = require('path').resolve(process.argv[2] || '.');   // a relative path works too (npm test passes .)
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process'), http = require('http');
 const S = require(base + '/shared/sim.js');
 for (const f of fs.readFileSync(base + '/server/server.js', 'utf8').match(/require\('\.\.\/shared\/([a-z0-9-]+)\.js'\)/g).map(s => s.match(/shared\/([a-z0-9-]+)/)[1])) require(base + '/shared/' + f + '.js');
