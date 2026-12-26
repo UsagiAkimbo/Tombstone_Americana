@@ -500,13 +500,24 @@ function persist(c, sync) {
   if (i >= 0) list[i] = ch; else list.push(ch);
   saveAcct(c.h, list, sync);
 }
-// the player's address; behind a proxy (Railway, Azure) the first X-Forwarded-For entry, without the port Azure adds
-function ipOf(req) {
-  let ip = TRUST_PROXY ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '';
-  if (!ip) ip = (req.socket && req.socket.remoteAddress) || '';
+// the player's address (security 7). Behind a proxy (TRUST_PROXY=1) only an address the proxy itself wrote counts:
+// on Azure the front end's X-Client-IP, which it overwrites on every request (a player can't forge it); elsewhere
+// the last X-Forwarded-For entry, the one the nearest proxy added (earlier entries come from the player). Ports
+// (Azure adds one) and IPv6 brackets are dropped. The same address serves HTTP, websocket upgrades and every limit.
+function cleanIp(v) {
+  let ip = String(v || '').trim();
   const v4 = /^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/.exec(ip); if (v4) ip = v4[1];
   const v6 = /^\[([0-9a-f:.]+)\](?::\d+)?$/i.exec(ip); if (v6) ip = v6[1];
-  return ip.replace(/^::ffff:/, '');
+  ip = ip.replace(/^::ffff:/i, '');
+  return require('net').isIP(ip) ? ip.toLowerCase() : '';
+}
+function ipOf(req) {
+  let ip = '';
+  if (TRUST_PROXY) {
+    if (ON_AZURE) ip = cleanIp(req.headers['x-client-ip']);
+    if (!ip) { const xf = String(req.headers['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(Boolean); ip = cleanIp(xf[xf.length - 1]); }
+  }
+  return ip || cleanIp(req.socket && req.socket.remoteAddress) || 'unknown';
 }
 const rosterOf = (h) => loadAcct(h).map(ch => ({ name: ch.name, cls: ch.cls, race: ch.race, side: ch.side, lvl: ch.lvl, look: ch.look, zone: ch.zone }));
 // the account a token belongs to: a signed-in session, or (only when REQUIRE_LOGIN=0) an old rider key

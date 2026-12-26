@@ -85,6 +85,33 @@ function startServer(env) {
     await W.stop();
   }
 
+  // ===== client address behind the proxy (item 7, addendum B) =====
+  {
+    const fill = async (port, hdrs) => { const out = []; for (const h of hdrs) { const r = await wsOpen(port, Object.assign({ Origin: SITE }, h)); out.push(r); } return out; };
+    const closeAll = (rs) => rs.forEach(r => r.ok && r.c.sock.destroy());
+    // on Azure: the front end's X-Client-IP is the address; a forged X-Forwarded-For changes nothing
+    const A = startServer({ ALLOWED_ORIGINS: SITE, TRUST_PROXY: '1', MAX_PER_IP: '3', WEBSITE_SITE_NAME: 'test-site' }); await A.ready;
+    let rs = await fill(A.port, [0, 1, 2, 3].map(i => ({ 'X-Client-IP': '203.0.113.7', 'X-Forwarded-For': '198.51.100.' + i + ', 203.0.113.7:5' + i })));
+    ok(rs.slice(0, 3).every(r => r.ok) && rs[3].status === 503, 'on Azure, the 4th connection from one X-Client-IP is refused even with a different forged X-Forwarded-For each time');
+    closeAll(rs); await wait(200);
+    rs = await fill(A.port, [{ 'X-Client-IP': '203.0.113.8:61234' }, { 'X-Client-IP': '203.0.113.8:61235' }, { 'X-Client-IP': '203.0.113.8:61236' }, { 'X-Client-IP': '203.0.113.8:61237' }]);
+    ok(rs[3].status === 503, 'an address that includes a port counts as the same address');
+    closeAll(rs); await wait(200);
+    rs = await fill(A.port, [{ 'X-Client-IP': '[2001:db8::5]:443' }, { 'X-Client-IP': '2001:DB8::5' }, { 'X-Client-IP': '2001:db8::5' }, { 'X-Client-IP': '2001:db8::5' }]);
+    ok(rs[3].status === 503, 'IPv6 with brackets, a port or capitals counts as the same address');
+    closeAll(rs); await A.stop();
+    // behind another proxy: only the last X-Forwarded-For entry (the one the proxy added) counts
+    const B = startServer({ ALLOWED_ORIGINS: SITE, TRUST_PROXY: '1', MAX_PER_IP: '3' }); await B.ready;
+    rs = await fill(B.port, [0, 1, 2, 3].map(i => ({ 'X-Forwarded-For': '10.0.0.' + i + ', 192.0.2.9' })));
+    ok(rs[3].status === 503, 'elsewhere, forged entries before the proxy\'s own X-Forwarded-For entry can\'t dodge the per-address limit');
+    closeAll(rs); await B.stop();
+    // without TRUST_PROXY nothing from the headers is believed
+    const C = startServer({ ALLOWED_ORIGINS: SITE, MAX_PER_IP: '3' }); await C.ready;
+    rs = await fill(C.port, [0, 1, 2, 3].map(i => ({ 'X-Client-IP': '203.0.113.' + i, 'X-Forwarded-For': '198.51.100.' + i })));
+    ok(rs[3].status === 503, 'without TRUST_PROXY, headers are ignored and the socket address is used');
+    closeAll(rs); await C.stop();
+  }
+
   console.log(failed ? failed + ' FAILED' : 'ALL PASS');
   process.exit(failed ? 1 : 0);
 })();
