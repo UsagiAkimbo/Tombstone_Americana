@@ -412,7 +412,14 @@ function deliverNotices(c) {
 }
 
 // ---------------- the keeper's tools: JSON at /admin/..., and a page at /admin/ ----------------
-const keyOk = (k) => ADMIN_KEY.length >= 16 && typeof k === 'string' && k.length === ADMIN_KEY.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(ADMIN_KEY));
+// security 1: the keeper key turns the tools on only when it is long and varied enough; it is read from the
+// X-Admin-Key header only (never the address), compared in constant time on fixed-size digests, and an address
+// that gets it wrong 5 times in 15 minutes is shut out for 15 minutes. The key itself is never logged.
+const ADMIN_STRONG = ADMIN_KEY.length >= 16 && new Set(ADMIN_KEY).size >= 8;
+const ADMIN_DIGEST = crypto.createHash('sha256').update(ADMIN_KEY).digest();
+const keyOk = (k) => ADMIN_STRONG && typeof k === 'string' && k.length > 0 && k.length <= 512 && crypto.timingSafeEqual(crypto.createHash('sha256').update(k).digest(), ADMIN_DIGEST);
+const ADMIN_FAIL_MAX = 5, ADMIN_FAIL_MS = 15 * 60e3, adminFails = new Map();   // ip -> [times]
+const adminFailCount = (ip, add) => { const now = Date.now(), a = (adminFails.get(ip) || []).filter(t => now - t < ADMIN_FAIL_MS); if (add) a.push(now); if (a.length) adminFails.set(ip, a); else adminFails.delete(ip); if (adminFails.size > 10000) adminFails.clear(); return a.length; };
 const ADMIN_FILES = { '': ['index.html', 'text/html; charset=utf-8'], 'index.html': ['index.html', 'text/html; charset=utf-8'], 'app.js': ['app.js', 'text/javascript; charset=utf-8'], 'admin.css': ['admin.css', 'text/css; charset=utf-8'] };
 const ACTIONS = ['no_action', 'warn', 'mute', 'temp_ban', 'perm_ban', 'lift_ban', 'shorten_ban', 'keep_ban'];
 function admin(req, res, what) {
@@ -421,8 +428,13 @@ function admin(req, res, what) {
     const [f, type] = ADMIN_FILES[what];
     return fs.readFile(path.join(__dirname, 'admin', f), (e, b) => { if (e) return plain(res, 404, 'not found'); res.writeHead(200, Object.assign({ 'Content-Type': type, 'Cache-Control': 'no-cache' }, SEC_HEADERS)); res.end(b); });
   }
-  if (!ADMIN_KEY) return json(404, { error: 'The keeper tools are off. Set ADMIN_KEY (16 or more characters) to turn them on.' });
-  if (!keyOk(String(req.headers['x-admin-key'] || ''))) { console.log('admin: wrong key from', ipOf(req)); return json(403, { error: 'wrong key' }); }
+  if (!ADMIN_STRONG) return json(404, { error: 'The keeper tools are off. Set ADMIN_KEY (16 or more characters, at least 8 different ones) to turn them on.' });
+  const aip = ipOf(req), qs0 = new URL(req.url, 'http://x').searchParams;
+  if (['key', 'admin_key', 'adminkey', 'k', 'token'].some(n => qs0.has(n))) { secLog('admin-key-in-url', aip, 'refused a keeper call with a key in the address'); return json(400, { error: 'Send the keeper key in the X-Admin-Key header, never in the address.' }); }
+  if (adminFailCount(aip) >= ADMIN_FAIL_MAX) { secLog('admin-locked', aip, 'keeper call refused: too many wrong keys'); return json(429, { error: 'Too many wrong keys from this address. Try again later.' }); }
+  if (!keyOk(String(req.headers['x-admin-key'] || ''))) { adminFailCount(aip, true); console.log('security: admin wrong key from ' + aip); return json(403, { error: 'wrong key' }); }
+  adminFails.delete(aip);
+  if (what !== 'status' && what !== 'players' && what !== 'cases' && what !== 'reports' && what !== 'bans') console.log('admin: ' + String(what).replace(/[^a-z_]/gi, '').slice(0, 20) + ' from ' + aip + (qs0.get('name') ? ' name=' + String(qs0.get('name')).replace(/[^\w' -]/g, '').slice(0, 24) : ''));
   const run = (q, body) => {
     const name = String(q.get('name') || body.name || '').trim(), why = String(q.get('why') || body.why || body.note || '').slice(0, 160);
     const hours = Math.max(0, +(q.get('hours') || body.hours) || 0), minutes = Math.max(1, +(q.get('minutes') || body.minutes) || 15);
@@ -668,4 +680,4 @@ process.on('uncaughtException', (e) => { console.error('crash', e && e.stack); i
 
 prewarm();
 server.listen(PORT, () => console.log(`Tombstone: Americana ${D.VERSION} server on port ${PORT}` + (SERVE_STATIC ? ` (game at http://localhost:${PORT})` : ' (matches only)') + `, saves in ${DATA_DIR}` +
-  `, compression ${NO_DEFLATE ? 'off' : 'on'}` + (REQUIRE_LOGIN ? ', accounts required' : ', rider keys allowed') + (CASES.aiOn ? ', AI review on (' + AI.model + ')' : ', AI review off') + (ON_AZURE ? ', on Azure' : '') + (ADMIN_KEY.length >= 16 ? ', keeper tools on' : ADMIN_KEY ? ', keeper tools OFF (ADMIN_KEY needs 16+ characters)' : '')));
+  `, compression ${NO_DEFLATE ? 'off' : 'on'}` + (REQUIRE_LOGIN ? ', accounts required' : ', rider keys allowed') + (CASES.aiOn ? ', AI review on (' + AI.model + ')' : ', AI review off') + (ON_AZURE ? ', on Azure' : '') + (ADMIN_STRONG ? ', keeper tools on' : ADMIN_KEY ? ', keeper tools OFF (ADMIN_KEY needs 16+ characters with at least 8 different ones)' : '')));

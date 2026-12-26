@@ -112,6 +112,28 @@ function startServer(env) {
     closeAll(rs); await C.stop();
   }
 
+  // ===== the keeper key (item 1) =====
+  {
+    const S = startServer({ ADMIN_KEY: KEY, TRUST_PROXY: '1', WEBSITE_SITE_NAME: 'test-site' }); await S.ready;
+    const call = (what, key, ip, extra) => httpGet(S.port, '/admin/' + what + (extra || ''), Object.assign({ 'X-Client-IP': ip || '203.0.113.50' }, key != null ? { 'X-Admin-Key': key } : {}));
+    ok((await call('status', KEY)).status === 200, 'the right key in the X-Admin-Key header works');
+    ok((await call('status', KEY, null, '?key=' + encodeURIComponent(KEY))).status === 400, 'a key in the address is refused, even the right one');
+    ok((await call('status', null)).status === 403 && (await call('status', KEY.slice(0, -1))).status === 403 && (await call('status', KEY + 'x')).status === 403, 'no key, a shorter key or a longer key is refused');
+    for (let i = 0; i < 5; i++) await call('status', 'wrong-key-guess-' + i, '203.0.113.60');
+    ok((await call('status', KEY, '203.0.113.60')).status === 429, 'after 5 wrong keys an address is shut out, even with the right key');
+    ok((await call('status', KEY, '203.0.113.61')).status === 200, 'other addresses are not shut out');
+    ok((await call('say', KEY, null, '?text=hello')).status === 200 && /admin: say from 203\.0\.113\.50/.test(S.log), 'keeper actions are logged with the address');
+    ok(!S.log.includes(KEY) && !S.log.includes(KEY.slice(0, 12)), 'the key never appears in the log');
+    await S.stop();
+    for (const weak of ['short-key', 'aaaaaaaaaaaaaaaaaaaa', 'abababababababababab']) {
+      const W = startServer({ ADMIN_KEY: weak }); await W.ready;
+      const r = await httpGet(W.port, '/admin/status', { 'X-Admin-Key': weak });
+      ok(r.status === 404 && /keeper tools OFF/.test(W.log) && !W.log.includes(weak), 'a weak key (' + weak.length + ' characters, ' + new Set(weak).size + ' different) leaves the keeper tools off');
+      await W.stop();
+    }
+    const N = startServer({}); await N.ready; ok((await httpGet(N.port, '/admin/status', { 'X-Admin-Key': '' })).status === 404, 'with no ADMIN_KEY the keeper tools are off'); await N.stop();
+  }
+
   console.log(failed ? failed + ' FAILED' : 'ALL PASS');
   process.exit(failed ? 1 : 0);
 })();
