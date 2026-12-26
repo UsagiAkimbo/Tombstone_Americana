@@ -148,6 +148,17 @@ function startServer(env) {
       A.ch.quests[qid] = q.obj.map(() => 0); cmd(ia, { c: 'turnin', q: qid }); ok(A.ch.money === q.money, 'an unfinished quest can\'t be turned in');
     } else ok(false, 'found a quest giver to test');
   }
+  // chat and names: length limits and markup (item 10); the page draws all of these as text (textContent or esc)
+  {
+    put(A, { x: -100, z: 300 }); put(B, { x: -101, z: 300 }); A.muteUntil = 0; A.chatT = []; w.evs = w.evs || [];
+    const said = []; const ev0 = w.ev.bind(w); w.ev = (e) => { if (e.e === 'say') said.push(e); return ev0(e); };
+    cmd(ia, { c: 'chat', txt: 'Howdy <img src=x onerror=alert(1)> ' + 'y'.repeat(400) }); cmd(ia, { c: 'chat', txt: 'a\u0000b\u202ec\u200bd' });
+    w.ev = ev0;
+    ok(said.length === 2 && said.every(e => e.txt.length <= 160) && said[1].txt === 'abcd', 'chat is held to 160 characters with control and direction characters removed (the page shows it as text)');
+    A.ch.money = 1e6; cmd(ia, { c: 'gcreate', n: '<b>Bad</b> Gang' }); ok(!A.ch.guild && !(w.shared.guilds && Object.values(w.shared.guilds).some(g => /</.test(g.n))), 'gang names with markup are refused (letters, spaces and apostrophes only)');
+    for (const n of ['<img src=x>', 'A', 'x'.repeat(30), 'Bad"Name']) cmd(ia, { c: 'friendAdd', n }); ok(!(A.ch.friends || []).length, 'friends can only be riders that exist (rider names are 2 to 14 letters)');
+  }
+
   // hostile input on every command: no throw, no prototype changes, money and stacks stay sane, nothing duplicates
   {
     const cmds = Object.keys(S.World.commands).concat(['pos', 'tgt', 'atk', 'cast', 'stop', 'release', 'equip', 'unequip', 'destroy', 'talent', 'resetTal', 'chat']);
