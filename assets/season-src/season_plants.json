@@ -7,33 +7,33 @@
  },
  {
   "name": "season_desertmarigold",
-  "tris": 296,
+  "tris": 383,
   "h": 0.67,
-  "r": 0.44
+  "r": 0.46
  },
  {
   "name": "season_blackberry",
-  "tris": 288,
+  "tris": 408,
   "h": 0.92,
   "r": 0.88
  },
  {
   "name": "season_pricklypear",
-  "tris": 254,
-  "h": 1.14,
-  "r": 0.6
+  "tris": 284,
+  "h": 1.16,
+  "r": 0.57
  },
  {
   "name": "season_pawpaw",
-  "tris": 298,
-  "h": 2.48,
+  "tris": 443,
+  "h": 2.43,
   "r": 0.92
  },
  {
   "name": "season_pinyon",
-  "tris": 272,
-  "h": 2.48,
-  "r": 1.12
+  "tris": 418,
+  "h": 2.5,
+  "r": 1.15
  },
  {
   "name": "season_wintergreen",
@@ -43,8 +43,8 @@
  },
  {
   "name": "season_yaupon",
-  "tris": 296,
-  "h": 1.12,
-  "r": 0.77
+  "tris": 452,
+  "h": 1.09,
+  "r": 0.78
  }
 ]

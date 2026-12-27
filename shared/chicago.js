@@ -87,7 +87,7 @@ const NPCS = [
     hello: 'Our vault came through the fire with every dollar in it. Yours is waiting, exactly as you left it, in any of our branches from New York to the Territories.' },
   { id: 'chi_exch', n: 'Mr. Barnabas Kett', t: 'Board of Trade', x: 80, z: 36, ry: Math.PI, col: 0x3a2a2a, hat: 0x1a1414, look: 'tophat', quest: true, lvl: 30,
     hello: 'Wheat, corn, pork bellies, and everything else in the world. The board shows every listing in America. Buy low, sell high, and never stand between two brokers.' },
-  { id: 'chi_inn', n: 'Mrs. Honoria Bell', t: 'Palmer House', x: 0, z: 117, ry: Math.PI, col: 0x6a2a3a, hat: null, vendor: true, quest: true, lvl: 30,
+  { id: 'chi_inn', sex: 'f', n: 'Mrs. Honoria Bell', t: 'Palmer House', x: 0, z: 117, ry: Math.PI, col: 0x6a2a3a, hat: null, vendor: true, quest: true, lvl: 30,
     hello: 'The Palmer House, built fireproof, the second time. Steak, oysters, and a barbershop floor tiled with silver dollars. Truly.' },
   { id: 'chi_post', n: 'Augustus Brandt', t: 'Postmaster', x: -80, z: 116, ry: Math.PI, col: 0x3a3a4a, hat: 0x22222a, lvl: 30, talk: 'Letters by every train, east and west. The box is by the steps.' },
   { id: 'chi_station', n: 'Cornelius Ware', t: 'Great Central Depot', x: 196, z: 26, ry: Math.PI / 2, col: 0x2d3e5a, hat: 0x1a2436, quest: true, lvl: 30,
@@ -100,15 +100,15 @@ const NPCS = [
     hello: 'Lumber schooners from Michigan, grain boats to Buffalo, and every smuggler on the Lakes. This is the busiest harbor in the world, friend, and the dirtiest.' },
   { id: 'chi_yards', n: 'Otto Kranz', t: 'Union Stock Yards', x: -250, z: 210, ry: 0, col: 0x5a3a2a, hat: 0x3a2a1a, quest: true, lvl: 30,
     hello: 'Every hog and steer between here and Kansas comes through these pens. So do men who kill for a living, and some of them have stopped being particular about what.' },
-  { id: 'chi_newsboy', n: 'Mickey the Newsboy', t: 'Chicago Tribune', x: -20, z: 0, ry: 0, col: 0x5a4a3a, hat: 0x3a3028, look: 'cap', amb: 1, lvl: 5, talk: 'Extra! Board of Trade in uproar! Ghosts on the North Side! Read all about it, two cents!' },
+  { id: 'chi_newsboy', child: true, n: 'Mickey the Newsboy', t: 'Chicago Tribune', x: -20, z: 0, ry: 0, col: 0x5a4a3a, hat: 0x3a3028, look: 'cap', amb: 1, lvl: 5, talk: 'Extra! Board of Trade in uproar! Ghosts on the North Side! Read all about it, two cents!' },
   { id: 'chi_organ', n: 'Signor Bellini', t: 'Organ Grinder', x: 0, z: 84, ry: 0, col: 0x4a2a2a, hat: 0x2a1a1a, amb: 1, lvl: 3, talk: 'Music for the rich, music for the poor, and the monkey takes the pennies.' },
   // trades at Mechanics' Hall
   { id: 'chi_smith', n: 'Henrik Dahl', t: 'Ironworker, teaches Smithing', x: -52, z: 149, ry: Math.PI, col: 0x3a2a22, hat: null, lvl: 30, hello: 'Every iron front on State Street came out of a foundry like mine. Want to learn?' },
   { id: 'chi_tanner', n: 'Josef Novak', t: 'Harness Maker, teaches Leatherworking', x: -44, z: 149, ry: Math.PI, col: 0x6a4a30, hat: 0x2a2018, lvl: 30, hello: 'Leather from the yards, the best in the world. Sit, I\'ll show you.' },
-  { id: 'chi_tailor', n: 'Mrs. Bridget Flynn', t: 'Dressmaker, teaches Tailoring', x: -36, z: 149, ry: Math.PI, col: 0x5a3a5a, hat: null, lvl: 30, hello: 'Silk on Prairie Avenue, wool on the West Side. I sew for both.' },
+  { id: 'chi_tailor', sex: 'f', n: 'Mrs. Bridget Flynn', t: 'Dressmaker, teaches Tailoring', x: -36, z: 149, ry: Math.PI, col: 0x5a3a5a, hat: null, lvl: 30, hello: 'Silk on Prairie Avenue, wool on the West Side. I sew for both.' },
   { id: 'chi_apoth', n: 'Dr. Felix Amsel', t: 'Chemist, teaches Tonic Brewing', x: -28, z: 149, ry: Math.PI, col: 0x2a3a2a, hat: 0x1a1a1a, look: 'tophat', lvl: 30, hello: 'Bitters, tonics, and something for the lungs. Everyone in this city breathes smoke.' },
   { id: 'chi_xsmith', n: 'Master Anders Kjeldsen', t: 'Expert Smithing, plans', x: -60, z: 128, ry: Math.PI / 2, col: 0x2a2018, hat: null, lvl: 30, hello: 'Master work. Show me you\'ve earned it.' },
-  { id: 'chi_xleather', n: 'Mme. Celestine Roux', t: 'Expert Leatherworking and Tailoring, patterns', x: -20, z: 128, ry: -Math.PI / 2, col: 0x4a2a3a, hat: null, lvl: 30, hello: 'Patterns from Paris and New York. For experts only.' },
+  { id: 'chi_xleather', sex: 'f', n: 'Mme. Celestine Roux', t: 'Expert Leatherworking and Tailoring, patterns', x: -20, z: 128, ry: -Math.PI / 2, col: 0x4a2a3a, hat: null, lvl: 30, hello: 'Patterns from Paris and New York. For experts only.' },
   { id: 'chi_livery', n: 'Patrick Doyle', t: 'Livery', x: -80, z: 150, ry: Math.PI, col: 0x5a4030, hat: 0x7a6040, lvl: 30, hello: 'Dray horses, carriage horses and a few that can still run.' },
   // the police
   { id: 'chi_guard1', n: 'Chicago Policeman', t: 'City Police', x: 20, z: -46, ry: Math.PI, col: 0x22304a, hat: 0x141a2a, look: 'cap', lvl: 35, talk: 'Over the bridge is the Burnt District. Keep your gun out and your purse in.' },
@@ -215,7 +215,7 @@ W.defineRegion({
 });
 if (D.addShop) {
   D.addShop('gun_chi', { npc: 'chi_gun', map: C, kind: 'gun', x: 96, z: 76, face: -1, wl: [10, 12, 14], al: [11, 13], n: 'Ezekiel Ross', t: 'Gunsmith', col: 0x2a2220, hat: 0x1a1414 });
-  D.addShop('out_chi', { npc: 'chi_out', map: C, kind: 'outfit', x: 104, z: 76, face: -1, al: [10, 12, 14], n: 'Clara Weiss', t: 'Outfitter', col: 0x4a2a3a, hat: 0x2a1a24 });
+  D.addShop('out_chi', { npc: 'chi_out', sex: 'f', map: C, kind: 'outfit', x: 104, z: 76, face: -1, al: [10, 12, 14], n: 'Clara Weiss', t: 'Outfitter', col: 0x4a2a3a, hat: 0x2a1a24 });
 }
 if (D.ACH_BY) {
   const add = (a) => { const A = { id: a[0], cat: a[1], n: a[2], d: a[3], pts: a[4], need: a[5], how: a[6] }; D.ACH.push(A); D.ACH_BY[A.id] = A; D.ACH_TOTAL += A.pts; };

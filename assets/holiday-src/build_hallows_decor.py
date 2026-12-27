@@ -12,6 +12,7 @@ import bpy, bmesh, math, sys, os, json, random
 HERE = os.path.dirname(os.path.abspath(globals().get('__file__', 'assets/holiday-src/build_hallows_decor.py')))
 sys.path.insert(0, os.path.join(HERE, '..', 'food-src'))
 from lib import Mesh, vcol_material, tris, shade, mix, lin, M4
+sys.path.insert(0, HERE); import pulp
 from mathutils import Vector, Matrix, Euler, geometry
 
 OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else '/home/user/wip/holiday/hallows_decor_out'
@@ -61,9 +62,11 @@ def finish(m, mat):
     return ob
 
 def done(m, glow=False):
+    if not glow: pulp.dress(m)
     ob = finish(m, GMAT if glow else MAT); ASSETS[m.name] = ob
     for v in ob.data.vertices:                   # jitter must not push anything below the ground
         if v.co.z < 0: v.co.z = 0.0
+    if not glow: pulp.paint(ob)
     return ob
 
 # ---------------- palette ----------------
@@ -591,7 +594,7 @@ def arch():
     X, ZB = 3.85, 4.58
     for s in (-1, 1):
         m.box((0.55, 0.55, 0.36), loc=(s * X, 0, 0.18), col=STONE, var=0.06, jit=0.02)             # fieldstone footing
-        m.box((0.34, 0.34, ZB - 0.2), loc=(s * X, 0, 0.36 + (ZB - 0.2) / 2 - 0.02), col=WOOD, var=0.05)   # post
+        m.box((0.46, 0.46, ZB - 0.2), loc=(s * X, 0, 0.36 + (ZB - 0.2) / 2 - 0.02), col=WOOD, var=0.05)   # post
         m.cyl(0.3, 0.32, r2=0.0, loc=(s * X, 0, ZB + 0.12), rot=(0, 0, pi / 4), col=BLACK_L, seg=4)    # cap
         # an orange-and-black ribbon wound up the post
         pts = []
@@ -601,7 +604,7 @@ def arch():
         rope(m, pts, 0.075, sides=3, cols=(ORANGE, BLACK), var=0.03)
         # a pumpkin at the foot of each post
         pumpkin(m, (s * (X - 0.6), -0.42, 0), 0.32, 0.27, seg=8, col=ORANGE if s < 0 else ORANGE_L, rot=0.3 * s)
-    m.box((8.3, 0.3, 0.3), loc=(0, 0, ZB), col=WOOD, var=0.05)                                       # crossbeam
+    m.box((8.3, 0.4, 0.38), loc=(0, 0, ZB), col=WOOD, var=0.05)                                       # crossbeam
     m.box((8.0, 0.22, 0.12), loc=(0, 0, ZB - 0.2), col=WOOD_D)
     # the jack-o'-lantern on top, centre
     fs, c = pumpkin(m, (0, 0, ZB + 0.15), 0.56, 0.42, seg=12, col=ORANGE, rot=0.0, stem_tilt=(0.3, 0.25))
@@ -625,7 +628,7 @@ def arch():
 # ---------------- the black cat on a fence post ----------------
 def blackcat():
     m = Mesh('hallows_blackcat', 881); g = Mesh('hallows_blackcat_glow', 882)
-    m.box((0.3, 0.3, 1.28), loc=(0, 0, 0.64), col=WOOD, var=0.05, jit=0.01)                          # post
+    m.box((0.36, 0.36, 1.28), loc=(0, 0, 0.64), col=WOOD, var=0.05, jit=0.01)                          # post
     m.box((0.72, 0.38, 0.07), loc=(0, 0, 1.31), col=WOOD_L, var=0.04)                                 # cap board
     m.box((0.5, 0.07, 0.14), loc=(-0.38, 0.04, 0.95), rot=(0, 0.12, 0), col=WOOD_D, var=0.04)        # a broken rail
     Z = 1.345
@@ -656,8 +659,8 @@ def blackcat():
 pumpkins(); scarecrow(); haybales(); deadtree(); tombstones(); cauldron(); cornshock(); arch(); blackcat()
 
 # ---------------- stats, budgets and the manifest ----------------
-BUDGET = {'hallows_pumpkins': 1500, 'hallows_scarecrow': 400, 'hallows_haybales': 250, 'hallows_deadtree': 600,
-          'hallows_tombstones': 300, 'hallows_cauldron': 300, 'hallows_cornshock': 200, 'hallows_arch': 900, 'hallows_blackcat': 200}
+BUDGET = {'hallows_pumpkins': 2400, 'hallows_scarecrow': 640, 'hallows_haybales': 400, 'hallows_deadtree': 960,
+          'hallows_tombstones': 480, 'hallows_cauldron': 480, 'hallows_cornshock': 320, 'hallows_arch': 1440, 'hallows_blackcat': 320}
 PLACE = {  # kind, n per capital, n per small town (the counts holidays/hallows/pack.js lays out)
     'hallows_pumpkins': ('centerpiece', 1, 1), 'hallows_scarecrow': ('street', 2, 1), 'hallows_haybales': ('scatter', 4, 1),
     'hallows_deadtree': ('street', 2, 0), 'hallows_tombstones': ('scatter', 3, 0), 'hallows_cauldron': ('street', 1, 0),
@@ -675,7 +678,7 @@ for name in BUDGET:
     if t > BUDGET[name]: ok = False
     print('%-26s %6d %6s %6d  r=%.2f h=%.2f zmin=%.3f%s' % (name, t, tris(gl) if gl else '-', BUDGET[name], r, h, zmin, flag))
     ob['yaw'] = -35.0; ob['pitch'] = 24.0
-print('PACK TOTAL', total, '(budget 9000)', 'OK' if ok and total <= 9000 else 'OVER')
+print('PACK TOTAL', total, '(budget 14400)', 'OK' if ok and total <= 14400 else 'OVER')
 json.dump(man, open(os.path.join(HERE, 'hallows_decor.json'), 'w'), indent=1)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'hallows_decor.blend'))
 kw = dict(filepath=os.path.join(OUT, 'hallows_decor.glb'), export_format='GLB', use_selection=False, export_apply=True, export_normals=False, export_texcoords=False, export_yup=True)

@@ -39,7 +39,7 @@ const KEEPERS = ['Hiram Babcock', 'Odessa Lyle', 'Cornelius Dray', 'Mrs. Henriet
     const s = W.STARTS[m], id = 'inn_' + m, nm = KEEPERS[k++ % KEEPERS.length];
     let x = s.x + 3.5, z = s.z + 2.5;
     if (W.freeSpot) { const f = W.freeSpot(m, x, z, 0.8); x = f[0]; z = f[1]; }
-    W.NPCS.push({ id, n: nm, t: 'Innkeeper', map: m, x, z, ry: Math.PI, col: 0x5a3a28 + (k * 0x050302), hat: 0x2a1e14, look: k % 3 === 0 ? 'bowler' : null,
+    W.NPCS.push({ id, n: nm, t: 'Innkeeper', map: m, x, z, ry: Math.PI, col: 0x5a3a28 + (k * 0x050302), hat: 0x2a1e14, look: k % 3 === 0 ? 'bowler' : null, sex: /^Mrs\.|^Odessa |^Lottie |^Ines /.test(nm) ? 'f' : undefined,
       hello: 'A bed, a bath, a hot supper. Stay long enough and you\'ll ride out rested. Want this to be home?' });
     D.INNS[id] = { map: m, n: D.mapName ? D.mapName(m) + ' inn' : 'the inn' };
   }

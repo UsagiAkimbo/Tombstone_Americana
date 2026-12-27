@@ -116,9 +116,23 @@ GFX.foodMesh = foodMesh;
 const fires = new Set(); let flameMat = null, flameGeo = null, light = null, embers = null, emPos = null, emSeed = null;
 const EM = 60; let crk = 0;
 function flameTex() {
-  const cv = document.createElement('canvas'); cv.width = 32; cv.height = 64; const g = cv.getContext('2d');
-  const gr = g.createRadialGradient(16, 46, 2, 16, 40, 30); gr.addColorStop(0, 'rgba(255,250,200,1)'); gr.addColorStop(0.3, 'rgba(255,190,60,.95)'); gr.addColorStop(0.7, 'rgba(230,80,20,.5)'); gr.addColorStop(1, 'rgba(120,20,0,0)');
-  g.fillStyle = gr; g.beginPath(); g.moveTo(16, 0); g.quadraticCurveTo(32, 40, 26, 58); g.quadraticCurveTo(16, 66, 6, 58); g.quadraticCurveTo(0, 40, 16, 0); g.fill();
+  // painted pulp flame: a soft heat glow, then three nested tongues, red to white-gold, with hard cartoon edges
+  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 128; const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(32, 96, 3, 32, 84, 44); gr.addColorStop(0, 'rgba(255,150,40,.55)'); gr.addColorStop(1, 'rgba(160,30,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 128);
+  const tongues = (pts, c0, c1) => {
+    const f = g.createLinearGradient(0, 124, 0, pts[0][1]); f.addColorStop(0, c0); f.addColorStop(1, c1); g.fillStyle = f;
+    g.beginPath(); g.moveTo(32, 124);
+    g.quadraticCurveTo(pts[1][0] - 8, 116, pts[1][0], pts[1][1]);
+    g.quadraticCurveTo(pts[1][0] + 2, pts[1][1] + 24, pts[2][0], pts[2][1]);
+    g.quadraticCurveTo(pts[2][0] - 8, pts[2][1] - 16, pts[0][0], pts[0][1]);
+    g.quadraticCurveTo(pts[3][0] + 6, pts[0][1] + 28, pts[3][0], pts[3][1]);
+    g.quadraticCurveTo(pts[4][0] - 6, pts[4][1] + 18, pts[4][0], pts[4][1]);
+    g.quadraticCurveTo(pts[4][0] + 10, 116, 32, 124); g.fill();
+  };
+  tongues([[35, 6], [8, 58], [22, 68], [43, 52], [56, 46]], 'rgba(240,90,20,.95)', 'rgba(170,30,10,.55)');
+  tongues([[30, 34], [15, 76], [25, 84], [40, 70], [49, 66]], 'rgba(255,180,30,1)', 'rgba(255,100,20,.85)');
+  tongues([[33, 64], [22, 96], [29, 100], [37, 92], [43, 90]], 'rgba(255,252,220,1)', 'rgba(255,220,80,.9)');
   const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; return t;
 }
 function fireModel(info) {

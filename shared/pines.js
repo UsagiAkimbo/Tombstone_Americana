@@ -79,9 +79,9 @@ const NPCS = [
   // Batsto
   { id: 'pin_master', n: 'Ironmaster Benjamin Crowell', t: 'Batsto Iron Works', x: -110, z: -100, ry: Math.PI, col: 0x2a2a34, hat: 0x18181e, look: 'tophat', quest: true, lvl: 30,
     hello: 'Batsto cast cannon for General Washington and stove plates for half of Philadelphia. The bog ore is running thin and the furnace runs cold most nights. Lately the cold has company.' },
-  { id: 'pin_store', n: 'Rebecca Sooy', t: 'Batsto Store', x: -140, z: -66, ry: Math.PI, col: 0x5a3a4a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 30,
+  { id: 'pin_store', sex: 'f', n: 'Rebecca Sooy', t: 'Batsto Store', x: -140, z: -66, ry: Math.PI, col: 0x5a3a4a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 30,
     hello: 'Company store. Flour, coffee, cartridges, and scrip if you work for the furnace. Pineys trade me cranberries, charcoal and sphagnum moss. I trade back fair.' },
-  { id: 'pin_inn', n: 'Mrs. Abigail Cramer', t: 'Boarding House', x: -140, z: -54, ry: 0, col: 0x5a2a2a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 30,
+  { id: 'pin_inn', sex: 'f', n: 'Mrs. Abigail Cramer', t: 'Boarding House', x: -140, z: -54, ry: 0, col: 0x5a2a2a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 30,
     hello: 'A bed, a bowl of clam chowder and a fire. The furnace men all board here. Pay in coin and don\'t ask about the noises on the roof.' },
   { id: 'pin_smith', n: 'Caleb Ford', t: 'Founder and Smith', x: -90, z: -66, ry: Math.PI, col: 0x3a2a22, hat: null, lvl: 30, hello: 'I run the casting floor and mend anything iron. Bring me your gear before it falls apart.' },
   { id: 'pin_station', n: 'Lemuel Adams', t: 'Pleasant Mills Station', x: -166, z: -80, ry: -Math.PI / 2, col: 0x2d3e5a, hat: 0x1a2436, quest: true, lvl: 30,
@@ -95,7 +95,7 @@ const NPCS = [
   // Leeds Point
   { id: 'lee_boss', n: 'Captain Amos Somers', t: 'Leeds Point', x: 200, z: 33, ry: Math.PI, col: 0x22304a, hat: 0x141a2a, look: 'cap', quest: true, lvl: 30,
     hello: 'Baymen, oystermen and salt-hay cutters. We were here before the iron and we\'ll be here after it. Something else was here before us, and it never left.' },
-  { id: 'lee_inn', n: 'Mrs. Patience Johnson', t: 'Bayman\'s Inn', x: 240, z: 34, ry: Math.PI, col: 0x6a2a3a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 30,
+  { id: 'lee_inn', sex: 'f', n: 'Mrs. Patience Johnson', t: 'Bayman\'s Inn', x: 240, z: 34, ry: Math.PI, col: 0x6a2a3a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 30,
     hello: 'Oysters, clams, stewed snapper and a bed that doesn\'t rock. Much.' },
   { id: 'lee_minister', n: 'Elder Nathaniel Leeds', t: 'Leeds Point Meeting', x: 200, z: 47, ry: 0, col: 0x1e1e22, hat: 0x111114, quest: true, lvl: 30,
     hello: 'My family has lived on this point since Daniel Leeds wrote his almanacs. You know the story, I expect. The thirteenth child. We would very much like it to be only a story.' },

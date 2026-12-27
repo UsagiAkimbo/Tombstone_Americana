@@ -207,3 +207,93 @@ def frame_object(cam, ob, yaw=-35, pitch=28, pad=1.12):
     cam.data.ortho_scale = ext * pad
     cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
     cam.location += right * cx + up * cy
+
+
+# ---------------- 0.73 additions (nothing above changed; holiday and season scripts import this file) ----------------
+def lathe(m, profile, seg=12, loc=(0, 0, 0), rot=(0, 0, 0), scl=(1, 1, 1), var=0.0, jit=0.0, phase=0.0):
+    """Turn a profile [(radius, z, colour), ...] round local Z into Mesh m. The colour of an entry paints the band that
+    starts there; radius 0 closes to a point. Walk the profile bottom-up outside, then down again inside for cups."""
+    mat = M4(loc, rot, scl); rings = []
+    for r, z, _ in profile:
+        if r <= 1e-6:
+            rings.append([m.bm.verts.new(mat @ Vector((0, 0, z)))])
+        else:
+            ring = []
+            for i in range(seg):
+                a = phase + 2 * math.pi * i / seg
+                p = Vector((r * math.cos(a), r * math.sin(a), z))
+                if jit: p += Vector((m.rng.uniform(-jit, jit), m.rng.uniform(-jit, jit), m.rng.uniform(-jit, jit)))
+                ring.append(m.bm.verts.new(mat @ p))
+            rings.append(ring)
+    for k in range(len(rings) - 1):
+        a, b, col = rings[k], rings[k + 1], profile[k][2]
+        for i in range(seg):
+            j = (i + 1) % seg
+            if len(a) == 1 and len(b) == 1: continue
+            vs = (a[0], b[j], b[i]) if len(a) == 1 else (a[i], a[j], b[0]) if len(b) == 1 else (a[i], a[j], b[j], b[i])
+            f = m.bm.faces.new(vs)
+            c = shade(col, 1 + (m.rng.random() - 0.5) * 2 * var) if var else col
+            for l in f.loops: l[m.col] = lin(c)
+    return [v for r in rings for v in r]
+
+def _srgb(v):
+    return v * 12.92 if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055
+
+def painted(m, ao=0.55, grad=0.2, light=0.14, shadow=0.22, keep=(), seed=7):
+    """Hand-painted pass over a finished Mesh's colours, before finish(): occlusion in the creases and at the ground,
+    a bottom-to-top gradient, warm sun on the tops and cool violet on the undersides. `keep` lists colours left
+    untouched (embers, glowing things)."""
+    from mathutils.bvhtree import BVHTree
+    bm = m.bm
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.verts.ensure_lookup_table(); bm.verts.index_update(); bm.faces.ensure_lookup_table(); bm.normal_update()
+    zs = [v.co.z for v in bm.verts]; z0, z1 = min(zs), max(zs)
+    size = max(max(v.co[i] for v in bm.verts) - min(v.co[i] for v in bm.verts) for i in range(3))
+    tree = BVHTree.FromBMesh(bm)
+    rng = random.Random(seed)
+    dirs = []
+    while len(dirs) < 24:
+        d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1)))
+        if 0.1 < d.length <= 1: dirs.append(d.normalized())
+    kept = [lin(c) for c in keep]
+    cache = {}                       # one result per vertex and base colour, so packed vertices stay shared
+    for f in bm.faces:
+        for l in f.loops:
+            c = l[m.col]
+            if any(abs(c[0] - k[0]) + abs(c[1] - k[1]) + abs(c[2] - k[2]) < 0.03 for k in kept): continue
+            key = (l.vert.index, round(c[0], 3), round(c[1], 3), round(c[2], 3))
+            if key in cache: l[m.col] = cache[key]; continue
+            n = l.vert.normal if l.vert.normal.length > 0.1 else f.normal
+            p = l.vert.co + n * (size * 0.012)
+            hit = tot = 0
+            for d in dirs:
+                if d.dot(n) < 0.15: continue
+                tot += 1
+                reach = size * 0.22
+                if tree.ray_cast(p, d, reach)[0] is not None: hit += 1
+                elif d.z < -0.05 and (p.z - z0) / -d.z < reach: hit += 1
+            occ = hit / tot if tot else 0.0
+            h = (l.vert.co.z - z0) / max(1e-6, z1 - z0)
+            s = [_srgb(c[0]), _srgb(c[1]), _srgb(c[2])]
+            k = 1 - grad * 0.6 + grad * h
+            s = [v * k for v in s]
+            up = max(0.0, n.z); dn = max(0.0, -n.z)
+            warm = (1.0, 0.9, 0.62)
+            s = [v + (w - v) * light * up * (0.35 + 0.65 * min(1, v * 1.6)) for v, w in zip(s, warm)]
+            violet = (s[0] * 0.5, s[1] * 0.34, s[2] * 0.62 + 0.03)
+            t = min(1.0, occ * ao + dn * shadow)
+            s = [v + (w - v) * t for v, w in zip(s, violet)]
+            s = [round(max(0.0, min(1.0, v)) * 63) / 63 for v in s]
+            cache[key] = l[m.col] = lin(tuple(s))
+    return m
+
+def nugget(m, r, loc, col, scl=(1, 1, 1), rot=(0, 0, 0)):
+    """an 8-triangle pebble: crumbs, beans, speckles, coals"""
+    mat = M4(loc, rot, scl)
+    v = [m.bm.verts.new(mat @ Vector(p)) for p in ((r, 0, 0), (0, r, 0), (-r, 0, 0), (0, -r, 0), (0, 0, r), (0, 0, -r))]
+    L = lin(col)
+    for i in range(4):
+        for tri in ((v[i], v[(i + 1) % 4], v[4]), (v[(i + 1) % 4], v[i], v[5])):
+            f = m.bm.faces.new(tri)
+            for l in f.loops: l[m.col] = L
+    return v

@@ -4,7 +4,7 @@
   "kind": "centerpiece",
   "r": 2.98,
   "h": 3.93,
-  "tris": 1490,
+  "tris": 1618,
   "glow": false,
   "n": 1,
   "nTown": 0
@@ -14,7 +14,7 @@
   "kind": "arch",
   "r": 4.24,
   "h": 5.59,
-  "tris": 864,
+  "tris": 1144,
   "glow": false,
   "n": 2,
   "nTown": 0
@@ -24,7 +24,7 @@
   "kind": "porch",
   "r": 0.58,
   "h": 1.18,
-  "tris": 296,
+  "tris": 334,
   "glow": false,
   "n": 6,
   "nTown": 2
@@ -34,7 +34,7 @@
   "kind": "porch",
   "r": 0.98,
   "h": 1.44,
-  "tris": 288,
+  "tris": 468,
   "glow": false,
   "n": 3,
   "nTown": 1
@@ -44,7 +44,7 @@
   "kind": "scatter",
   "r": 0.89,
   "h": 0.91,
-  "tris": 242,
+  "tris": 322,
   "glow": false,
   "n": 3,
   "nTown": 1
@@ -54,7 +54,7 @@
   "kind": "street",
   "r": 1.01,
   "h": 2.29,
-  "tris": 228,
+  "tris": 385,
   "glow": false,
   "n": 2,
   "nTown": 0
@@ -64,7 +64,7 @@
   "kind": "street",
   "r": 0.89,
   "h": 3.0,
-  "tris": 232,
+  "tris": 390,
   "glow": true,
   "n": 6,
   "nTown": 2

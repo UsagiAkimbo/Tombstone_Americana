@@ -117,7 +117,7 @@ D.makeHolidayHosts = function (id) {
 for (const id in D.HOLIDAYS) D.makeHolidayHosts(id);
 CAPS().forEach((m) => {
   const s = W.STARTS[m]; let x = s.x + 9, z = s.z - 6; if (W.freeSpot) { const f = W.freeSpot(m, x, z, 0.8); x = f[0]; z = f[1]; }
-  HOLIDAY_NPC['carn_' + m] = { id: 'carn_' + m, n: 'Madame Zora', t: 'Fortune Teller', map: m, x, z, ry: Math.atan2(s.x - x, s.z - z), col: 0x5a2a5a, hat: null, hex: true,
+  HOLIDAY_NPC['carn_' + m] = { id: 'carn_' + m, n: 'Madame Zora', sex: 'f', t: 'Fortune Teller', map: m, x, z, ry: Math.atan2(s.x - x, s.z - z), col: 0x5a2a5a, hat: null, hex: true,
     hello: 'Cross my palm with a dime, stranger, and I\'ll tell you what the cards say. The Midnight Carnival only stays a week.', carn: 1 };
 });
 D.HOLIDAY_NPC = HOLIDAY_NPC;
@@ -278,7 +278,7 @@ const ARENA_INST = 7000;
 CAPS().forEach((m, i) => {
   const s = W.STARTS[m]; let x = s.x - 8, z = s.z - 5; if (W.freeSpot) { const f = W.freeSpot(m, x, z, 0.8); x = f[0]; z = f[1]; }
   W.NPCS.push({ id: 'arena_' + m, n: ['Don Ramón Ibarra', 'Captain Wade Harlan', 'Big Jim Corrigan', 'Señora Pilar Vega', 'Colonel Asa Pettibone', 'Miss Ruby Dakota', 'Major Lyle Hutchins', 'Mrs. Delphine Tate'][i % 8],
-    t: 'Arena Master', map: m, x, z, ry: Math.atan2(s.x - x, s.z - z), col: 0x6a1a1a, hat: 0x1a1a1a, hello: 'The Bullring takes two, three or five a side, and the last ones standing win. Bring me Arena Marks and I\'ll dress you like a champion.' });
+    t: 'Arena Master', sex: [3, 5, 7].includes(i % 8) ? 'f' : undefined, map: m, x, z, ry: Math.atan2(s.x - x, s.z - z), col: 0x6a1a1a, hat: 0x1a1a1a, hello: 'The Bullring takes two, three or five a side, and the last ones standing win. Bring me Arena Marks and I\'ll dress you like a champion.' });
 });
 D.isArenaMaster = (ty) => typeof ty === 'string' && /^arena_/.test(ty);
 const arOf = (w, p) => p.arena && w.arenas ? w.arenas.get(p.arena) : null;

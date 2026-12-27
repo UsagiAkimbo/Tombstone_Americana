@@ -14,6 +14,7 @@ if (!G || !G.rx || !G.rx.east || !G.rx.south) return;
 const T = THREE, { placer, instancer, vcol } = G.rx;
 const E = G.rx.east, Sx = G.rx.south, { GABLE, lamps, rails, IRON } = E;
 const sat = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
+const { Painted, tbox, rod, barrel, crate, wheel } = G.rx.kit;
 const TX = G.TEXSETS; if (TX) TX.bowery = ['mud', 'granite', 'ash', 'road', 'cobble'];
 
 const rockK = (x, z) => { let k = W.BW_WALLK(x, z); for (const r of W.BW_ROCKS) k = Math.max(k, sat(1.25 - Math.hypot(x - r[0], z - r[1]) / r[2])); return k; };
@@ -38,7 +39,7 @@ function buildBowery(group, R) {
   const hf = R.height, r = D.rng(1874), map = 'bowery', WY = W.BW_WATER, CEIL = W.BW_CEIL, cx = W.BW_CANAL, PIT = W.BW_PIT, CO = W.BW_COLLECT;
   G.STREETS.bowery = R.streets; G.SPLAT.bowery = bwSplat; G.ROADS.bowery = [];
   G.buildTerrainFor(hf, bwCol, group, R.buildings, 1e5, map);
-  const b = new G.Builder(), glow = new G.Builder(), beams = new G.Builder(), lights = { n: 0 };
+  const b = new Painted(), glow = new G.Builder(), beams = new G.Builder(), lights = { n: 0 };
   for (const B of R.buildings) E.drawEast(B, b, glow, hf, r, lights, group);
   // black water in the sewer and the Collect
   Sx.sheet(group, new T.MeshPhongMaterial({ color: 0x141a14, specular: 0x506050, shininess: 90, emissive: 0x040604, transparent: true, opacity: 0.95 }), WY);
@@ -62,15 +63,16 @@ function buildBowery(group, R) {
     b.cyl(x - 12, y + 3, -288, 3, 0.8, 0x3a3a3a, 12); for (let k = 0; k < 6; k++) b.box(x - 12, y + 3, -288, 0.2, 5.4, 0.7, 0x5a5a5a, k * Math.PI / 6); rails(b, hf, [[x + 7, -292], [x + 7, -276]], 1.5); }
   // Grating Town: lanterns on poles, laundry lines, barrels, crates
   for (let i = 0; i < 26; i++) { const a = r() * 6.28, d = 14 + r() * 40, x = -60 + Math.cos(a) * d, z = -235 + Math.sin(a) * d * 0.8; if (W.blocked(x, z, 1.5, map)) continue; const y = hf(x, z), k = r();
-    if (k < 0.3) { b.box(x, y + 1.6, z, 0.12, 3.2, 0.12, 0x5a4430); glow.box(x + 0.3, y + 3.0, z, 0.35, 0.45, 0.35, 0xffb050); }
-    else if (k < 0.6) b.cyl(x, y + 0.5, z, 0.45, 1.0, 0x5a3a22, 8); else b.box(x, y + 0.4, z, 0.9, 0.8, 0.9, 0x7a6040, r()); }
+    if (k < 0.3) { tbox(b, x, y + 1.6, z, 0.16, 3.2, 0.16, 0x5a4430, 0, 0, 0.04); b.box(x + 0.18, y + 3.22, z, 0.5, 0.09, 0.09, 0x3a2e22); glow.box(x + 0.34, y + 2.9, z, 0.3, 0.42, 0.3, 0xffb050); b.box(x + 0.34, y + 3.15, z, 0.42, 0.09, 0.42, 0x26242a); b.box(x + 0.34, y + 2.66, z, 0.38, 0.07, 0.38, 0x26242a); }
+    else if (k < 0.6) barrel(b, x, y + 0.55, z, 0.47, 1.1, 0x6e4a2c); else crate(b, x, y + 0.45, z, 0.9, 0.9, 0.9, 0x8a6c46, r()); }
   for (const [x0, z0, x1, z1] of [[-102, -226, -78, -226], [-42, -226, -18, -226], [-102, -212, -78, -212]]) { const y = hf(x0, z0) + 3.6; b.box((x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0, 0.04, 0.04, 0x8a8070); for (let t = 0; t < 5; t++) b.box(x0 + 3 + t * 4.5, y - 0.6, z0, 1.2, 1.1, 0.05, [0xd8d0c0, 0x8a4a3a, 0x6a7a9a][t % 3]); }
   // the Rat Pit: a plank ring, benches stepped up around it, lanterns on the posts
   { const n = 40; for (let i = 0; i < n; i++) { const a = i / n * 6.28, rr2 = PIT[2] - 6, x = PIT[0] + Math.cos(a) * rr2, z = PIT[1] + Math.sin(a) * rr2, y = hf(x, z); b.box(x, y + 0.6, z, 0.2, 1.2, rr2 * 6.28 / n + 0.1, 0x6a5038, -a);
       if (i % 5 === 0) { b.box(x, y + 1.6, z, 0.2, 3.2, 0.2, 0x4a3a28); glow.box(x, y + 3.3, z, 0.4, 0.5, 0.4, 0xffa040); }
-      for (const [dd, hh] of [[3, 0.6], [5.5, 1.3]]) { const bx = PIT[0] + Math.cos(a) * (rr2 + dd), bz = PIT[1] + Math.sin(a) * (rr2 + dd); b.box(bx, hf(bx, bz) + hh, bz, 1.2, 0.25, rr2 * 6.28 / n + 0.5, 0x5a4430, -a); } } }
+      for (const [dd, hh] of [[3, 0.6], [5.5, 1.3]]) { const bx = PIT[0] + Math.cos(a) * (rr2 + dd), bz = PIT[1] + Math.sin(a) * (rr2 + dd); b.box(bx, hf(bx, bz) + hh, bz, 1.2, 0.25, rr2 * 6.28 / n + 0.5, 0x5a4430, -a); if (i % 2 === 0) b.box(bx, hf(bx, bz) + hh / 2, bz, 0.2, hh, 0.2, 0x3a2e22, -a); }
+      b.box(x, y + 1.24, z, 0.34, 0.1, rr2 * 6.28 / n + 0.12, 0x8a6a44, -a); } }
   // the Collect: rotten pilings of the old fill and a sunken skiff
-  for (let i = 0; i < 40; i++) { const a = r() * 6.28, d = CO[2] - 10 + r() * 16, x = CO[0] + Math.cos(a) * d, z = CO[1] + Math.sin(a) * d, y = Math.max(hf(x, z), WY - 1); b.cyl(x, y + 1, z, 0.22, 2 + r() * 2, 0x3a3428, 6); }
+  for (let i = 0; i < 40; i++) { const a = r() * 6.28, d = CO[2] - 10 + r() * 16, x = CO[0] + Math.cos(a) * d, z = CO[1] + Math.sin(a) * d, y = Math.max(hf(x, z), WY - 1); const hh = 2 + r() * 2; b.cyl(x, y + 1, z, 0.27, hh, 0x3a3428, 6, 0.16); b.cyl(x, y + 0.55, z, 0.31, 0.16, 0x4a6a40, 6); }
   Sx.pirogue(b, CO[0] + 40, CO[1] + 30, WY - 0.2, 1.1, 0x3a3020);
   // the Whyo Warren: brick vault arches in rows, gang lanterns
   for (let k = 0; k < 6; k++) { const x = -286 + k * 12, z = 116; for (const s of [-1, 1]) b.box(x + s * 4, hf(x, z) + 3, z, 1.2, 6, 10, 0x5a3a2a); b.box(x, hf(x, z) + 6.4, z, 9.2, 1.2, 10, 0x5a3a2a); glow.box(x, hf(x, z) + 5.2, z + 4, 0.35, 0.45, 0.35, 0xff6030); }
@@ -87,9 +89,11 @@ function buildBowery(group, R) {
     for (let i = 0; i < 14; i++) beams.box(x - 20 + r() * 40, (CEIL - 7 + hf(x, z)) / 2, z - 16 + r() * 32, 0.12, CEIL - 7 - hf(x, z), 0.12, 0x6a9ac8); }
   // the crimps' chutes from Water Street, and the hand pumper in the old engine house
   for (const [x, z] of [[160, 216], [182, 222], [168, 250]]) b.box(x, CEIL - 9, z, 2.4, 18, 2.4, 0x5a4430, 0, 0.35, 0.2);
-  { const x = 0, z = 172, y = hf(x, z); b.box(x, y + 1.3, z, 2.2, 1.4, 5, 0x8a2a22); for (const [dx, dz] of [[-1.3, -1.6], [1.3, -1.6], [-1.3, 1.6], [1.3, 1.6]]) b.cyl(x + dx, y + 0.8, z + dz, 0.8, 0.12, 0x2a2a2a, 10); b.cyl(x, y + 2.6, z - 1, 0.4, 1.6, 0xc8a040, 8); }
+  { const x = 0, z = 172, y = hf(x, z); b.box(x, y + 1.3, z, 2.2, 1.4, 5, 0x8a2a22); for (const [dx, dz] of [[-1.3, -1.6], [1.3, -1.6], [-1.3, 1.6], [1.3, 1.6]]) wheel(b, x + dx, y + 0.82, z + dz, 0.82, 0, 0x8a2a20); b.cyl(x, y + 2.6, z - 1, 0.45, 1.6, 0xc8a040, 8, 0.2); b.cyl(x, y + 3.5, z - 1, 0.28, 0.4, 0xc8a040, 8);
+    for (const s of [-1, 1]) { b.box(x + s * 1.5, y + 2.5, z + 0.6, 0.14, 0.14, 4.4, 0x5a3a24); for (const t of [-1.2, 2.4]) b.box(x + s * 1.3, y + 2.2, z + t, 0.5, 0.1, 0.1, 0x26242a); } b.box(x, y + 2.3, z + 1.2, 0.3, 0.9, 0.3, 0x26242a); b.box(x, y + 2.75, z + 1.2, 3.2, 0.18, 0.18, 0x5a3a24); b.box(x, y + 2.05, z, 2.35, 0.14, 5.15, 0xc8a040); }
   // Tammany Vaults: iron safes, some burst open
-  for (let i = 0; i < 8; i++) { const x = -236 + (i % 4) * 8, z = -232 + Math.floor(i / 4) * 6, y = hf(x, z); b.box(x, y + 1, z, 2, 2, 1.6, 0x2a2a2e, r() * 0.3); if (i % 3 === 0) glow.box(x, y + 1, z + 0.85, 1.2, 1.2, 0.06, 0xd0a030); }
+  for (let i = 0; i < 8; i++) { const x = -236 + (i % 4) * 8, z = -232 + Math.floor(i / 4) * 6, y = hf(x, z); const a = r() * 0.3, fx = Math.sin(a), fz = Math.cos(a); b.box(x, y + 1.08, z, 2, 1.85, 1.6, 0x2a2a2e, a); b.box(x, y + 2.06, z, 2.14, 0.14, 1.74, 0x46464c, a); for (const s of [-0.8, 0.8]) for (const t of [-0.6, 0.6]) b.box(x + s * fz + t * fx, y + 0.1, z - s * fx + t * fz, 0.26, 0.2, 0.26, 0x1a1a1c, a);
+    if (i % 3 === 0) glow.box(x + fx * 0.82, y + 1.08, z + fz * 0.82, 1.2, 1.2, 0.06, 0xd0a030, a); else { b.box(x + fx * 0.82, y + 1.08, z + fz * 0.82, 1.6, 1.45, 0.08, 0x3a3a42, a); b.box(x + fx * 0.9, y + 1.15, z + fz * 0.9, 0.34, 0.34, 0.08, 0xb8893a, a); b.box(x + fx * 0.9 + 0.4 * fz, y + 1.0, z + fz * 0.9 - 0.4 * fx, 0.1, 0.5, 0.08, 0xb8893a, a); } }
   const m = b.mesh(); m.castShadow = true; m.receiveShadow = true; group.add(m);
   group.add(glow.mesh(G.glowMat));
   group.add(beams.mesh(new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.12, depthWrite: false, blending: T.AdditiveBlending, fog: false })));

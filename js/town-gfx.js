@@ -1,6 +1,7 @@
 // SUNDOWN REACH - the walk-in buildings of Saltlick and Cinder Gap (0.24). The shells, rooms and furniture are modelled in
 // Blender (assets/town-src/build_town.py, from the layout in shared/town.js) and packed into js/town-model.js; the
-// hand-painted siding, adobe, brick, shingle, tin and interior materials are in js/town-tex.js.
+// hand-painted siding, adobe, brick, shingle, tin and interior materials, and the atlas of signs, posters and pictures
+// ('signs'), are in js/town-tex.js.
 // Draw cost: each town's outside is one mesh per material (about 15 draws). A room is only drawn while you are in or near
 // that building, and one shared warm light follows you indoors.
 'use strict';
@@ -8,7 +9,7 @@
 const T = THREE, W = WWW, G = GFX;
 const TEX = (window.__townTex = {}), MATS = {};
 // (1 / texture brightness) ^ 0.75, from the painted textures' mean linear luminance
-const INDOOR_GAIN = { floor: 5.6, wood: 4.5, boards: 3.9, wallpaper: 1.9, plaster: 2.6, adobe: 2.6, brick: 3.0, stone: 3.0, siding: 1.7, tin: 2.4, cloth: 2.6, metal: 4.0 };
+const INDOOR_GAIN = { floor: 5.2, wood: 3.4, boards: 3.4, wallpaper: 2.8, plaster: 1.8, adobe: 1.9, brick: 3.2, stone: 3.0, siding: 1.6, tin: 2.6, cloth: 3.0, metal: 4.5, straw: 2.2, signs: 1.7 };
 const SRGB = new Float32Array(256);
 for (let i = 0; i < 256; i++) { const c = i / 255; SRGB[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
 const b64 = (s, Ctor) => { const bin = atob(s), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new Ctor(u8.buffer); };
@@ -34,7 +35,7 @@ function material(name, indoor) {
     m = new T.MeshLambertMaterial({ vertexColors: true, emissive: 0xffc070, emissiveIntensity: indoor ? 1.1 : 0.6 });
     if (!indoor) G.glowMats.push(m);   // indoor lamps burn day and night
   } else {
-    const src = name === 'plaster' ? 'adobe' : name;
+    const src = name;
     m = new T.MeshLambertMaterial({ vertexColors: true });
     if (name === 'glass' && !indoor) { m.emissive.setHex(0xffb060); m.emissiveIntensity = 0.15; m.userData.emap = true; G.glowMats.push(m); }
     if (name === 'glass' && indoor) { m.emissive.setHex(0xfff0d8); m.emissiveIntensity = 0.6; m.userData.emap = true; }

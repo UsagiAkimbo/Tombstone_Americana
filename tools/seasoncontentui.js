@@ -80,12 +80,14 @@ const otherWisp = Object.keys(D.MOBS).find(k => !D.MOBS[k].night && D.MOBS[k].mo
 const bug = G.makeModel({ k: 'm', ty: bugTy, i: 9 }), folk = otherWisp && G.makeModel({ k: 'm', ty: otherWisp, i: 9 });
 ok(bug.userData.nightWisp === true && (!folk || !folk.userData.nightWisp), 'only the night creature is marked to fade (not the folk wisps: ' + otherWisp + ')');
 const st = {};
+// 0.73: the glow is one sprite (userData.wisp.one) or, for the lightning bugs, one small mesh (userData.body)
+const glow = (m) => m.userData.wisp ? m.userData.wisp.one.scale.x : m.userData.body.scale.x;
 G.night = 0; bug.visible = true; G.animate(bug, st, 0.016);
-ok(bug.visible === false && bug.userData.wisp.core.scale.x === 0, 'by day the lightning bugs are not seen');
-G.night = 0.5; bug.visible = true; G.animate(bug, st, 0.016); const midS = bug.userData.wisp.core.scale.x;
-ok(bug.visible === true && midS > 0 && midS < 0.7 * 1.2, 'at dusk they come up dim (' + midS.toFixed(2) + ')');
-G.night = 1; bug.visible = true; G.animate(bug, st, 0.016); const fullS = bug.userData.wisp.core.scale.x;
-ok(bug.visible === true && fullS > midS, 'after dark they shine full (' + fullS.toFixed(2) + ')');
-if (folk) { G.night = 0; folk.visible = true; G.animate(folk, {}, 0.016); ok(folk.visible === true && folk.userData.wisp.core.scale.x > 0.3, 'the folk wisps still show by day'); }
+ok(bug.visible === false && glow(bug) === 0, 'by day the lightning bugs are not seen');
+G.night = 0.5; bug.visible = true; G.animate(bug, st, 0.016); const midS = glow(bug);
+ok(bug.visible === true && midS > 0, 'at dusk they come up dim (' + midS.toFixed(2) + ')');
+G.night = 1; bug.visible = true; G.animate(bug, st, 0.016); const fullS = glow(bug);
+ok(bug.visible === true && fullS > midS * 1.3, 'after dark they shine full (' + fullS.toFixed(2) + ')');
+if (folk) { G.night = 0; folk.visible = true; G.animate(folk, {}, 0.016); ok(folk.visible === true && glow(folk) > 0.3, 'the folk wisps still show by day'); }
 ok(!errors.length, 'no script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 console.log(failed ? failed + ' FAILED' : 'ALL PASS'); process.exit(failed ? 1 : 0);

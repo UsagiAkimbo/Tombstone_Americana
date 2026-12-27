@@ -9,6 +9,7 @@ import bpy, bmesh, math, sys, os, json, random
 HERE = os.path.dirname(os.path.abspath(globals().get('__file__', 'assets/holiday-src/build_xmas_decor.py')))
 sys.path.insert(0, os.path.join(HERE, '..', 'food-src'))
 from lib import Mesh, vcol_material, tris, shade, mix, lin, M4
+sys.path.insert(0, HERE); import pulp
 from mathutils import Vector, Matrix, Euler
 
 OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else '/home/user/wip/holiday/xmas_decor_out'
@@ -33,9 +34,11 @@ pi = math.pi
 ASSETS = {}      # name -> object (base meshes and glow meshes)
 
 def done(m, glow=False):
+    if not glow: pulp.dress(m)
     ob = m.finish(coll, GMAT if glow else MAT); ASSETS[m.name] = ob
     for v in ob.data.vertices:                   # jitter must not push anything below the ground
         if v.co.z < 0: v.co.z = 0.0
+    if not glow: pulp.paint(ob)
     return ob
 
 # ---------------- palette ----------------
@@ -304,15 +307,15 @@ def arch():
     X = 3.85
     for s in (-1, 1):
         m.box((0.55, 0.55, 0.38), loc=(s * X, 0, 0.19), col='#8a8070', var=0.06, jit=0.02)   # fieldstone footing
-        m.box((0.34, 0.34, 5.0), loc=(s * X, 0, 2.5 + 0.19), col=WOOD, var=0.05)            # post
+        m.box((0.44, 0.44, 5.0), loc=(s * X, 0, 2.5 + 0.19), col=WOOD, var=0.05)            # post
         m.cyl(0.3, 0.32, r2=0.0, loc=(s * X, 0, 5.19), rot=(0, 0, pi / 4), col=WOOD_D, seg=4)   # cap
         # evergreen rope spiralling up the post
         pts = []
         for i in range(25):
             t = i / 24; a = t * 2.25 * 2 * pi - pi / 2
             pts.append((s * X + 0.22 * math.cos(a), 0.22 * math.sin(a), 0.5 + t * 4.15))
-        tufts(m, pts, 14, 0.13)
-    m.box((8.3, 0.26, 0.28), loc=(0, 0, 4.95), col=WOOD_L, var=0.05)                      # crossbeam
+        tufts(m, pts, 16, 0.18)
+    m.box((8.3, 0.34, 0.36), loc=(0, 0, 4.95), col=WOOD_L, var=0.05)                      # crossbeam
     m.box((8.0, 0.2, 0.12), loc=(0, 0, 4.75), col=WOOD_D)
     # wreath hung from the middle of the beam
     m.box((0.08, 0.05, 0.3), loc=(0, -0.19, 4.62), col=RED)
@@ -329,7 +332,7 @@ def arch():
             x = s * (X - 0.05) + (s * 0.72 - s * (X - 0.05)) * t
             z = 4.72 + (4.42 - 4.72) * t - 0.85 * math.sin(pi * t)
             pts.append((x, -0.26, z))
-        tufts(m, pts, 11, 0.17)
+        tufts(m, pts, 12, 0.23)
         bow(m, (s * X, -0.42, 4.72), 1.0)
         for t in (0.35, 0.62):
             x = s * (X - 0.05) + (s * 0.72 - s * (X - 0.05)) * t
@@ -341,7 +344,7 @@ def arch():
 def wreath_post():
     m = Mesh('xmas_wreath_post', 731)
     for s in (-1, 1):
-        m.box((0.2, 0.2, 1.2), loc=(s * 0.95, 0, 0.6), col=WOOD, var=0.06, jit=0.01)
+        m.box((0.27, 0.27, 1.2), loc=(s * 0.95, 0, 0.6), col=WOOD, var=0.06, jit=0.01)
     m.box((2.3, 0.17, 0.17), loc=(0, 0, 1.12), rot=(0, 0.02, 0), col=WOOD_L, var=0.05)      # the rail
     m.ring(0.07, 0.025, loc=(0.95 - 0.12, -0.11, 0.9), rot=(pi / 2, 0, 0), col=IRON, seg=6, sides=3)   # tie ring
     m.box((0.08, 0.06, 0.32), loc=(0, -0.11, 1.0), col=RED)                                    # ribbon over the rail
@@ -429,7 +432,7 @@ def candycanes():
             a = pi * i / 4
             pts.append((x0 + s * R0 * (1 - math.cos(a)), 0, 1.13 + R0 * math.sin(a)))
         pts.append((x0 + s * 2 * R0, 0, 1.13 - 0.13))
-        rope(m, pts, 0.055, sides=4, cols=(RED, '#f4f0ea'), twist=0.0)
+        rope(m, pts, 0.08, sides=4, cols=(RED, '#f4f0ea'), twist=0.45)
         # a sprig of green ribbon
         m.cyl(0.07, 0.13, r2=0.0, loc=(x0 - s * 0.02, -0.05, 0.88), rot=(0, pi / 2 - 0.4, 0), col='#2f7a3e', seg=3)
         m.cyl(0.07, 0.13, r2=0.0, loc=(x0 + s * 0.02, -0.05, 0.88), rot=(0, -pi / 2 + 0.4, 0), col='#2f7a3e', seg=3)
@@ -438,7 +441,7 @@ def candycanes():
 def lantern_post():
     m = Mesh('xmas_lantern_post', 781); g = Mesh('xmas_lantern_post_glow', 782)
     m.box((0.34, 0.34, 0.24), loc=(0, 0, 0.12), col='#8a8070', var=0.06, jit=0.02)
-    m.box((0.18, 0.18, 2.7), loc=(0, 0, 1.35), col=WOOD, var=0.05)
+    m.box((0.25, 0.25, 2.7), loc=(0, 0, 1.35), col=WOOD, var=0.05)
     m.box((0.22, 0.22, 0.06), loc=(0, 0, 2.72), col=WOOD_D)
     m.box((0.82, 0.1, 0.1), loc=(0.42, 0, 2.5), col=WOOD_D)                                  # arm
     m.box((0.07, 0.07, 0.5), loc=(0.22, 0, 2.27), rot=(0, -0.8, 0), col=WOOD_D)              # brace
@@ -478,8 +481,8 @@ def poinsettia():
 tree_big(); tree_small(); arch(); wreath_post(); gifts(); sleigh(); snowman(); candycanes(); lantern_post(); poinsettia()
 
 # ---------------- stats, budgets and the manifest ----------------
-BUDGET = {'xmas_tree_big': 2000, 'xmas_tree_small': 400, 'xmas_arch': 900, 'xmas_wreath_post': 300, 'xmas_gifts': 250,
-          'xmas_sleigh': 600, 'xmas_snowman': 300, 'xmas_candycanes': 200, 'xmas_lantern_post': 250, 'xmas_poinsettia': 250}
+BUDGET = {'xmas_tree_big': 3200, 'xmas_tree_small': 640, 'xmas_arch': 1440, 'xmas_wreath_post': 480, 'xmas_gifts': 400,
+          'xmas_sleigh': 960, 'xmas_snowman': 480, 'xmas_candycanes': 320, 'xmas_lantern_post': 400, 'xmas_poinsettia': 400}
 PLACE = {  # kind, n per capital, n per small town (the counts holidays/xmas/pack.js lays out)
     'xmas_tree_big': ('centerpiece', 1, 0), 'xmas_tree_small': ('porch', 3, 1), 'xmas_arch': ('arch', 2, 0),
     'xmas_wreath_post': ('street', 4, 1), 'xmas_gifts': ('scatter', 3, 1), 'xmas_sleigh': ('street', 1, 0),
@@ -498,7 +501,7 @@ for name in BUDGET:
     if t > BUDGET[name]: ok = False
     print('%-26s %6d %6s %6d  r=%.2f h=%.2f zmin=%.3f%s' % (name, t, tris(gl) if gl else '-', BUDGET[name], r, h, zmin, flag))
     ob['yaw'] = -35.0; ob['pitch'] = 24.0
-print('PACK TOTAL', total, '(budget 9000)', 'OK' if ok and total <= 9000 else 'OVER')
+print('PACK TOTAL', total, '(budget 14400)', 'OK' if ok and total <= 14400 else 'OVER')
 json.dump(man, open(os.path.join(HERE, 'xmas_decor.json'), 'w'), indent=1)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'xmas_decor.blend'))
 kw = dict(filepath=os.path.join(OUT, 'xmas_decor.glb'), export_format='GLB', use_selection=False, export_apply=True, export_normals=False, export_texcoords=False, export_yup=True)

@@ -42,15 +42,12 @@ function buildForge(G, s) {
 const g0 = gfx();
 if (g0) {
   g0.buildForges = function () { for (const s of D.STATIONS || []) { try { buildForge(g0, s); } catch (e) { console.warn('forge', e); } } };
-  // Brimstone Iron veins: dark rock with glowing red-orange flecks
-  const baseModel = g0.makeModel; let mats = null;
+  // Brimstone Iron veins: dark rock with glowing red-orange ore
+  const baseModel = g0.makeModel;
   g0.makeModel = function (info) {
     if (info.k !== 'o' || info.ty !== 'brimiron') return baseModel(info);
-    const T = THREE; if (!mats) mats = { rock: new T.MeshLambertMaterial({ color: 0x3a2a26, flatShading: true }), fleck: new T.MeshLambertMaterial({ color: 0xd8582a, emissive: 0x7a1a00 }), g: new T.DodecahedronGeometry(0.9, 0), f: new T.OctahedronGeometry(0.22, 0) };
-    const g = new T.Group(); const r = new T.Mesh(mats.g, mats.rock); r.scale.set(1.3, 0.85, 1.05); r.position.y = 0.4; g.add(r);
-    for (const p of [[0.6, 0.7, 0.3], [-0.45, 0.85, 0.5], [0.15, 1.08, -0.35], [-0.6, 0.55, -0.3], [0.3, 0.45, 0.75]]) { const f = new T.Mesh(mats.f, mats.fleck); f.position.set(p[0], p[1], p[2]); g.add(f); }
-    g.userData.h = 1.45; g.userData.obj = true; g.userData.spin = 0;
-    return g;
+    const g = GFX.veinModel('brimiron', '#ff5410', 0x4a302c, 1.08);
+    g.userData.h = 1.45; return g;
   };
 }
 // coals breathe and the light flickers (cheap: two lights, a few sines)

@@ -15,7 +15,7 @@ const E = G.rx.east, Sx = G.rx.south, { roofAt, GABLE, CONE8, CONE4, HEMI, lamps
 const sat = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
 const TX = G.TEXSETS; if (TX) { TX.prairie = ['grass', 'redrock', 'leaf', 'road', 'mud']; TX.chicago = ['grass', 'mud', 'ash', 'flagstone', 'cobble']; }
 const LIME = 0xc8c0a8, LIMED = 0xa8a08a, CLAP = [0xe8e2d2, 0xd8d0bc, 0xc8b89a, 0xb0a890, 0xd0c0a0, 0x9a8a72], CHAR = 0x2a2420;
-const K = G.rx.kinds;
+const K = G.rx.kinds, K3 = G.rx.pulp;
 
 // ---------------- building kinds ----------------
 // a two-storey false-front saloon: the square front hides a gable roof, a porch on posts, a sign and lamplit windows
@@ -24,10 +24,18 @@ K.saloon = (F, c) => {
   F.box(0, hh / 2, 0, L, hh, Dp, col); roofAt(F, GABLE, 0, hh - 1.4, -0.6, L - 0.2, 2.6, Dp - 1.2, SHINGLE);
   F.box(0, hh + 1.0, v - 0.1, L, 2.4, 0.3, col); F.box(0, hh + 2.25, v, L + 0.3, 0.2, 0.5, 0x5a4434);
   F.box(0, hh * 0.62, v + 0.15, L * 0.7, 1.0, 0.1, 0x3a2a1a); F.box(0, hh * 0.62, v + 0.2, L * 0.66, 0.8, 0.05, 0xe0c070);   // the name board
+  for (let i = 0, u = -L * 0.29; u < L * 0.3; i++, u += L * 0.062) if (i % 5 !== 3) { F.box(u, hh * 0.62, v + 0.245, L * 0.034, 0.52, 0.03, 0x5a1c12); F.box(u + (i % 2) * L * 0.008, hh * 0.62 + (i % 3 - 1) * 0.12, v + 0.265, L * 0.018, 0.14, 0.02, 0xe0c070); }
   F.box(0, 3.2, v + 1.4, L, 0.16, 2.8, SHINGLE, 0.1); for (let i = 0; i <= 4; i++) F.box(-L / 2 + 0.2 + i * (L - 0.4) / 4, 1.6, v + 2.7, 0.2, 3.2, 0.2, 0x5a4434);
   F.box(0, 0.2, v + 1.4, L, 0.4, 2.8, 0x6a5440);
   F.box(0, 1.3, v + 0.06, 1.8, 2.6, 0.1, 0x3a2414); F.glow(-L / 4, 1.6, v + 0.06, 2.2, 1.6, 0.06, 0xffc070); F.glow(L / 4, 1.6, v + 0.06, 2.2, 1.6, 0.06, 0xffc070);
   windows(F, 1, hh - 3.2, 3, 3.2, WIN, 0xe8e0d0);
+  // carved corbels, a longhorn skull over the doors, bat-wing doors, barrels and a hitching rail
+  for (let i = 0; i <= 6; i++) F.box(-L / 2 + 0.3 + i * (L - 0.6) / 6, hh + 1.95, v + 0.2, 0.22, 0.42, 0.34, 0x5a4434);
+  { const [sx, sz] = F.P(0, v + 0.38), [ox, oz] = F.P(0, v + 1.38), yaw = Math.atan2(ox - sx, oz - sz);
+    K3.skull(c.b, sx, F.y + hh + 1.05, sz, yaw, 1.5);
+    for (const s of [-1, 1]) { F.box(s * 0.42, 1.25, v + 0.16, 0.78, 1.3, 0.08, 0x8a5a34); F.box(s * 0.42, 1.95, v + 0.16, 0.6, 0.16, 0.09, 0x8a5a34); }
+    const [bx, bz] = F.P(-L / 2 + 0.9, v + 1.0); K3.barrel(c.b, bx, F.y + 0.4, bz, 0.42, 1.05); const [cx, cz] = F.P(L / 2 - 0.9, v + 1.0); K3.barrel(c.b, cx, F.y + 0.4, cz, 0.42, 1.05);
+    F.box(L / 4, 1.15, v + 3.4, L * 0.3, 0.16, 0.16, 0x6a5440); for (const s of [-1, 1]) F.box(L / 4 + s * L * 0.14, 0.62, v + 3.4, 0.18, 1.2, 0.18, 0x5a4434); }
   if (F.label) c.lamp(0, 3, v + 2.6);
 };
 // a wooden grain elevator by the canal: a tall bin house with a headhouse on top and spouts to the boats
@@ -37,6 +45,11 @@ K.elevator = (F, c) => {
   const [X, Z] = F.P(0, -1); b.box(X, F.y + h + 3.4, Z, L * 0.5, 3.0, Dp * 0.5, col); b.geo(GABLE, X, F.y + h + 4.9, Z, L * 0.54, 1.4, Dp * 0.54, 0x5a5a58);
   for (let i = 0; i < 3; i++) F.box(0, 3 + i * 5, v + 0.06, 1.0, 1.4, 0.08, 0x3a2a1a);
   F.box(L / 4, h - 4, v + 2.6, 0.4, 0.4, 5.4, 0x6a5038, 0.7); F.glow(-L / 4, 2, v + 0.06, 1, 1.2, 0.06, WIN);
+  // board-and-batten ribs, a painted name band, the loading door, a lightning rod with its blue spark
+  for (let i = 0; i <= Math.floor(L / 1.4); i++) { const u = -L / 2 + i * L / Math.floor(L / 1.4); F.box(u, h / 2, v + 0.05, 0.16, h, 0.12, 0x6a4a30); F.box(u, h / 2, -v - 0.05, 0.16, h, 0.12, 0x6a4a30); }
+  F.box(0, h - 1.6, v + 0.14, L * 0.86, 1.5, 0.1, 0x8a2a1e); for (let i = 0; i < 7; i++) F.box(-L * 0.33 + i * L * 0.11, h - 1.6, v + 0.21, L * 0.06, 0.8 - (i % 3) * 0.12, 0.04, 0xe8d8a8);
+  F.box(0, 1.6, v + 0.12, 2.4, 3.2, 0.1, 0x3a2414); F.box(0, 3.35, v + 0.18, 3.0, 0.3, 0.3, 0x5a4030);
+  b.cyl(X, F.y + h + 6.6, Z, 0.06, 2.6, 0x2e2826, 5); c.glow.box(X, F.y + h + 8.0, Z, 0.22, 0.22, 0.22, 0x80d8ff); K3.beam(b, X - 0.8, F.y + h + 6.2, Z, X + 0.8, F.y + h + 6.2, Z, 0.09, 0x2e2826);
 };
 // the Joliet penitentiary: castellated limestone walls with corner towers, a Gothic front with a central keep, the cellhouse inside
 K.prison = (F, c) => {
@@ -64,6 +77,8 @@ K.ruin = (F, c) => {
       if (sh > 3.2 && along) F.box(u + t, sh - 1.6, vv + (vv > 0 ? 0.31 : -0.31), seg * 0.45, 1.6, 0.04, 0x141210); }
   };
   wall(0, v - 0.3, L, true, hh); wall(0, -v + 0.3, L, true, hh * 0.7); wall(-L / 2 + 0.3, 0, Dp, false, hh * 0.8); wall(L / 2 - 0.3, 0, Dp, false, hh * 0.6);
+  for (let i = 0; i < 9; i++) { const [X, Z] = F.P((r() - 0.5) * (L + 1), v + 0.6 - r() * 1.6); K3.rock(c.b, X, F.y + 0.3, Z, 0.5 + r() * 0.5, 0.35, 0.5 + r() * 0.4, i % 3 ? col : 0x2a2420, r() * 6); }
+  for (let i = 0; i < 3; i++) { const [X, Z] = F.P((i - 1) * L * 0.24, 0); K3.beam(c.b, X - 2.2, F.y + 0.2, Z + i - 1, X + 1.6, F.y + 2.2 + i * 0.5, Z - i + 1, 0.26, 0x1a1412); }
   F.box(L * 0.25 * (r() < 0.5 ? 1 : -1), (hh + 3) / 2, -v * 0.3, 1.0, hh + 3, 1.0, col);
   for (let i = 0; i < 5; i++) F.box((r() - 0.5) * (L - 3), 0.4, (r() - 0.5) * (Dp - 3), 1.5 + r() * 2, 0.8 + r() * 0.6, 1.5 + r() * 2, r() < 0.5 ? 0x3a3430 : col, r());
   if (F.label) { const [X, Z] = F.P(0, 0); c.glow.box(X, F.y + 0.6, Z, 3, 0.4, 3, 0xff6a20); }
@@ -85,20 +100,20 @@ K.shed = (F, c) => {
   const { L, Dp, v, h } = c, hh = Math.min(h, 6);
   F.box(0, hh / 2, 0, L, hh, Dp, 0x7a5a3e); roofAt(F, GABLE, 0, hh, 0, L + 0.8, 2.2, Dp + 1.2, 0x5a5048);
   const n = Math.max(2, Math.floor(L / 5)); for (let i = 0; i < n; i++) F.box(-L / 2 + (i + 0.5) * L / n, 1.6, v + 0.06, 3.0, 3.2, 0.08, 0x2a2018);
-  F.box(L / 2 - 2, hh + 3.5, 0, 1.2, 5, 1.2, 0x6a3a2a);
+  for (let i = 0; i <= n; i++) F.box(-L / 2 + i * L / n, hh / 2, v + 0.14, 0.36, hh, 0.22, 0x5a3e28);
+  for (let i = 0; i < n; i++) { const u = -L / 2 + (i + 0.5) * L / n; F.box(u, 3.5, v + 0.2, 3.4, 0.24, 0.3, 0x5a3e28); }
+  const [X, Z] = F.P(L / 2 - 2, 0); K3.stack(c.b, X, F.y + hh, Z, 0.55, 6, 0x6a3a2a);
 };
 
 // ---------------- shared bits ----------------
 function grassGeo() {
   if (G._prairieGrass) return G._prairieGrass;
-  const g = new G.Builder(), cone = new T.ConeGeometry(0.16, 1.5, 3);
-  for (let i = 0; i < 4; i++) { const a = i * 1.6, d = 0.25; g.geo(cone, Math.cos(a) * d, 0.7, Math.sin(a) * d, 1, 0.8 + (i % 2) * 0.4, 1, 0xffffff, a); }
-  const fl = new G.Builder(); fl.cyl(0, 0.45, 0, 0.03, 0.9, 0x5a7a3a, 3); fl.geo(new T.IcosahedronGeometry(0.16, 0), 0, 0.95, 0, 1, 0.7, 1, 0xffffff);
-  return (G._prairieGrass = { tuft: g.mesh().geometry, flower: fl.mesh().geometry });
+    const fl = new G.Builder(); fl.cyl(0, 0.45, 0, 0.03, 0.9, 0x5a7a3a, 3); fl.geo(new T.IcosahedronGeometry(0.16, 0), 0, 0.95, 0, 1, 0.7, 1, 0xffffff);
+  return (G._prairieGrass = { tuft: K3.tuftGeo(0.5, 1.5, 8), flower: fl.mesh().geometry });
 }
 function deadTrees(b, hf, pts, r) { for (const [x, z] of pts) { const y = hf(x, z), hh = 4 + r() * 4; b.cyl(x, y + hh / 2, z, 0.18, hh, CHAR, 5, 0.32); for (let k = 0; k < 2; k++) { const a = r() * 6.28; b.box(x + Math.cos(a) * 0.8, y + hh * (0.55 + k * 0.2), z + Math.sin(a) * 0.8, 0.12, 0.12, 2.0, CHAR, Math.PI / 2 - a, 0.6); } } }
-function tent(b, hf, x, z, ry, col) { const y = hf(x, z); b.geo(GABLE, x, y, z, 3.2, 2.2, 3.0, col || 0xe0d8c0, ry); b.box(x, y + 0.02, z, 3.0, 0.04, 3.2, 0x6a5a40, ry); }
-const fenceLine = (b, hf, x0, z0, x1, z1, col) => { const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0), n = Math.ceil(L / 3); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = hf(x, z); b.box(x, y + 0.55, z, 0.12, 0.12, 3.1, col || 0x6a5440, a); b.box(x, y + 0.95, z, 0.12, 0.12, 3.1, col || 0x6a5440, a); const px = x0 + (x1 - x0) * k / n, pz = z0 + (z1 - z0) * k / n; b.box(px, hf(px, pz) + 0.6, pz, 0.16, 1.2, 0.16, col || 0x5a4430); } };
+const tent = (b, hf, x, z, ry, col) => K3.tent(b, hf, x, z, ry, col);
+const fenceLine = (b, hf, x0, z0, x1, z1, col) => K3.fence(b, hf, x0, z0, x1, z1, col, { split: !col, skull: !col });
 const freshWater = () => new T.MeshPhongMaterial({ color: 0x4a6a6e, specular: 0x8aa0a8, shininess: 70, emissive: 0x081418, transparent: true, opacity: 0.88 });
 const lakeWater = () => new T.MeshPhongMaterial({ color: 0x3e6a7a, specular: 0x9ab8c4, shininess: 80, emissive: 0x08161c, transparent: true, opacity: 0.9 });
 
@@ -162,20 +177,23 @@ function buildPrairie(group, R) {
   // the Pinkerton camp: white tents, a wagon, a flag and a fire
   for (const [x, z, a] of [[118, 6, 0.2], [134, 4, -0.3], [122, 22, 1.4], [140, 18, 1.1], [112, 30, 0.6]]) tent(b, hf, x, z, a);
   { const x = 128, z = 14, y = hf(x, z); glow.box(x, y + 0.35, z, 0.9, 0.5, 0.9, 0xff8030); b.cyl(x + 6, y + 5, z - 6, 0.1, 10, 0x6a5a48, 5); b.box(x + 7, y + 9.2, z - 6, 2.0, 1.2, 0.04, 0x2a3a6a);
-    b.box(x - 8, y + 1.2, z + 2, 2.2, 0.9, 4.6, 0x6a5038, 0.4); b.geo(HEMI, x - 8, y + 1.7, z + 2, 1.1, 1.3, 2.2, 0xe8e0d0, 0.4); }
+    K3.wagon(b, x - 8, y, z + 2, 0.4, { cover: true }); K3.mule(b, x - 6.5, y, z + 5.4, 0.4, 0x6a4a32);
+    for (let i = 0; i < 6; i++) { const a = i * 1.047; K3.rock(b, x + Math.cos(a) * 0.75, y + 0.12, z + Math.sin(a) * 0.75, 0.32, 0.22, 0.32, 0x8a8078, a); }
+    K3.crate(b, x + 5, y, z + 3, 0.9, 0.3); K3.barrel(b, x + 6.2, y, z + 2.4, 0.42, 1.1); }
   // the coiners' hideout at the head of the far canyon: a lean-to, a hand press, crates
   { const x = -258, z = 22, y = hf(x, z); b.box(x, y + 1.2, z - 3, 6, 2.4, 0.3, 0x5a4a38); b.box(x, y + 2.3, z - 1.8, 6, 0.2, 2.8, 0x5a4a38, 0, -0.3); b.box(x + 1, y + 0.8, z - 1, 1.2, 1.6, 1.0, 0x3a3a3a); b.cyl(x + 1, y + 1.9, z - 1, 0.08, 0.8, 0x3a3a3a, 5);
-    for (let i = 0; i < 6; i++) b.box(x - 2 + (i % 3) * 1.0, y + 0.4 + Math.floor(i / 3) * 0.8, z + 2, 0.8, 0.8, 0.8, 0x6a5030, r()); glow.box(x - 2, y + 0.4, z - 1, 0.6, 0.4, 0.6, 0xff9040); }
+    for (let i = 0; i < 6; i++) K3.crate(b, x - 2 + (i % 3) * 1.0, y + Math.floor(i / 3) * 0.75, z + 2, 0.75, r() * 0.5); glow.box(x - 2, y + 0.4, z - 1, 0.6, 0.4, 0.6, 0xff9040); }
   // the river pirates' landing below the Rock: the stolen ferry and a fire
   { const x = -60, z = rz(-60) - 21, y = WY.river; b.box(x, y + 0.4, z, 8, 0.8, 4, 0x5a4a38); b.box(x, y + 1.0, z, 7.4, 0.12, 3.6, 0x7a5e40); glow.box(x + 6, hf(x + 6, z - 8) + 0.35, z - 8, 0.9, 0.5, 0.9, 0xff8030); }
   // the quarry: a derrick, stacked limestone blocks, cut ledges, and the door the dead are cutting
-  { const [qx, qz] = W.PRA_QUARRY, y = hf(qx, qz); b.box(qx - 10, y + 7, qz + 6, 0.4, 14, 0.4, 0x5a4028); b.box(qx - 5.5, y + 12.5, qz + 6, 9, 0.3, 0.3, 0x5a4028, 0, 0, -0.35); b.box(qx - 1.5, y + 8, qz + 6, 0.04, 6, 0.04, 0x222222); b.box(qx - 1.5, y + 4.6, qz + 6, 1.6, 1.0, 1.0, LIME);
+  { const [qx, qz] = W.PRA_QUARRY, y = hf(qx, qz); K3.derrick(b, qx - 10, y, qz + 6, { col: LIME });
     for (let i = 0; i < 14; i++) b.box(qx + 6 + (i % 4) * 1.7, y + 0.6 + Math.floor(i / 4) * 1.1, qz + 12 + (r() - 0.5), 1.6, 1.0, 1.0, i % 3 ? LIME : LIMED);
     const dz = qz - 30, dyy = hf(qx, dz + 3); b.box(qx, dyy + 2.4, dz, 4, 4.8, 0.6, 0x1a1816); glow.box(qx, dyy + 2.4, dz + 0.35, 3.0, 4.0, 0.06, 0x80ff90); }
   // the burned Haskell farm: dead trees and a well
-  deadTrees(b, hf, [[-80, -50], [-58, -46], [-84, -78], [-50, -82], [-96, -90]], r); { const y = hf(-76, -74); b.cyl(-76, y + 0.5, -74, 0.9, 1.0, 0x8a8478, 10); }
+  deadTrees(b, hf, [[-80, -50], [-58, -46], [-84, -78], [-50, -82], [-96, -90]], r); { const y = hf(-76, -74); b.cyl(-76, y + 0.4, -74, 0.75, 0.8, 0x2a2420, 10); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; K3.rock(b, -76 + Math.cos(a) * 0.95, y + 0.3 + (i % 2) * 0.42, -74 + Math.sin(a) * 0.95, 0.34, 0.3, 0.34, 0x9a9286, a); } for (const s of [-1, 1]) b.box(-76 + s * 0.9, y + 1.5, -74, 0.18, 2.2, 0.18, 0x5a4430); K3.gable(b, -76, y + 2.5, -74, 2.6, 0.8, 2.0, 0x4a3a30); }
   // split-rail fences round the fields
   for (const f of FIELDS) { fenceLine(b, hf, f[0], f[1], f[2], f[1]); fenceLine(b, hf, f[0], f[3], f[2], f[3]); fenceLine(b, hf, f[0], f[1], f[0], f[3]); }
+  K3.paint(b, hf);
   const m = b.mesh(); m.castShadow = true; m.receiveShadow = true; group.add(m);
   group.add(glow.mesh(G.glowMat));
   const inst = instancer(group), gg = grassGeo(), sg = Sx.southGeos();
@@ -190,13 +208,13 @@ function buildPrairie(group, R) {
   E.scatterTrees(group, hf, r, map, place(360, (x, z) => !town(x, z) && hf(x, z) > 1.0 && Math.abs(z - CZ) > 9 && (Math.abs(z - rz(x)) < 44 || Math.abs(x - fx(z)) < 20 || Math.abs(x - dx(z)) < 20) && Math.abs(z - rz(x)) > 22 && Math.abs(x - fx(z)) > 9 && Math.abs(x - dx(z)) > 9), 'elm');
   E.scatterTrees(group, hf, r, map, place(520, (x, z) => open(x, z) && (W.PRA_BLUFF(x, z) > 0.4 || Math.hypot(x - W.PRA_BUTTE[0], z - W.PRA_BUTTE[1]) < 16)), 'pine');
   // tallgrass and wildflowers on the open prairie
-  inst(gg.tuft, G.windMatFor(0xffffff), place(2400, (x, z) => open(x, z) && W.PRA_BLUFF(x, z) < 0.3), (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) - 0.1, p[1]); const s = 0.8 + r() * 0.8; o.scale.set(s, s * (0.8 + r() * 0.6), s); o.rotation.y = r() * 6.28; const v = 0.8 + r() * 0.3, gold = r() * 0.25; c.setRGB((0.5 + gold) * v, (0.56 + gold * 0.4) * v, 0.26 * v); }, true);
+  inst(gg.tuft, vcol(G.windMatFor(0xffffff)), place(2400, (x, z) => open(x, z) && W.PRA_BLUFF(x, z) < 0.3), (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) - 0.1, p[1]); const s = 0.8 + r() * 0.8; o.scale.set(s, s * (0.8 + r() * 0.6), s); o.rotation.y = r() * 6.28; const v = 0.8 + r() * 0.3, gold = r() * 0.25; c.setRGB((0.5 + gold) * v, (0.56 + gold * 0.4) * v, 0.26 * v); }, true);
   inst(gg.flower, G.windMatFor(0xffffff), place(700, (x, z) => open(x, z) && W.PRA_BLUFF(x, z) < 0.3), (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) - 0.05, p[1]); const s = 0.8 + r() * 0.6; o.scale.set(s, s, s); const f = r(); if (f < 0.4) c.setRGB(0.6, 0.38, 0.62); else if (f < 0.75) c.setRGB(0.86, 0.72, 0.22); else c.setRGB(0.9, 0.88, 0.8); });
   // corn standing in the fields
   const corn = []; for (const f of FIELDS) for (let x = f[0] + 2; x < f[2] - 1; x += 3) for (let z = f[1] + 2; z < f[3] - 1; z += 2.6) if (r() < 0.75 && !W.blocked(x, z, 1, map) && dry(x, z)) corn.push([x + (r() - 0.5) * 0.6, z + (r() - 0.5) * 0.8]);
   inst(sg.cane, G.windMatFor(0xffffff), corn, (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) - 0.1, p[1]); const s = 0.6 + r() * 0.25; o.scale.set(s, s * (0.75 + r() * 0.3), s); o.rotation.y = r() * 6.28; const v = 0.85 + r() * 0.2; c.setRGB(0.6 * v, 0.6 * v, 0.28 * v); }, true);
   // sandstone boulders in the canyons, limestone in the quarry
-  inst(new T.DodecahedronGeometry(1, 0), new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), place(420, (x, z) => !town(x, z) && dry(x, z) && (W.PRA_BLUFF(x, z) > 0.3 || r() < 0.05)), (o, p, c) => {
+  inst(K3.rockGeo(3), G.rx.vcol(new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true })), place(420, (x, z) => !town(x, z) && dry(x, z) && (W.PRA_BLUFF(x, z) > 0.3 || r() < 0.05)), (o, p, c) => {
     o.position.set(p[0], hf(p[0], p[1]) - 0.3, p[1]); const s = 0.5 + r() * r() * 3; o.scale.set(s * (0.8 + r() * 0.6), s * 0.6, s); o.rotation.set(r(), r() * 6.28, r() * 0.4); const v = 0.8 + r() * 0.25; if (W.PRA_BLUFF(p[0], p[1]) > 0.3) c.setRGB(0.74 * v, 0.58 * v, 0.4 * v); else c.setRGB(0.6 * v, 0.58 * v, 0.52 * v); }, true);
 }
 
@@ -241,25 +259,26 @@ function buildChicago(group, R) {
   for (const [x, z, a] of [[150, MZ + 3, Math.PI / 2], [-30, MZ - 3, Math.PI / 2], [bx(-260) - 3, -260, 0], [bx(200) + 3, 200, 0]]) ship(b, x, z, a, wy - 0.3, 'sloop');
   ship(b, 260, -120, 0.4, wy - 0.3, 'sloop'); ship(b, 290, 60, 1.3, wy - 0.3, 'steamer');
   { for (let x = shore(MZ - 14) - 2; x < 300; x += 3) { b.box(x, wy + 0.8, MZ - 14, 3.1, 0.3, 4, 0x7a5e40); if (x % 6 < 3) b.cyl(x, wy - 0.6, MZ - 12, 0.25, 3, 0x4a3a28, 6); }
-    const y = wy + 1; b.cyl(300, y + 5, MZ - 14, 1.6, 10, 0xe8e0d0, 10, 2.0); b.cyl(300, y + 10.6, MZ - 14, 1.3, 1.4, 0x2a2a2a, 10); glow.box(300, y + 10.6, MZ - 14, 2.0, 1.0, 2.0, 0xfff0a0); b.geo(CONE8, 300, y + 12, MZ - 14, 1.5, 1.6, 1.5, 0xb02a2a); }
+    K3.lighthouse(b, glow, 300, wy + 0.8, MZ - 14, { h: 11, r: 2.0, col: 0xe8e0d0, stripe: 0xa82a20 }); }
   // the Illinois Central on its lakefront embankment, a train at the Great Central Depot
   const RX = W.CHI_RAIL_X; for (const xx of [RX, RX + 3.4]) rails(b, hf, [[xx, -44], [xx, 330]], 1.5);
-  { const y = hf(RX, 40) + 0.3; b.box(RX, y + 1.6, 46, 2.4, 2.4, 6, 0x1e1e22); b.cyl(RX, y + 3.4, 48, 0.32, 1.6, 0x1e1e22, 6); b.box(RX, y + 2.6, 42, 2.6, 1.4, 2.4, 0x3a2a22);
-    for (let k = 0; k < 3; k++) { b.box(RX, y + 1.8, 34 - k * 7.4, 2.6, 2.8, 7, 0x5a3a2a); for (let w = 0; w < 4; w++) for (const s of [-1, 1]) glow.box(RX + s * 1.32, y + 2.2, 31.6 - k * 7.4 + w * 1.5, 0.06, 0.8, 0.9, WIN); } }
+  { const y = hf(RX, 40) + 0.1; K3.loco(b, glow, RX, y, 43, 0, {});
+    for (let k = 0; k < 3; k++) K3.coach(b, glow, RX, y, 34 - k * 7.4, 0, [0x6a2a22, 0x2a4a36, 0x6a2a22][k]); }
   // the State Street horsecar line and a car
   rails(b, hf, [[20, -44], [20, 164]], 1.5);
-  { const x = 20, z = 120, y = hf(x, z); b.box(x, y + 1.6, z, 2.4, 2.4, 6, 0x7a2a22); b.box(x, y + 2.95, z, 2.6, 0.3, 6.4, 0x3a2a22); for (let w = 0; w < 4; w++) for (const s of [-1, 1]) glow.box(x + s * 1.22, y + 2.0, z - 2.2 + w * 1.45, 0.06, 0.8, 0.9, WIN); b.box(x, y + 1.0, z + 4.2, 0.6, 1.2, 1.6, 0x5a4434); }
+  { const x = 20, z = 120, y = hf(x, z); K3.coach(b, glow, x, y, z, 0, 0x8a2a20); K3.mule(b, x, y, z + 4.9, 0, 0x6a4a34); }
   // the Burnt District: dead trees, a burned-out horsecar, embers in the reaper works where the Ash King waits
   deadTrees(b, hf, Array.from({ length: 40 }, () => [(r() - 0.5) * 220 + 20, -90 - r() * 160]).filter(p => !W.blocked(p[0], p[1], 1.5, map) && burnt(p[0], p[1])), r);
   for (let i = 0; i < 10; i++) { const x = 90 + r() * 40, z = -236 + r() * 14; glow.box(x, hf(x, z) + 0.2, z, 0.5 + r(), 0.3, 0.5 + r(), r() < 0.5 ? 0xff5a10 : 0xff8a30); }
   // the West Side lumber yards: stacks of planks along the South Branch
-  for (let i = 0; i < 40; i++) { const x = -150 - r() * 22, z = -40 + r() * 190; if (W.blocked(x, z, 3, map) || W.CHI_BRIDGES.branch.some(q => Math.abs(q - z) < 7)) continue; const y = hf(x, z), hh = 1 + r() * 2.4; b.box(x, y + hh / 2, z, 2.2, hh, 5 + r() * 3, r() < 0.5 ? 0xb08a5a : 0x9a7a4e, r() * 0.2); }
+  for (let i = 0; i < 40; i++) { const x = -150 - r() * 22, z = -40 + r() * 190; if (W.blocked(x, z, 3, map) || W.CHI_BRIDGES.branch.some(q => Math.abs(q - z) < 7)) continue; const y = hf(x, z), hh = 1 + r() * 2.4; { const col = r() < 0.5 ? 0xb08a5a : 0x9a7a4e, L = 5 + r() * 3, a = r() * 0.2; for (let k = 0; k * 0.42 < hh; k++) b.box(x + (k % 2) * 0.14, y + 0.2 + k * 0.42, z, 2.2 - (k % 3) * 0.12, 0.34, L - (k % 2) * 0.4, col, a); } }
   // the Union Stock Yards: pens of planks, troughs, steers waiting
   const pens = []; for (let x = -300; x <= -186; x += 12) for (let z = 236; z <= 300; z += 10) { if (W.blocked(x + 6, z + 5, 6, map)) continue; pens.push([x + 6, z + 5]); fenceLine(b, hf, x, z, x + 12, z, 0x7a6a50); fenceLine(b, hf, x, z, x, z + 10, 0x7a6a50); }
+  K3.paint(b, hf);
   const m = b.mesh(); m.castShadow = true; m.receiveShadow = true; group.add(m);
   group.add(glow.mesh(G.glowMat));
   const inst = instancer(group);
-  const steer = new G.Builder(); steer.box(0, 0.9, 0, 0.7, 0.8, 1.6, 0xffffff); steer.box(0, 1.0, 0.95, 0.4, 0.4, 0.5, 0xffffff); for (const [lx, lz] of [[-0.25, 0.6], [0.25, 0.6], [-0.25, -0.6], [0.25, -0.6]]) steer.box(lx, 0.25, lz, 0.14, 0.5, 0.14, 0xffffff); steer.box(0, 1.25, 1.05, 0.9, 0.08, 0.08, 0xe8e0d0);
+  const steer = new G.Builder(); steer.box(0, 0.9, 0, 0.7, 0.8, 1.6, 0xffffff); steer.box(0, 1.0, 0.95, 0.4, 0.4, 0.5, 0xffffff); for (const [lx, lz] of [[-0.25, 0.6], [0.25, 0.6], [-0.25, -0.6], [0.25, -0.6]]) steer.box(lx, 0.25, lz, 0.14, 0.5, 0.14, 0xffffff); steer.box(0, 1.3, 0.45, 0.6, 0.4, 0.6, 0xffffff); steer.box(0, 0.88, 1.2, 0.3, 0.24, 0.14, 0xd8b8a0); for (const u of [-1, 1]) { K3.beam(steer, u * 0.16, 1.24, 1.0, u * 0.55, 1.26, 1.0, 0.1, 0xe8dcc0); K3.beam(steer, u * 0.53, 1.25, 1.0, u * 0.72, 1.58, 1.05, 0.07, 0x8a7458); } K3.beam(steer, 0, 1.2, -0.8, 0, 0.5, -0.98, 0.09, 0x777777);
   const cattle = []; for (const p of pens) for (let k = 0; k < 3; k++) if (r() < 0.7) cattle.push([p[0] + (r() - 0.5) * 9, p[1] + (r() - 0.5) * 7]);
   inst(steer.mesh().geometry, vcol(new T.MeshLambertMaterial({ color: 0xffffff })), cattle, (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]), p[1]); o.rotation.y = r() * 6.28; const f = r(); if (f < 0.4) c.setRGB(0.42, 0.28, 0.18); else if (f < 0.7) c.setRGB(0.22, 0.18, 0.16); else c.setRGB(0.8, 0.74, 0.66); });
   // gas lamps downtown, on the bridges' approaches and through Lake Park
@@ -272,7 +291,7 @@ function buildChicago(group, R) {
   E.scatterTrees(group, hf, r, map, place(220, (x, z) => land(x, z) && x < bx(z) - 30 && !yards(x, z) && !W.blocked(x, z, 2, map) && !W.CHI_STREETS.some(s => x > s.x0 - 1 && x < s.x1 + 1 && z > s.z0 - 1 && z < s.z1 + 1)), 'elm');
   E.scatterTrees(group, hf, r, map, place(90, (x, z) => land(x, z) && (z < -270 || x < -300 || z > 300)), 'oak', false);
   // rubble heaps in the Burnt District
-  inst(new T.DodecahedronGeometry(1, 0), new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), place(380, (x, z) => land(x, z) && burnt(x, z) && !W.CHI_STREETS.some(s => x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1)), (o, p, c) => {
+  inst(K3.rockGeo(3), G.rx.vcol(new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true })), place(380, (x, z) => land(x, z) && burnt(x, z) && !W.CHI_STREETS.some(s => x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1)), (o, p, c) => {
     o.position.set(p[0], hf(p[0], p[1]) - 0.3, p[1]); const s = 0.5 + r() * 1.4; o.scale.set(s * (0.8 + r() * 0.8), s * 0.5, s); o.rotation.set(r(), r() * 6.28, r() * 0.4); const f = r(); if (f < 0.5) c.setRGB(0.42, 0.24, 0.18); else c.setRGB(0.2, 0.18, 0.17); }, true);
 }
 

@@ -7,7 +7,7 @@
    "beast",
    "float"
   ],
-  "tris": 208,
+  "tris": 228,
   "glow": false
  },
  {
@@ -29,7 +29,7 @@
    "beast",
    "float"
   ],
-  "tris": 120,
+  "tris": 140,
   "glow": false
  },
  {
@@ -39,7 +39,7 @@
    "human",
    "beast"
   ],
-  "tris": 192,
+  "tris": 212,
   "glow": false
  }
 ]

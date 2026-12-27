@@ -44,7 +44,7 @@ for (const map of ['mammoth', 'echodeep']) {
 }
 ok(G.regionGroups.mammoth.children.some(o => o.isMesh && o.geometry.attributes.splat), 'the surface carries the painted texture weights');
 ok(G.regionGroups.echodeep && G.regionGroups.mammoth && G.regionGroups.echodeep !== G.regionGroups.mammoth, 'the Echo Deep and the surface are separate map groups, so the game shows one at a time');
-{ const m = G.makeModel({ k: 'm', ty: 'dg_thunderbone', sc: 1 }); let n = 0; m.traverse(o => { if (o.isMesh) n++; }); ok(n > 30 && m.userData.body && m.userData.body.userData.rig, 'Thunderbone has its own mastodon skeleton (' + n + ' bones)'); }
+{ const m = G.makeModel({ k: 'm', ty: 'dg_thunderbone', sc: 1 }); let n = 0; m.traverse(o => { if (o.isBone) n++; }); ok(n >= 7 && m.userData.body && m.userData.body.userData.rig, 'Thunderbone has its own mastodon skeleton (' + n + ' bones)'); }
 // tickets: every capital sells the spur line at 18, the spur sells every capital back
 const CAPS = [['phoenix', 'phx_station'], ['nyc', 'nyc_station'], ['nola', 'nola_station'], ['chicago', 'chi_station'], ['minneapolis', 'mpls_station'], ['savannah', 'sav_station']];
 const noTicket = [];

@@ -75,7 +75,7 @@ const NPCS = [
     hello: 'One ledger from New York to the Territories. Your vault is waiting, exactly as you left it.' },
   { id: 'sav_exch', n: 'Mr. Hiram Lovell', t: 'Cotton Exchange', x: 20, z: -108, ry: 0, col: 0x3a2a2a, hat: 0x1a1414, look: 'tophat', quest: true, lvl: 30,
     hello: 'Cotton sets the price of everything from here to Liverpool. The board here shows every listing in America.' },
-  { id: 'sav_inn', n: 'Mrs. Rosalind Fairley', t: 'Pulaski House', x: -60, z: -108, ry: 0, col: 0x6a2a3a, hat: null, vendor: true, quest: true, lvl: 30,
+  { id: 'sav_inn', sex: 'f', n: 'Mrs. Rosalind Fairley', t: 'Pulaski House', x: -60, z: -108, ry: 0, col: 0x6a2a3a, hat: null, vendor: true, quest: true, lvl: 30,
     hello: 'The Pulaski House. Shrimp and grits, she-crab soup, oysters from the marsh, and a room that catches the breeze off the river.' },
   { id: 'sav_post', n: 'Mr. Cato Simms', t: 'Postmaster', x: -34, z: -108, ry: 0, col: 0x3a3a4a, hat: 0x22222a, lvl: 30, talk: 'Letters by every train and every steamer. The box is out front of the Exchange.' },
   { id: 'sav_station', n: 'Elias Bowen', t: 'Central of Georgia Depot', x: -216, z: 60, ry: -Math.PI / 2, col: 0x2d3e5a, hat: 0x1a2436, quest: true, lvl: 30,
@@ -90,14 +90,14 @@ const NPCS = [
     hello: 'Someone is digging up the fresh graves at Bonaventure and selling what they find to anatomy schools up north. Grave robbers, resurrection men. It is a crime against the dead and a danger to the living.' },
   { id: 'sav_priest', n: 'Father Jeremiah O\'Neill', t: 'Cathedral of St. John the Baptist', x: 100, z: -30, ry: 0, col: 0x1e1e22, hat: 0x111114, quest: true, lvl: 30,
     hello: 'The fever of fifty-four took a thousand souls in this city. Their graves at Bonaventure have been opened by the grave robbers, and some of the dead have walked out on their own.' },
-  { id: 'sav_newsboy', n: 'Tobias the Newsboy', t: 'Savannah Morning News', x: -4, z: -100, ry: 0, col: 0x5a4a3a, hat: 0x3a3028, look: 'cap', amb: 1, lvl: 5, talk: 'Extra! Cotton at fourteen cents! Monster seen in the marsh off Fig Island! Read all about it!' },
+  { id: 'sav_newsboy', child: true, n: 'Tobias the Newsboy', t: 'Savannah Morning News', x: -4, z: -100, ry: 0, col: 0x5a4a3a, hat: 0x3a3028, look: 'cap', amb: 1, lvl: 5, talk: 'Extra! Cotton at fourteen cents! Monster seen in the marsh off Fig Island! Read all about it!' },
   // trades at Chatham Mechanics' Hall
   { id: 'sav_smith', n: 'Patrick Doyle', t: 'Ironworker, teaches Smithing', x: -112, z: -23, ry: 0, col: 0x3a2a22, hat: null, lvl: 30, hello: 'Every iron balcony on Jones Street came out of my shop. Want to learn?' },
   { id: 'sav_tanner', n: 'Moses Habersham', t: 'Saddler, teaches Leatherworking', x: -104, z: -23, ry: 0, col: 0x6a4a30, hat: 0x2a2018, lvl: 30, hello: 'Saddles, harness and boots for the river men. Sit, I\'ll show you.' },
-  { id: 'sav_tailor', n: 'Mrs. Adelaide Bryce', t: 'Dressmaker, teaches Tailoring', x: -96, z: -23, ry: 0, col: 0x5a3a5a, hat: null, lvl: 30, hello: 'Linen for the summer, wool for the winter, silk for the Cotton Ball. I sew all three.' },
+  { id: 'sav_tailor', sex: 'f', n: 'Mrs. Adelaide Bryce', t: 'Dressmaker, teaches Tailoring', x: -96, z: -23, ry: 0, col: 0x5a3a5a, hat: null, lvl: 30, hello: 'Linen for the summer, wool for the winter, silk for the Cotton Ball. I sew all three.' },
   { id: 'sav_apoth', n: 'Dr. Felix Mendes', t: 'Apothecary, teaches Tonic Brewing', x: -88, z: -23, ry: 0, col: 0x2a3a2a, hat: 0x1a1a1a, look: 'tophat', lvl: 30, hello: 'Quinine, camphor and a tonic for the marsh fevers. I\'ll teach you all of it.' },
   { id: 'sav_xsmith', n: 'Master Konrad Vogel', t: 'Expert Smithing, plans', x: -119, z: -12, ry: Math.PI / 2, col: 0x2a2018, hat: null, lvl: 30, hello: 'Master work. Show me you\'ve earned it.' },
-  { id: 'sav_xleather', n: 'Mme. Celestine Roux', t: 'Expert Leatherworking and Tailoring, patterns', x: -81, z: -12, ry: -Math.PI / 2, col: 0x4a2a3a, hat: null, lvl: 30, hello: 'Patterns from Paris and Charleston. For experts only.' },
+  { id: 'sav_xleather', sex: 'f', n: 'Mme. Celestine Roux', t: 'Expert Leatherworking and Tailoring, patterns', x: -81, z: -12, ry: -Math.PI / 2, col: 0x4a2a3a, hat: null, lvl: 30, hello: 'Patterns from Paris and Charleston. For experts only.' },
   { id: 'sav_livery', n: 'Amos Bryan', t: 'Livery', x: -140, z: -22, ry: 0, col: 0x5a4030, hat: 0x7a6040, lvl: 30, hello: 'Carriage horses, marsh tackies and one Kentucky thoroughbred that I\'m not selling. Probably.' },
   // the police
   { id: 'sav_guard1', n: 'Savannah Policeman', t: 'City Police', x: 126, z: -130, ry: Math.PI / 2, col: 0x22304a, hat: 0x141a2a, look: 'cap', lvl: 35, talk: 'Down the ramp is River Street. East along the river is the marsh, and nobody fishes there after dark now.' },
@@ -204,7 +204,7 @@ W.defineRegion({
 });
 if (D.addShop) {
   D.addShop('gun_sav', { npc: 'sav_gun', map: SV, kind: 'gun', x: 60, z: -154, face: -1, wl: [10, 12, 14], al: [11, 13], n: 'Jacob Mordecai', t: 'Gunsmith', col: 0x2a2220, hat: 0x1a1414 });
-  D.addShop('out_sav', { npc: 'sav_out', map: SV, kind: 'outfit', x: 74, z: -154, face: -1, al: [10, 12, 14], n: 'Miss Eugenia Tattnall', t: 'Outfitter', col: 0x4a2a3a, hat: 0x2a1a24 });
+  D.addShop('out_sav', { npc: 'sav_out', sex: 'f', map: SV, kind: 'outfit', x: 74, z: -154, face: -1, al: [10, 12, 14], n: 'Miss Eugenia Tattnall', t: 'Outfitter', col: 0x4a2a3a, hat: 0x2a1a24 });
 }
 if (D.ACH_BY) {
   const add = (a) => { const A = { id: a[0], cat: a[1], n: a[2], d: a[3], pts: a[4], need: a[5], how: a[6] }; D.ACH.push(A); D.ACH_BY[A.id] = A; D.ACH_TOTAL += A.pts; };

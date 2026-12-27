@@ -40,7 +40,9 @@ function material(sp) {
   const m = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = G.windT || { value: 0 };
-    sh.vertexShader = 'uniform float uTime;\nattribute float leaf;\n' + sh.vertexShader
+    sh.vertexShader = 'uniform float uTime;\nattribute float leaf;\nvarying vec3 vSoftN;\nvarying float vLeafy;\n' + sh.vertexShader
+      .replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
+      vSoftN = transformedNormal; vLeafy = leaf;`)
       .replace('#include <color_vertex>', `#include <color_vertex>
       #ifdef USE_INSTANCING_COLOR
       vColor.rgb = color.rgb * mix(vec3(1.0), instanceColor.rgb, step(0.75, leaf));
@@ -51,11 +53,16 @@ function material(sp) {
       float sway = (sin(uTime * 1.7 + wp.x * 0.13 + wp.z * 0.11) * 0.06 + sin(uTime * 4.1 + wp.x + position.y) * 0.015) * step(0.25, leaf);
       transformed.x += sway * max(position.y, 0.0); transformed.z += sway * 0.6 * max(position.y, 0.0);
       #endif`);
+    // 0.73 bark keeps its flat facets; the leaf masses are lit mostly by their smoothed normals, so they read as soft
+    // painted bunches rather than cut gems
+    sh.fragmentShader = 'varying vec3 vSoftN;\nvarying float vLeafy;\n' + sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+      if (vLeafy > 0.4 && dot(vSoftN, vSoftN) > 0.01) normal = normalize(mix(normal, normalize(vSoftN), 0.65));`);
     if (G.seasonPatch) G.seasonPatch(sh, ever ? 'evergreen' : gold ? 'goldleaf' : 'tree');
   };
   m.customProgramCacheKey = () => 'tree051' + (G.seasonPatch ? (ever ? '-e072' : gold ? '-g072' : '-d072') : '');
   return (treeMats[key] = m);
 }
+G.treeMaterial = material;
 
 // ---------------- which species grow where ----------------
 // keys are the kinds the region painters ask for; a list means a mix, picked tree by tree

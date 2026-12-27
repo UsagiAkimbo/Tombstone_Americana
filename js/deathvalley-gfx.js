@@ -15,7 +15,7 @@ const D = WWD, W = WWW;
 const G = (typeof GFX !== 'undefined' ? GFX : window.GFX);
 if (!G || !G.rx || !G.rx.east || !W.DV_TOWN) return;
 const T = THREE, { placer, instancer, vcol } = G.rx;
-const E = G.rx.east;
+const E = G.rx.east, K3 = G.rx.pulp;
 const sat = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
 const map = 'deathvalley';
 if (G.TEXSETS) G.TEXSETS.deathvalley = ['caliche', 'redrock', 'saltpan', 'road', 'dunesand'];
@@ -62,17 +62,18 @@ function dvSplat(x, z, h, sl, o) {
 }
 // a twenty-mule team: two ore wagons and a water tank behind, ten pairs of mules on the jerk line
 function muleTeam(b, hf, x, z, a) {
-  const ca = Math.cos(a), sa = Math.sin(a), P = (u, v) => [x + u * ca - v * sa, z + u * sa + v * ca];
-  const wagon = (v, L, tank) => { const [wx, wz] = P(0, v), y = hf(wx, wz);
-    if (tank) b.geo(new T.CylinderGeometry(1.1, 1.1, L, 12).rotateX(Math.PI / 2), wx, y + 2.0, wz, 1, 1, 1, 0x6a5a48, -a); else { b.box(wx, y + 1.8, wz, 2.4, 1.6, L, 0x7a5a3a, -a); b.box(wx, y + 2.7, wz, 2.2, 0.3, L - 0.2, 0xe8e0d0, -a); }
-    for (const du of [-1.3, 1.3]) for (const dv of [-L / 2 + 0.8, L / 2 - 0.8]) { const [qx, qz] = P(du, v + dv); b.geo(new T.TorusGeometry(0.9, 0.1, 5, 14), qx, y + 0.95, qz, 1, 1, 1, 0x3a2a1a, -a + Math.PI / 2); } };
-  wagon(0, 5.4, false); wagon(6.2, 5.0, false); wagon(11.6, 3.6, true);
-  for (let k = 0; k < 10; k++) for (const du of [-0.7, 0.7]) { const [mx, mz] = P(du, -4.4 - k * 2.4), y = hf(mx, mz);
-    b.box(mx, y + 1.1, mz, 0.6, 0.7, 1.6, k % 3 === 0 ? 0x5a4a3a : 0x6a5442, -a); b.box(mx, y + 1.55, mz - 0.95 * ca, 0.34, 0.4, 0.6, 0x5a4a3a, -a, -0.4);
-    for (const dl of [-0.55, 0.55]) { const [lx, lz] = P(du, -4.4 - k * 2.4 + dl); b.box(lx, y + 0.4, lz, 0.14, 0.8, 0.14, 0x3a2e22, -a); } }
+  const ca = Math.cos(a), sa = Math.sin(a), P = (u, v) => [x + u * ca - v * sa, z + u * sa + v * ca], yaw = Math.PI - a;
+  const at = (u, v) => { const [px, pz] = P(u, v); return [px, hf(px, pz), pz]; };
+  { const [wx, y, wz] = at(0, 0); K3.wagon(b, wx, y, wz, yaw, { ore: 0xe8e0d0, R: 1.1, L: 5.0, bed: 0x8a3a22 }); }
+  { const [wx, y, wz] = at(0, 6.4); K3.wagon(b, wx, y, wz, yaw, { cover: true, R: 1.05, L: 4.8, bed: 0x6a5a3a }); }
+  { const [wx, y, wz] = at(0, 11.8); K3.place(b, wx, y, wz, yaw, (l) => { for (let k = 0; k < 6; k++) l.geo(new T.CylinderGeometry(1.0, 1.0, 0.56, 12).rotateX(Math.PI / 2), 0, 1.95, -1.4 + k * 0.56, 1, 1, 1, k % 2 ? 0x7a5a3a : 0x6a4a30); for (const zz of [-1.6, 0, 1.6]) l.geo(new T.CylinderGeometry(1.08, 1.08, 0.14, 12).rotateX(Math.PI / 2), 0, 1.95, zz, 1, 1, 1, 0x2a2422); l.cyl(0, 3.05, 0, 0.25, 0.25, 0x2a2422, 8); l.box(0, 1.0, 0, 1.4, 0.2, 3.6, 0x4a3220); for (const s of [-1, 1]) for (const zz of [-1.2, 1.2]) K3.wheel(l, s * 1.2, 0.85, zz, 0.85, 0); }); }
+  for (let k = 0; k < 10; k++) for (const du of [-0.7, 0.7]) { const [mx, y, mz] = at(du, -4.6 - k * 2.4); K3.mule(b, mx, y, mz, yaw, k % 3 === 0 ? 0x5a4636 : k % 3 === 1 ? 0x7a5a40 : 0x8a6a4a); }
+  for (let k = 0; k < 10; k++) { const [x0, y0, z0] = at(0, -3.4 - k * 2.4), [x1, y1, z1] = at(0, -5.8 - k * 2.4); K3.beam(b, x0, y0 + 1.15, z0, x1, y1 + 1.15, z1, 0.07, 0x2a2420); }
 }
 // a beehive charcoal kiln: a stone dome with an arched door
-function kiln(b, hf, x, z) { const y = hf(x, z); b.geo(new T.SphereGeometry(2.4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), x, y, z, 1, 1.5, 1, 0x8a7a68); b.box(x, y + 0.9, z + 2.2, 1.1, 1.8, 0.4, 0x1a1410); b.box(x, y + 3.6, z, 0.5, 0.4, 0.5, 0x2a2420); }
+function kiln(b, hf, x, z) { const y = hf(x, z), dome = new T.SphereGeometry(2.4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2); b.geo(dome, x, y, z, 1, 1.5, 1, 0x9a8268); b.cyl(x, y + 0.45, z, 2.62, 0.9, 0x7a6a5a, 12, 2.5); b.cyl(x, y + 1.9, z, 2.34, 0.14, 0x5a4a3e, 12);
+  b.box(x, y + 0.9, z + 2.35, 1.1, 1.8, 0.4, 0x1a1410); for (let k = 0; k <= 6; k++) { const a = k / 6 * Math.PI; K3.rock(b, x + Math.cos(a) * 0.8, y + 1.55 + Math.sin(a) * 0.7, z + 2.45, 0.28, 0.28, 0.25, 0xb0a084, k); } for (const s of [-1, 1]) K3.rock(b, x + s * 0.85, y + 0.6, z + 2.45, 0.32, 0.6, 0.25, 0xa89478, s);
+  b.cyl(x, y + 3.65, z, 0.42, 0.4, 0x4a3a30, 8, 0.34); }
 function buildDeathValley(group, R) {
   const hf = R.height, r = D.rng(1849), WY = W.DV_WATER;
   G.STREETS.deathvalley = R.streets; G.SPLAT.deathvalley = dvSplat;
@@ -88,36 +89,40 @@ function buildDeathValley(group, R) {
   { const y = hf(96, 0); for (const s of [-1, 1]) b.box(96 + s * 11, y + 0.18, 0, 1.6, 0.25, 54, 0x6a5038); }
   // the Harmony Borax Works: the boiling tanks on their stone base, the chimney, the drying vats; a team ready to roll
   { const [bx, bz] = W.DV_BORAX, y = hf(bx, bz);
-    b.box(bx - 2, y + 1.0, bz + 6, 18, 2, 6, 0x9a8a74); for (let k = 0; k < 4; k++) b.cyl(bx - 9 + k * 4.4, y + 3.4, bz + 6, 1.6, 2.8, 0x4a4a4e, 12);
-    b.cyl(bx + 9, y + 7, bz + 6, 0.7, 14, 0x6a4a36, 10); for (let k = 0; k < 6; k++) b.box(bx - 14 + k * 5, y + 0.4, bz + 16, 4, 0.8, 3, 0xd8d0c0);
+    b.box(bx - 2, y + 1.0, bz + 6, 18, 2, 6, 0x9a8a74); for (let k = 0; k < 14; k++) K3.rock(b, bx - 10.4 + k * 1.3, y + 0.45 + (k % 2) * 0.3, bz + 9.1, 0.8, 0.55, 0.3, k % 3 ? 0xa89478 : 0x8a7660, k);
+    for (let k = 0; k < 4; k++) { const tx = bx - 9 + k * 4.4; b.cyl(tx, y + 3.4, bz + 6, 1.55, 2.8, 0x54504e, 12, 1.7); for (const h of [2.3, 3.4, 4.7]) b.cyl(tx, y + h, bz + 6, 1.76, 0.18, 0x2a2422, 12); b.cyl(tx, y + 4.95, bz + 6, 0.9, 0.3, 0xe8e4d8, 10, 0.3); if (k) K3.beam(b, tx - 4.4, y + 4.3, bz + 6, tx, y + 4.3, bz + 6, 0.24, 0x8a5a30); }
+    K3.stack(b, bx + 9, y, bz + 6, 0.75, 14, 0x7a4a36); for (let k = 0; k < 6; k++) { const x = bx - 14 + k * 5; b.box(x, y + 0.4, bz + 16, 4, 0.8, 3, 0x6a5440); b.box(x, y + 0.84, bz + 16, 3.6, 0.1, 2.6, 0xf0ecdc); K3.rock(b, x - 0.6, y + 0.95, bz + 15.6, 0.7, 0.3, 0.6, 0xf4f0e0, k); }
+    for (let k = 0; k < 5; k++) K3.barrel(b, bx + 12 + (k % 3) * 1.1, y, bz + 9 + Math.floor(k / 3) * 1.1, 0.48, 1.2);
     muleTeam(b, hf, bx + 24, bz - 6, 0.25); }
   // Stovepipe Wells: the well, its stovepipe marker, a water trough
-  { const [sx, sz] = W.DV_SW, y = hf(sx + 4, sz + 4); b.cyl(sx + 4, y + 0.5, sz + 4, 1.2, 1.0, 0x8a7a68, 12); b.cyl(sx + 4, y + 2.6, sz + 4, 0.25, 3.4, 0x2a2a2a, 8); b.box(sx + 8, y + 0.4, sz + 2, 4, 0.8, 1, 0x6a5038); }
+  { const [sx, sz] = W.DV_SW, y = hf(sx + 4, sz + 4); for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283; K3.rock(b, sx + 4 + Math.cos(a) * 1.15, y + 0.25 + (i % 2) * 0.45, sz + 4 + Math.sin(a) * 1.15, 0.36, 0.3, 0.36, 0x9a8a74, a); } b.cyl(sx + 4, y + 0.3, sz + 4, 0.95, 0.5, 0x10181a, 12); K3.stack(b, sx + 4, y, sz + 4, 0.26, 3.8, 0x2a2a2a); K3.skull(b, sx + 4, y + 2.9, sz + 4.36, 0, 0.9); b.box(sx + 8, y + 0.4, sz + 2, 4, 0.8, 1, 0x6a5038); b.box(sx + 8, y + 0.82, sz + 2, 3.7, 0.06, 0.75, 0x2a4a50); }
   // Panamint City: roofless stone walls up the canyon, the smelter's tall brick stack
   { const [px, pz] = W.DV_PANAMINT; for (let k = 0; k < 9; k++) { const x = px - 18 + (k % 3) * 12 + (r() - 0.5) * 3, z = pz - 14 + Math.floor(k / 3) * 12 + (r() - 0.5) * 3, y = hf(x, z), hh = 1.4 + r() * 2.4;
-      if (Math.hypot(x - px, z - pz) < 8) continue; b.box(x, y + hh / 2, z, 5 + r() * 2, hh, 0.6, 0x8a7a64, r() * 0.4); b.box(x + 2.6, y + hh / 2, z + 2, 0.6, hh * 0.8, 4, 0x8a7a64); }
-    const y = hf(px + 20, pz + 16); b.cyl(px + 20, y + 9, pz + 16, 1.2, 18, 0x7a4a36, 12, 0.85); b.box(px + 20, y + 1.2, pz + 16, 5, 2.4, 5, 0x6a4a3a); }
+      if (Math.hypot(x - px, z - pz) < 8) continue; const L = 5 + r() * 2, a = r() * 0.4; b.box(x, y + hh / 2, z, L, hh, 0.6, 0x8a7a64, a); b.box(x + 2.6, y + hh / 2, z + 2, 0.6, hh * 0.8, 4, 0x8a7a64); for (let i = 0; i < 6; i++) { const t = (i / 5 - 0.5) * (L - 0.6); K3.rock(b, x + Math.cos(a) * t, y + hh + (i % 3 ? 0 : 0.25), z - Math.sin(a) * t, 0.55, 0.3 + (i % 2) * 0.2, 0.42, i % 2 ? 0x9a8a70 : 0x7a6a56, a + i); } K3.rock(b, x - 1, y + 0.2, z + 1.4, 0.7, 0.45, 0.6, 0x8a7a64, k); }
+    const y = hf(px + 20, pz + 16); K3.stack(b, px + 20, y, pz + 16, 1.15, 18, 0x8a4a36); b.box(px + 20, y + 1.2, pz + 16, 5, 2.4, 5, 0x6a4a3a); }
   // the ten beehive kilns at Wildrose
   for (const [x, z] of W.DV_KILNSPOT) kiln(b, hf, x, z);
   // the Racetrack: dark stones at the end of long tracks in the dry mud
   { const [rx, rz] = W.DV_RACE; for (let k = 0; k < 22; k++) { const x = rx + (r() - 0.5) * 50, z = rz + (r() - 0.5) * 50, a = 0.8 + (r() - 0.5) * 0.6, L = 6 + r() * 16, y = hf(x, z);
-      b.box(x, y + 0.3, z, 0.8 + r() * 0.6, 0.6, 0.7 + r() * 0.5, 0x4a4440, r() * 3); b.box(x - Math.cos(a) * L / 2, y + 0.03, z - Math.sin(a) * L / 2, L, 0.04, 0.5, 0x8a7a66, -a); } }
+      { const sx = 0.55 + r() * 0.4, sz = 0.5 + r() * 0.3; K3.rock(b, x, y + 0.28, z, sx, 0.48, sz, 0x5a504a, r() * 3); } b.box(x - Math.cos(a) * L / 2, y + 0.03, z - Math.sin(a) * L / 2, L, 0.04, 0.5, 0x8a7a66, -a); } }
   // the Church of the Black Noon: black canvas tents round the tabernacle, red hourglass banners
   { const [zx, zz] = W.DV_ZAB; for (let k = 0; k < 7; k++) { const a = k / 7 * 6.28, x = zx - 26 + Math.cos(a) * 12, z = zz + 14 + Math.sin(a) * 9, y = hf(x, z);
-      if (W.blocked(x, z, 2.5, map)) continue; b.geo(new T.ConeGeometry(2.2, 3, 6), x, y + 1.5, z, 1, 1, 1, 0x141010, a); }
-    for (let k = 0; k < 4; k++) { const x = zx - 36 + k * 6, z = zz + 2, y = hf(x, z); b.box(x, y + 2.5, z, 0.14, 5, 0.14, 0x2a2420); red.box(x + 0.6, y + 4.2, z, 1.2, 1.8, 0.04, 0xc01818); } }
+      if (W.blocked(x, z, 2.5, map)) continue; K3.tent(b, hf, x, z, a + 1.57, 0x241c20); }
+    for (let k = 0; k < 4; k++) { const x = zx - 36 + k * 6, z = zz + 2, y = hf(x, z); b.box(x, y + 2.5, z, 0.14, 5, 0.14, 0x2a2420); red.box(x + 0.6, y + 4.2, z, 1.2, 1.8, 0.04, 0xc01818); b.box(x + 0.6, y + 5.15, z, 1.35, 0.14, 0.14, 0x2a2420); b.geo(new T.CylinderGeometry(0.36, 0.36, 0.1, 10).rotateX(Math.PI / 2), x + 0.6, y + 4.35, z, 1, 1, 1, 0x0a0808); glow.geo(new T.TorusGeometry(0.4, 0.05, 4, 10), x + 0.6, y + 4.35, z + 0.06, 1, 1, 1, 0xffc040); K3.skull(b, x, y + 5.25, z, 0, 0.6); } }
   // the Widow's Mouth: a black arch in the mountainside hung with red webs
   { const { x, z } = W.DV_RAIDDOOR, y = hf(x, z - 4);
-    for (const [dx, dy, dz, s, sy] of [[-6, 3, -8, 6, 0.8], [6, 3.4, -8, 6.4, 0.85], [0, 7, -9, 7, 0.6], [-11, 1.6, -5, 4, 0.7], [11, 1.8, -5, 4.2, 0.7]]) b.geo(new T.DodecahedronGeometry(1, 0), x + dx, y + dy, z + dz, s, s * sy, s * 0.8, 0x4a3c34, dx);
+    for (const [dx, dy, dz, s, sy] of [[-6, 3, -8, 6, 0.8], [6, 3.4, -8, 6.4, 0.85], [0, 7, -9, 7, 0.6], [-11, 1.6, -5, 4, 0.7], [11, 1.8, -5, 4.2, 0.7]]) K3.rock(b, x + dx, y + dy, z + dz, s, s * sy, s * 0.8, 0x5a463a, dx, 1 + Math.abs(dx) % 4);
     b.geo(new T.CircleGeometry(3.4, 14, 0, Math.PI), x, y + 0.1, z - 3.4, 1, 1.4, 1, 0x060404);
-    for (let k = 0; k < 6; k++) red.box(x - 6 + k * 2.4, y + 5 + r() * 2, z - 4 + r(), 3 + r() * 2, 2 + r() * 2, 0.04, 0xd02020, r() * 3, 0, (r() - 0.5) * 0.6);
+    for (let k = 0; k < 6; k++) { const cx = x - 6 + k * 2.4, cy = y + 5 + r() * 2, cz = z - 3.4 + r(), R = 1.8 + r() * 1.2, a0 = r() * 3, P = (i, f) => { const a = a0 + i / 7 * 6.2832; return [cx + Math.cos(a) * R * f, cy + Math.sin(a) * R * f, cz]; };
+      for (let i = 0; i < 7; i++) { K3.beam(red, cx, cy, cz, ...P(i, 1.25), 0.06, 0xd02828, 0.03); for (const f of [0.45, 0.85]) K3.beam(red, ...P(i, f), ...P(i + 1, f), 0.05, 0xe04040, 0.03); } }
     if (lights.n < 4) { const l = new T.PointLight(0xff3020, 16, 20, 2); l.position.set(x, y + 3, z - 2); group.add(l); G.townLights.push(l); lights.n++; } }
   // Ubehebe: Brother Ferrell's tent and fire on the south rim; the trail down
-  { const { x, z } = W.DV_DOOR, y = hf(x + 10, z + 10); b.geo(new T.ConeGeometry(1.8, 2.4, 5), x + 10, y + 1.2, z + 10, 1, 1, 1, 0xc8b898); glow.box(x + 8, y + 0.3, z + 6, 0.8, 0.4, 0.8, 0xff9040);
+  { const { x, z } = W.DV_DOOR, y = hf(x + 10, z + 10); K3.tent(b, hf, x + 10, z + 10, -2.4, 0xc8b898); K3.crate(b, x + 7, hf(x + 7, z + 9), z + 9, 0.9, 0.5); glow.box(x + 8, y + 0.3, z + 6, 0.8, 0.4, 0.8, 0xff9040);
     for (let k = 0; k < 6; k++) b.box(x + (k - 2.5) * 1.6, hf(x, z) + 0.15, z - 2 - k * 0.6, 1.2, 0.3, 1.2, 0x2a2422); }
   // Badwater: a sign on a post at the edge of the pool; Dante's View: a cairn
-  { const [wx, wz] = W.DV_BADWATER, y = hf(wx - 16, wz - 12); b.box(wx - 16, y + 1.2, wz - 12, 0.16, 2.4, 0.16, 0x4a3a2a); b.box(wx - 16, y + 2.4, wz - 12, 2.2, 0.8, 0.1, 0xd8c8a8); }
-  { const [dx, dz] = W.DV_DANTE, y = hf(dx, dz); for (let k = 0; k < 5; k++) b.geo(new T.DodecahedronGeometry(0.9 - k * 0.14, 0), dx, y + 0.5 + k * 0.6, dz, 1, 0.7, 1, 0x6a5a4a, k); }
+  { const [wx, wz] = W.DV_BADWATER, y = hf(wx - 16, wz - 12); b.box(wx - 16, y + 1.2, wz - 12, 0.16, 2.4, 0.16, 0x4a3a2a); b.box(wx - 16, y + 2.4, wz - 12, 2.2, 0.8, 0.1, 0xd8c8a8); K3.skull(b, wx - 16, y + 3.05, wz - 11.9, 0, 1.0); }
+  { const [dx, dz] = W.DV_DANTE, y = hf(dx, dz); for (let k = 0; k < 5; k++) K3.rock(b, dx, y + 0.45 + k * 0.6, dz, 0.95 - k * 0.14, 0.5, 0.95 - k * 0.14, 0x8a7662, k, 1 + k % 4); }
+  K3.paint(b, hf);
   const m = b.mesh(); m.castShadow = true; m.receiveShadow = true; group.add(m);
   group.add(glow.mesh(G.glowMat));
   group.add(red.mesh(new T.MeshLambertMaterial({ vertexColors: true, emissive: 0x801010, emissiveIntensity: 0.6, side: T.DoubleSide })));
@@ -139,18 +144,16 @@ function buildDeathValley(group, R) {
   const scrubGeo = new T.BufferGeometry(); scrubGeo.userData.tree = 'desertscrub';
   inst(scrubGeo, new T.MeshLambertMaterial({ color: 0xffffff }), place(240, (x, z) => open(x, z) && hf(x, z) > 6 && hf(x, z) < 22 && mtnK(x, z) < 0.5 && r() < 0.6), (o, p) => { o.position.set(p[0], hf(p[0], p[1]) - 0.05, p[1]); const s = 0.6 + r() * 0.5; o.scale.set(s, s, s); o.rotation.y = r() * 6.28; });
   // creosote and desert holly, far apart the way they grow
-  const bush = new T.IcosahedronGeometry(1, 0); bush.translate(0, 0.6, 0);
-  inst(bush, G.windMatFor(0xffffff), place(2600, (x, z) => open(x, z) && W.DV_BADK(x, z) < 0.3 && mtnK(x, z) < 0.6 && r() < 0.7), (o, p, c) => {
+  inst(K3.bushGeo(), G.rx.vcol(G.windMatFor(0xffffff)), place(2600, (x, z) => open(x, z) && W.DV_BADK(x, z) < 0.3 && mtnK(x, z) < 0.6 && r() < 0.7), (o, p, c) => {
     o.position.set(p[0], hf(p[0], p[1]) - 0.2, p[1]); const s = 0.3 + r() * 0.6; o.scale.set(s, s * 0.7, s); o.rotation.y = r() * 6.28; const holly = r() < 0.35; c.setRGB(holly ? 0.72 : 0.44, holly ? 0.74 : 0.48, holly ? 0.68 : 0.26); });
   // pickleweed and arrowweed along Salt Creek and in the Devil's Cornfield, standing in clumps like corn shocks
-  const tuft = new T.ConeGeometry(0.36, 1.2, 5, 1, true); tuft.translate(0, 0.55, 0);
-  inst(tuft, G.windMatFor(0xffffff), place(1600, (x, z) => (W.DV_CREEKD(x, z) < 12 || Math.hypot(x - W.DV_CORN[0], z - W.DV_CORN[1]) < 22 || (pondD(x, z) < 6 && pondD(x, z) > 0.5)) && !town(x, z) && roadD(x, z) > 2.5 && !W.blocked(x, z, 1, map)), (o, p, c) => {
+  inst(K3.tuftGeo(0.42, 1.2, 6), vcol(G.windMatFor(0xffffff)), place(1600, (x, z) => (W.DV_CREEKD(x, z) < 12 || Math.hypot(x - W.DV_CORN[0], z - W.DV_CORN[1]) < 22 || (pondD(x, z) < 6 && pondD(x, z) > 0.5)) && !town(x, z) && roadD(x, z) > 2.5 && !W.blocked(x, z, 1, map)), (o, p, c) => {
     o.position.set(p[0], hf(p[0], p[1]) - 0.05, p[1]); const s = 0.6 + r() * 0.7; o.scale.set(s, s * (0.9 + r() * 0.6), s); o.rotation.y = r() * 6.28; const v = 0.85 + r() * 0.25, red = r() < 0.3; c.setRGB((red ? 0.6 : 0.5) * v, (red ? 0.36 : 0.56) * v, 0.3 * v); });
   // the Devil's Golf Course: jagged salt spikes; salt polygons' raised edges on the pan
   inst(new T.ConeGeometry(0.5, 1.4, 5, 1), new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), place(3600, (x, z) => W.DV_GOLFK(x, z) > 0.35 && !W.blocked(x, z, 0.8, map)), (o, p, c) => {
     o.position.set(p[0], hf(p[0], p[1]) - 0.1, p[1]); const s = 0.5 + r() * 1.0; o.scale.set(s * (0.8 + r() * 0.6), s * (0.6 + r() * 0.8), s); o.rotation.set((r() - 0.5) * 0.7, r() * 6.28, (r() - 0.5) * 0.7); const v = 0.7 + r() * 0.3; c.setRGB(0.74 * v, 0.7 * v, 0.64 * v); });
   // boulders on the fans; black cinders at Ubehebe
-  inst(new T.DodecahedronGeometry(1, 0), new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), place(800, (x, z) => !town(x, z) && roadD(x, z) > 3 && !W.blocked(x, z, 1, map) && W.DV_PANK(x, z) < 0.1 && (mtnK(x, z) > 0.2 || craterK(x, z) > 0.3 || r() < 0.06)), (o, p, c) => {
+  inst(K3.rockGeo(3), G.rx.vcol(new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true })), place(800, (x, z) => !town(x, z) && roadD(x, z) > 3 && !W.blocked(x, z, 1, map) && W.DV_PANK(x, z) < 0.1 && (mtnK(x, z) > 0.2 || craterK(x, z) > 0.3 || r() < 0.06)), (o, p, c) => {
     o.position.set(p[0], hf(p[0], p[1]) - 0.3, p[1]); const s = 0.5 + r() * r() * 3; o.scale.set(s * (0.8 + r() * 0.6), s * 0.6, s); o.rotation.set(r(), r() * 6.28, r() * 0.4);
     const ck = craterK(p[0], p[1]), v = 0.8 + r() * 0.3; c.setRGB((0.56 - 0.36 * ck) * v, (0.48 - 0.32 * ck) * v, (0.4 - 0.26 * ck) * v); });
   // red web strung in the canyons below the Widow's Mouth
@@ -169,7 +172,7 @@ function caveRocks(b, r, mapId, rooms, col, n) {
       if (!W.inRooms(mapId, x, z, 0.2)) continue;
       const v = 0.8 + r() * 0.3, c = new T.Color(col[0] * v, col[1] * v, col[2] * v);
       if (r() < 0.45) { const hh = 3 + r() * 6; b.geo(new T.ConeGeometry(1 + r() * 1.4, hh, 5), x, hh / 2 - 0.2, z, 1, 1, 1, c, r() * 3); }
-      else b.geo(new T.DodecahedronGeometry(1, 0), x, 0.5, z, 1.8 + r() * 3, 1 + r() * 2.2, 1.8 + r() * 3, c, r() * 3);
+      else K3.rock(b, x, 0.5, z, 1.8 + r() * 3, 1 + r() * 2.2, 1.8 + r() * 3, c, r() * 3, 1 + (k % 4));
     } });
 }
 // a shaft of light: a soft, additive cone that casts no shadow
@@ -188,7 +191,7 @@ function buildUbehebe() {
   for (let k = 0; k < 10; k++) b.geo(new T.ConeGeometry(2 + r() * 2, 1.5 + r() * 1.5, 7), -28 + r() * 56, 0.7, -46 + r() * 38, 1, 1, 1, 0x1e1816, r() * 3);
   for (let k = 0; k < 6; k++) b.box(-26 + k * 10, 0.6, -8, 1.4, 1.2, 1.4, 0x5a4a34, r());
   // the borax cavern: white crusted walls, the stolen ore wagons, harness hung on the rock
-  for (let k = 0; k < 3; k++) { const x = -40 + k * 30, z = -120; b.box(x, 1.8, z, 2.4, 1.6, 5.4, 0x7a5a3a); b.box(x, 2.7, z, 2.2, 0.3, 5.2, 0xe8e0d0); for (const dx of [-1.3, 1.3]) for (const dz of [-1.9, 1.9]) b.geo(new T.TorusGeometry(0.9, 0.1, 5, 14), x + dx, 0.95, z + dz, 1, 1, 1, 0x3a2a1a, Math.PI / 2); }
+  for (let k = 0; k < 3; k++) { const x = -40 + k * 30, z = -120; K3.wagon(b, x, 0, z, 0, { ore: 0xf0ece0 }); }
   for (let k = 0; k < 12; k++) b.geo(new T.ConeGeometry(0.4, 2 + r() * 2, 5), -58 + r() * 96, 1, -128 + r() * 34, 1, 1, 1, 0xe8e0d4, r() * 3);
   // the lava tube and the cinder chamber: glowing seams in the black rock, hot pools
   for (let k = 0; k < 14; k++) glow.box(-78 + r() * 46, 0.08, -188 + r() * 60, 0.3 + r() * 0.6, 0.06, 2 + r() * 5, 0xff5018, r() * 3);
@@ -220,7 +223,7 @@ function buildDeepWeb() {
   // the cavern of the lost wagons: burned wagon frames of forty-nine, ox yokes, a trunk spilling cloth
   for (let k = 0; k < 6; k++) { const x = 110 + (k % 3) * 28, z = -122 - Math.floor(k / 3) * 56, a = r() * 6.28;
     b.box(x, 1.2, z, 2.4, 0.3, 5.6, 0x1e1612, a); for (let s = 0; s < 4; s++) b.box(x + (r() - 0.5) * 2, 2.2, z + (r() - 0.5) * 4, 0.16, 2.2, 0.16, 0x2a1e16, a, 0, (r() - 0.5) * 0.4);
-    for (const dz of [-2, 2]) b.geo(new T.TorusGeometry(0.9, 0.12, 5, 14), x + Math.sin(a) * dz, 0.9, z + Math.cos(a) * dz, 1, 1, 1, 0x2a2420, a); }
+    for (const dz of [-2, 2]) for (const s of [-1.3, 1.3]) if (k % 3 !== 1 || s > 0) K3.wheel(b, x + Math.sin(a) * dz + Math.cos(a) * s, 0.9, z + Math.cos(a) * dz - Math.sin(a) * s, 0.9, a, 0x3a2c20); }
   b.box(140, 0.5, -170, 2, 1, 1.4, 0x5a3a24); red.box(141, 0.3, -169, 1.6, 0.1, 2.6, 0x7a3a3a, 0.3);
   // the loom hall: three great looms of bone and black iron, threads of red running between them and up into the dark
   for (const [x, z] of [[80, -324], [140, -344], [200, -324]]) { for (const dx of [-9, 9]) b.box(x + dx, 7.5, z, 1.2, 15, 1.2, 0xd8d0c4); b.box(x, 14.6, z, 19.6, 1.2, 1.2, 0x2a2a2e); b.box(x, 1.4, z, 19.6, 1.2, 1.2, 0x2a2a2e);

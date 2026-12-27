@@ -163,16 +163,32 @@ U.frame = function (dt) {
   if (n !== U._mailN) { U._mailN = n; let b = $('#mailflag'); if (!b) { b = el('div', null, '✉'); b.id = 'mailflag'; b.title = 'You have mail. Visit a mailbox.'; document.body.append(b); } b.style.display = n ? 'block' : 'none'; b.title = n + ' unread letter' + (n > 1 ? 's' : '') + '. Visit a mailbox.'; }
 };
 
-// mailbox model: a post and a small box
-let G;
+// mailbox model: a Pony Express post box on a braced timber, round lid, brass bands, red flag
+let box = null;
+function mailGeo() {
+  const k = GFX.propKit(), wood = 0x8a5a30, dark = 0x5a3a20, blue = 0x3a6a9a, deep = 0x28486c, brass = 0xe0ac48, red = 0xd03020, paper = 0xf4e8c8;
+  k.box(wood, 0.17, 1.12, 0.17, [0, 0.55, 0], [0, 0.04, 0.012], 0.025);
+  k.stick(dark, [0, 0.62, 0.06], [0, 1.03, 0.34], 0.055, 0.055, 4); k.stick(dark, [0, 0.62, -0.06], [0, 1.03, -0.3], 0.055, 0.055, 4);
+  k.box(dark, 0.44, 0.09, 0.84, [0, 1.08, 0]);
+  for (const [x, z, s] of [[0.15, 0.08, 0.13], [-0.14, 0.1, 0.11], [0.02, -0.16, 0.12], [-0.12, -0.08, 0.08]]) k.rock(0x94826a, s, [x, s * 0.5, z], [1, 0.75, 1], 0.05, x * 20);
+  k.box(blue, 0.52, 0.29, 0.76, [0, 1.265, 0]);
+  k.add(new THREE.CylinderGeometry(0.26, 0.26, 0.76, 10, 1, false, 0, Math.PI), blue, [0, 1.41, 0], [Math.PI / 2, Math.PI / 2, 0]);
+  for (const z of [-0.33, 0.33]) {
+    k.box(brass, 0.54, 0.29, 0.055, [0, 1.265, z]);
+    k.add(new THREE.CylinderGeometry(0.272, 0.272, 0.055, 10, 1, true, 0, Math.PI), brass, [0, 1.41, z], [Math.PI / 2, Math.PI / 2, 0]);
+  }
+  k.box(deep, 0.42, 0.34, 0.035, [0, 1.31, 0.39]);
+  k.box(0x14100c, 0.24, 0.04, 0.02, [0, 1.43, 0.412]);
+  k.box(paper, 0.2, 0.14, 0.016, [0.02, 1.47, 0.43], [0.35, 0, -0.12]); k.nug(red, 0.028, [0.02, 1.47, 0.447], null, [1, 1, 0.4]);
+  k.add(new THREE.TorusGeometry(0.075, 0.022, 4, 8, Math.PI * 1.5), brass, [0, 1.27, 0.415], [0, 0, -Math.PI / 4]);   // horseshoe
+  k.box(dark, 0.04, 0.42, 0.045, [0.292, 1.46, 0.08]); k.box(red, 0.035, 0.15, 0.22, [0.3, 1.6, 0.17]); k.box(red, 0.035, 0.07, 0.07, [0.3, 1.56, 0.31]);
+  k.nug(brass, 0.045, [0.305, 1.29, 0.08]); k.nug(brass, 0.05, [0, 1.7, 0.39]);
+  return k.geometry({ grad: 0.4 }).scale(1, 0.93, 1);
+}
 const baseModel = GFX.makeModel;
 GFX.makeModel = function (info) {
   if (info.k !== 'o' || info.ty !== 'mailbox') return baseModel(info);
-  if (!G) G = { post: new T.BoxGeometry(0.18, 1.1, 0.18), box: new T.BoxGeometry(0.55, 0.45, 0.8), flag: new T.BoxGeometry(0.04, 0.3, 0.16), mw: new T.MeshLambertMaterial({ color: 0x6a4a2a }), mb: new T.MeshLambertMaterial({ color: 0x3a5a7a }), mf: new T.MeshLambertMaterial({ color: 0xc03020 }) };
-  const g = new T.Group();
-  const p = new T.Mesh(G.post, G.mw); p.position.y = 0.55; g.add(p);
-  const b = new T.Mesh(G.box, G.mb); b.position.y = 1.3; g.add(b);
-  const f = new T.Mesh(G.flag, G.mf); f.position.set(0.3, 1.5, 0.15); g.add(f);
+  const g = new T.Group(); g.add(GFX.propMesh(box || (box = mailGeo())));
   g.userData.h = 1.6; g.userData.obj = true; g.userData.spin = 0;
   return g;
 };

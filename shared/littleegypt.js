@@ -103,13 +103,13 @@ const OBST = ROCKS.map(k => ({ x0: k[0] - k[2] / 2, x1: k[0] + k[2] / 2, z0: k[1
 // ---------------- people ----------------
 const NPCS = [
   // Makanda
-  { id: 'le_elder', n: 'Aunt Delphine Cobb', t: 'Cobb House', x: -65, z: -206.5, ry: 0, col: 0x4a3a3a, hat: null, look: 'bonnet', quest: true, lvl: 35,
+  { id: 'le_elder', sex: 'f', n: 'Aunt Delphine Cobb', t: 'Cobb House', x: -65, z: -206.5, ry: 0, col: 0x4a3a3a, hat: null, look: 'bonnet', quest: true, lvl: 35,
     hello: 'Folks up north call us Egypt on account of Cairo and Thebes and the corn we sent them the year their crops failed. We are Egyptians, then. Sit, and have a peach.' },
   { id: 'le_store', n: 'Mr. Lafe Hileman', t: 'Makanda General Store', x: -125, z: -213.5, ry: Math.PI, col: 0x3a3a2a, hat: 0x6a5a40, look: 'straw', vendor: true, quest: true, lvl: 35,
     hello: 'Peaches by the trainload in August, and everything else the rest of the year. I take coin. I look at paper money twice.' },
   { id: 'le_agent', n: 'Operative Hiram Brooks', t: 'U.S. Secret Service', x: -95, z: -213.5, ry: Math.PI, col: 0x22222a, hat: 0x111116, look: 'bowler', quest: true, lvl: 35,
     hello: 'The Secret Service was made for one job, and it is not guarding presidents. It is bad money. Half the queer in the country comes out of these hills, and I mean to find the press.' },
-  { id: 'le_post', n: 'Miss Arletta Sims', t: 'Postmistress', x: -95, z: -206.5, ry: 0, col: 0x4a3a4a, hat: null, look: 'bonnet', lvl: 35, talk: 'The mail rides the Illinois Central with the peaches. The box is out front.' },
+  { id: 'le_post', sex: 'f', n: 'Miss Arletta Sims', t: 'Postmistress', x: -95, z: -206.5, ry: 0, col: 0x4a3a4a, hat: null, look: 'bonnet', lvl: 35, talk: 'The mail rides the Illinois Central with the peaches. The box is out front.' },
   { id: 'le_smith', n: 'Gus Treece', t: 'Makanda Smithy', x: -125, z: -206.5, ry: 0, col: 0x3a2a22, hat: null, vendor: true, lvl: 35, hello: 'Pig iron from the furnace, horseshoes for the hill farms. Your gear too. Lay it down.' },
   { id: 'le_station', n: 'Ticket Agent Orville Plott', t: 'Illinois Central', x: -160, z: -213.5, ry: Math.PI, col: 0x2d3e5a, hat: 0x1a2436, look: 'cap', quest: true, lvl: 35,
     hello: 'The Illinois Central, Chicago to Cairo, three hundred and sixty-five miles of it. The longest railroad in the world when they laid it. Where to?' },
@@ -124,15 +124,15 @@ const NPCS = [
   { id: 'le_prof', n: 'Professor Aurelius Venn', t: 'Smithsonian Institution', x: -140, z: 26.5, ry: Math.PI, col: 0x2a2a3a, hat: 0x1a1a24, look: 'tophat', quest: true, lvl: 35,
     hello: 'In 1811 the ground here rolled like the sea, and the Mississippi ran backward for an hour. The Institution sent me to measure the aftershocks. There should not be any, sixty years on. There are.' },
   // Cairo
-  { id: 'le_inn', n: 'Mrs. Odile Halliday', t: 'Halliday House', x: -195, z: 136.5, ry: Math.PI, col: 0x5a2a3a, hat: null, look: 'bonnet', vendor: true, lvl: 35,
+  { id: 'le_inn', sex: 'f', n: 'Mrs. Odile Halliday', t: 'Halliday House', x: -195, z: 136.5, ry: Math.PI, col: 0x5a2a3a, hat: null, look: 'bonnet', vendor: true, lvl: 35,
     hello: 'General Grant kept his headquarters upstairs in the war. Now it is steamboat captains and cotton men. Supper is catfish. It is always catfish.' },
   { id: 'le_levee', n: 'Engineer Thaddeus Moss', t: 'Levee Board', x: -170, z: 136.5, ry: Math.PI, col: 0x3a3a3a, hat: 0x22222a, look: 'bowler', quest: true, lvl: 35,
     hello: 'Cairo sits lower than both rivers it stands between. The levees are all that keep us dry, and something is digging at them from the river side.' },
-  { id: 'le_pilot', n: 'Captain Mercy Lindell', t: 'Steamer Belle of Cairo', x: -195, z: 143.5, ry: 0, col: 0x2a3a4a, hat: 0x1a2a3a, look: 'cap', quest: true, lvl: 35,
+  { id: 'le_pilot', sex: 'f', n: 'Captain Mercy Lindell', t: 'Steamer Belle of Cairo', x: -195, z: 143.5, ry: 0, col: 0x2a3a4a, hat: 0x1a2a3a, look: 'cap', quest: true, lvl: 35,
     hello: 'I pilot the Belle from Cairo to Paducah and back. Three boats have gone down on the Ohio this spring with good water under them. Somebody is sinking them.' },
   { id: 'le_csmith', n: 'Hezekiah Fry', t: 'Cairo Smithy', x: -170, z: 143.5, ry: 0, col: 0x3a2a22, hat: null, vendor: true, lvl: 35, hello: 'Boiler patches and steamboat iron mostly. I can do your gear. Hand it here.' },
 ];
-const TRAINERS = [{ id: 'le_mentor', n: 'Sister Lucinda Crain', t: 'Mentor of Every Calling', x: -145, z: -206.5, ry: 0, col: 0x3a2a3a, hat: 0x1a1a24, lvl: 35,
+const TRAINERS = [{ id: 'le_mentor', sex: 'f', n: 'Sister Lucinda Crain', t: 'Mentor of Every Calling', x: -145, z: -206.5, ry: 0, col: 0x3a2a3a, hat: 0x1a1a24, lvl: 35,
   hello: 'I rode with Quantrill\'s men for a season, God forgive me, and I rode with the Union scouts after. I can teach you any Calling. Egypt will teach you the rest.' }];
 
 // ---------------- monsters ----------------

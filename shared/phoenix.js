@@ -64,19 +64,19 @@ STREETS.push({ x0: -48, x1: 48, z0: -56, z1: -6 }, { x0: -3, x1: 3, z0: -166, z1
 const NPCS = [
   { id: 'phx_gov', n: 'Governor Thaddeus Marrow', t: 'Arizona Territory', x: 0, z: -52, ry: 0, col: 0x2a2a34, hat: 0x141418, quest: true, lvl: 25,
     hello: 'Welcome to Phoenix. Six years ago this was a canal and a hope. Now it is a capital, and I intend to keep it one.' },
-  { id: 'phx_archivist', n: 'Professor Amelia Vasquez', t: 'Territorial Archive', x: 13, z: -52, ry: 0, col: 0x4a3a52, hat: null, quest: true, lvl: 25,
+  { id: 'phx_archivist', sex: 'f', n: 'Professor Amelia Vasquez', t: 'Territorial Archive', x: 13, z: -52, ry: 0, col: 0x4a3a52, hat: null, quest: true, lvl: 25,
     hello: 'The people who dug these canals were here a thousand years before us. They left their mark everywhere, if you know how to look.' },
-  { id: 'phx_marshal', n: 'Marshal Inez Calderón', t: 'Territorial Marshal', x: -9, z: -8, ry: 0, col: 0x5a4a32, hat: 0x2a2018, quest: true, lvl: 25,
+  { id: 'phx_marshal', sex: 'f', n: 'Marshal Inez Calderón', t: 'Territorial Marshal', x: -9, z: -8, ry: 0, col: 0x5a4a32, hat: 0x2a2018, quest: true, lvl: 25,
     hello: 'Every road into this city has somebody waiting on it with a gun. I would like one road that doesn\'t.' },
   { id: 'phx_warden', n: 'Esteban Ruiz', t: 'Canal Warden', x: 12, z: -158, ry: Math.PI, col: 0x4a5a3a, hat: 0x6a5a3a, quest: true, lvl: 25,
     hello: 'The canal is the city\'s blood. Something keeps chewing holes in the gates, and I\'m out of patience.' },
   { id: 'phx_bank', n: 'Horace Gilder', t: 'Territorial Bank of Phoenix', x: 26, z: 4.5, ry: Math.PI, col: 0x2a2a3a, hat: 0x101018, lvl: 25,
     hello: 'Your vault is the same here as in Saltlick, friend. The bank keeps one ledger for the whole Territory.' },
-  { id: 'phx_auction', n: 'Wilhelmina Hart', t: 'Phoenix Trading Post', x: -26, z: 4.5, ry: Math.PI, col: 0x3a4a5a, hat: 0x1a1a1a, lvl: 25,
+  { id: 'phx_auction', sex: 'f', n: 'Wilhelmina Hart', t: 'Phoenix Trading Post', x: -26, z: 4.5, ry: Math.PI, col: 0x3a4a5a, hat: 0x1a1a1a, lvl: 25,
     hello: 'Same board as Saltlick, bigger crowd. Everything listed anywhere in the Territory shows here.' },
   { id: 'phx_post', n: 'Obadiah Finch', t: 'Postmaster', x: -53, z: -20, ry: Math.PI / 2, col: 0x3a3a4a, hat: 0x22222a, lvl: 25,
     talk: 'Mail goes out on every train. The box is just outside. Letters, parcels, money orders: the Pony Express men still ride the last leg.' },
-  { id: 'phx_inn', n: 'Rosa Delgado', t: 'Copper Star Hotel', x: 53, z: -20, ry: -Math.PI / 2, col: 0x7a3a3a, hat: null, quest: true, lvl: 25,
+  { id: 'phx_inn', sex: 'f', n: 'Rosa Delgado', t: 'Copper Star Hotel', x: 53, z: -20, ry: -Math.PI / 2, col: 0x7a3a3a, hat: null, quest: true, lvl: 25,
     hello: 'Hot water, clean sheets and the best chile in the Territory. The water is extra.' },
   { id: 'phx_station', n: 'Joaquín Reyes', t: 'Stationmaster', x: 52, z: 141.5, ry: 0, col: 0x2d3e5a, hat: 0x1a2436, quest: true, lvl: 25,
     hello: 'Phoenix Union Station. West to Saltlick, north to the Basin, and one day east to everywhere else.' },
@@ -85,7 +85,7 @@ const NPCS = [
   { id: 'phx_guard3', n: 'Phoenix Guard', t: 'City Watch', x: 165, z: -9, ry: Math.PI / 2, col: 0x5a5040, hat: 0x3a3226, lvl: 30, talk: 'East are the buttes and the old pueblo. Javelinas out there will take your leg off at the knee.' },
   { id: 'phx_guard4', n: 'Phoenix Guard', t: 'City Watch', x: -165, z: -9, ry: -Math.PI / 2, col: 0x5a5040, hat: 0x3a3226, lvl: 30, talk: 'The cemetery is west. Folks there mostly stay put. Mostly.' },
   { id: 'phx_water', n: 'Benito', t: 'Water Seller', x: 20, z: -12, ry: 0, col: 0x8a7a5a, hat: 0xa08a5a, amb: 1, lvl: 5, talk: 'Agua fresca! Canal water, boiled twice, sweetened once. A penny a cup.' },
-  { id: 'phx_news', n: 'Little Eddie', t: 'Newsboy', x: -32, z: -4, ry: 0, col: 0x5a5a6a, hat: 0x3a3a44, amb: 1, lvl: 3, talk: 'Herald! Governor opens the new canal gate! Bandits on the Black Canyon road! Read all about it!' },
+  { id: 'phx_news', child: true, n: 'Little Eddie', t: 'Newsboy', x: -32, z: -4, ry: 0, col: 0x5a5a6a, hat: 0x3a3a44, amb: 1, lvl: 3, talk: 'Herald! Governor opens the new canal gate! Bandits on the Black Canyon road! Read all about it!' },
 ];
 D.CALLING_TRAINERS.push({ id: 'phx_mentor', calling: '*', map: P, n: 'Captain Silas Byrd', t: 'Mentor of Every Calling', x: -13, z: -52, ry: 0, col: 0x4a4a3a, hat: 0x2a2a1a, lvl: 25,
   hello: 'Wardens, Hexers, the lot. I trained recruits for the Territory before I trained anyone else. Show me what you know.' });
@@ -178,7 +178,7 @@ W.defineRegion({
 });
 if (D.addShop) {
   D.addShop('gun_p', { npc: 'phx_gun', map: P, kind: 'gun', x: -28, z: -38, face: 1, wl: [8, 11, 14], al: [9, 13], n: 'Augustin Brandt', t: 'Gunsmith', col: 0x3a2e26, hat: 0x2a2018 });
-  D.addShop('out_p', { npc: 'phx_out', map: P, kind: 'outfit', x: 28, z: -38, face: 1, al: [9, 12, 15], n: 'Mae Lindqvist', t: 'Outfitter', col: 0x5a3a4a, hat: 0x3a2a36 });
+  D.addShop('out_p', { npc: 'phx_out', sex: 'f', map: P, kind: 'outfit', x: 28, z: -38, face: 1, al: [9, 12, 15], n: 'Mae Lindqvist', t: 'Outfitter', col: 0x5a3a4a, hat: 0x3a2a36 });
 }
 // deeds
 if (D.ACH_BY) {

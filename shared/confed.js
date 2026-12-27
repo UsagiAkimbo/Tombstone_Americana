@@ -72,41 +72,41 @@ const gray = 0x6e6a5e, slouch = 0x5a564a;
 const WD_NPCS = [
   { id: 'wd_captain', n: 'Captain Lucius Breckin', t: 'Camp Ellwood', x: CAMP[0], z: CAMP[1] - 16, ry: Math.PI, col: gray, hat: slouch, cap: 'slouch', belt: 1, quest: true, lvl: 25,
     hello: 'Welcome to Camp Ellwood, recruit. Every Personage that rides for Richmond drills on this ground. The Wilderness burned with men in it in sixty-four, and since the Black Noon it has started burning again. You will learn to fight in it.' },
-  { id: 'wd_sgt', n: 'Sergeant Clementine Pryor', t: 'Drill Sergeant', x: CAMP[0] + 8, z: CAMP[1] + 4, ry: 0, col: gray, hat: slouch, cap: 'slouch', belt: 1, quest: true, lvl: 20,
+  { id: 'wd_sgt', sex: 'f', n: 'Sergeant Clementine Pryor', t: 'Drill Sergeant', x: CAMP[0] + 8, z: CAMP[1] + 4, ry: 0, col: gray, hat: slouch, cap: 'slouch', belt: 1, quest: true, lvl: 20,
     hello: 'Shoulders back. I ran a mill in Petersburg before this. Now I run you. Load, ram, prime, fire, and don\'t stand in the smoke.' },
   { id: 'wd_qm', n: 'Quartermaster Jubal Tate', t: 'Quartermaster', x: CAMP[0] - 26, z: CAMP[1] - 15, ry: 0, col: 0x4a4a42, hat: slouch, cap: 'slouch', vendor: true, quest: true, lvl: 20,
     hello: 'Cornmeal, bacon, powder and caps. Sign here. Richmond counts every cartridge, and the coons count every biscuit.' },
-  { id: 'wd_cook', n: 'Aunt Delphine', t: 'Camp Cook', x: CAMP[0] + 28, z: CAMP[1] - 15, ry: 0, col: 0x5a3a3a, hat: 0xe8e0d0, look: 'bonnet', vendor: true, lvl: 15,
+  { id: 'wd_cook', sex: 'f', n: 'Aunt Delphine', t: 'Camp Cook', x: CAMP[0] + 28, z: CAMP[1] - 15, ry: 0, col: 0x5a3a3a, hat: 0xe8e0d0, look: 'bonnet', vendor: true, lvl: 15,
     hello: 'Cornbread, field peas and coffee made from whatever we can find. Sit down before it\'s gone.' },
-  { id: 'wd_drummer', n: 'Drummer Willie Crane', t: 'Camp Ellwood', x: CAMP[0] - 6, z: CAMP[1] - 6, ry: Math.PI, col: gray, hat: slouch, cap: 'slouch', amb: 1, lvl: 5, talk: 'I beat the long roll when the woods catch fire. That\'s twice this week.' },
-  { id: 'wd_lacy', n: 'Mrs. Betty Lacy', t: 'Mistress of Ellwood', x: CAMP[0] + 12, z: CAMP[1] - 20, ry: Math.PI, col: 0x3a2a3a, hat: null, look: 'bonnet', quest: true, lvl: 20,
+  { id: 'wd_drummer', child: true, n: 'Drummer Willie Crane', t: 'Camp Ellwood', x: CAMP[0] - 6, z: CAMP[1] - 6, ry: Math.PI, col: gray, hat: slouch, cap: 'slouch', amb: 1, lvl: 5, talk: 'I beat the long roll when the woods catch fire. That\'s twice this week.' },
+  { id: 'wd_lacy', sex: 'f', n: 'Mrs. Betty Lacy', t: 'Mistress of Ellwood', x: CAMP[0] + 12, z: CAMP[1] - 20, ry: Math.PI, col: 0x3a2a3a, hat: null, look: 'bonnet', quest: true, lvl: 20,
     hello: 'Ellwood was a hospital in sixty-three and a headquarters in sixty-four. A general\'s arm is buried in our family plot, if you can believe it. Now the Army has our lawn again.' },
   { id: 'wd_guard1', n: 'Provost Sentry', t: 'Camp Ellwood', x: CAMP[0] + 40, z: CAMP[1] + 4, ry: Math.PI / 2, col: gray, hat: slouch, cap: 'slouch', belt: 1, lvl: 35, talk: 'East down the Germanna road is the old tavern. South of the turnpike the woods are burning again. Not with fire you can put out.' },
   { id: 'wd_preacher', n: 'Brother Silas Rucker', t: 'Lamplighter Preacher', x: TAVERN[0] + 12, z: TAVERN[1] + 2, ry: -Math.PI / 2, col: 0x2a2a2a, hat: 0x1a1a1a, look: 'tophat', quest: true, lvl: 25,
     hello: 'The fire in these woods burned men alive in sixty-four. Their souls never left the flame. I carry a lamp against it, and I teach others to carry one.' },
   { id: 'wd_scout', n: 'Corporal Dabney Hollis', t: 'Scout', x: -110, z: -84, ry: Math.PI / 2, col: gray, hat: slouch, cap: 'slouch', belt: 1, quest: true, lvl: 20,
     hello: 'Saunders Field. Yankee foragers come across the Rapidan at night and camp here, and their scouts wear our gray to get close. Shoot anything that can\'t say the password.' },
-  { id: 'wd_widow', n: 'The Widow Tapp', t: 'Tapp Farm', x: -176, z: 62, ry: 0, col: 0x3a2a2a, hat: null, look: 'bonnet', quest: true, lvl: 15,
+  { id: 'wd_widow', sex: 'f', n: 'The Widow Tapp', t: 'Tapp Farm', x: -176, z: 62, ry: 0, col: 0x3a2a2a, hat: null, look: 'bonnet', quest: true, lvl: 15,
     hello: 'Lord, the men who died in my field. Every May they come back through the corn. And now something walks with them that was never a man.' },
   { id: 'wd_judge', n: 'Judge Alexander Pendleton', t: 'Spotsylvania Courthouse', x: SPOTSY[0] - 6, z: SPOTSY[1] - 12, ry: 0, col: 0x2a2a2e, hat: 0x101018, look: 'tophat', quest: true, lvl: 25,
     hello: 'Spotsylvania Court House. Two armies tore up this county for two weeks in sixty-four and the ground at the Mule Shoe has been hungry ever since. The county needs riders.' },
   { id: 'wd_hunter', n: 'Old Cyrus Gentry', t: 'Hunter', x: 200, z: 120, ry: -Math.PI / 2, col: 0x5a4a30, hat: 0x6a4a2a, look: 'furcap', quest: true, lvl: 20,
     hello: 'Painters, my granddaddy called them. Panthers. Gone from these woods for fifty years. They came back with the red sky, and they came back hungry.' },
-  { id: 'wd_store', n: 'Miss Lavinia Sanford', t: 'Sanford\'s Store', x: SPOTSY[0], z: SPOTSY[1] + 14, ry: Math.PI, col: 0x4a3a2a, hat: null, look: 'bonnet', vendor: true, lvl: 15, hello: 'Sanford\'s: salt, coffee when we can get it, and I buy what you carry in.' },
+  { id: 'wd_store', sex: 'f', n: 'Miss Lavinia Sanford', t: 'Sanford\'s Store', x: SPOTSY[0], z: SPOTSY[1] + 14, ry: Math.PI, col: 0x4a3a2a, hat: null, look: 'bonnet', vendor: true, lvl: 15, hello: 'Sanford\'s: salt, coffee when we can get it, and I buy what you carry in.' },
   { id: 'wd_post', n: 'Mr. Beverley Dodd', t: 'Postmaster', x: SPOTSY[0] + 10, z: SPOTSY[1] - 12, ry: 0, col: 0x3a3a4a, hat: 0x22222a, lvl: 15, talk: 'Letters go out on the narrow-gauge to Fredericksburg and Richmond. The box is by the door.' },
   { id: 'wd_station', n: 'Stationmaster Tobias Marye', t: 'Spotsylvania Depot', x: SPOTSY[0] + 64, z: SPOTSY[1] + 8, ry: Math.PI, col: 0x2d3e5a, hat: 0x1a2436, quest: true, lvl: 25,
     hello: 'The narrow-gauge to Fredericksburg, and the Fredericksburg and Potomac down to Richmond. From Richmond, every open city that takes a Confederate fare.' },
   { id: 'wd_smith', n: 'Hezekiah Bowling', t: 'Smith, teaches Smithing', x: SPOTSY[0] - 30, z: SPOTSY[1] + 14, ry: Math.PI, col: 0x3a2a22, hat: null, lvl: 15, hello: 'Plowshares in peacetime, bayonets now. Want to learn the forge?' },
-  { id: 'wd_tanner', n: 'Mrs. Ruth Chewning', t: 'Harness Maker, teaches Leatherworking', x: SPOTSY[0] - 42, z: SPOTSY[1] + 10, ry: Math.PI, col: 0x6a4a30, hat: null, look: 'bonnet', lvl: 15, hello: 'Harness, saddles and cartridge boxes. Leather goes further than iron, and it doesn\'t rust.' },
-  { id: 'wd_tailor', n: 'Mrs. Octavia Herndon', t: 'Seamstress, teaches Tailoring', x: SPOTSY[0] - 42, z: SPOTSY[1] - 10, ry: 0, col: 0x5a3a5a, hat: null, look: 'bonnet', lvl: 15, hello: 'Butternut and gray. I dye it myself with walnut hulls and copperas.' },
+  { id: 'wd_tanner', sex: 'f', n: 'Mrs. Ruth Chewning', t: 'Harness Maker, teaches Leatherworking', x: SPOTSY[0] - 42, z: SPOTSY[1] + 10, ry: Math.PI, col: 0x6a4a30, hat: null, look: 'bonnet', lvl: 15, hello: 'Harness, saddles and cartridge boxes. Leather goes further than iron, and it doesn\'t rust.' },
+  { id: 'wd_tailor', sex: 'f', n: 'Mrs. Octavia Herndon', t: 'Seamstress, teaches Tailoring', x: SPOTSY[0] - 42, z: SPOTSY[1] - 10, ry: 0, col: 0x5a3a5a, hat: null, look: 'bonnet', lvl: 15, hello: 'Butternut and gray. I dye it myself with walnut hulls and copperas.' },
   { id: 'wd_apoth', n: 'Dr. Landon Fitzhugh', t: 'Physician, teaches Tonic Brewing', x: SPOTSY[0] - 18, z: SPOTSY[1] - 12, ry: 0, col: 0x2a3a2a, hat: 0x1a1a1a, look: 'tophat', lvl: 15, hello: 'Dogwood bark for fever, sassafras for the blood. The blockade taught us to make our own.' },
   { id: 'wd_guard2', n: 'Provost Sentry', t: 'Spotsylvania', x: SPOTSY[0] - 6, z: SPOTSY[1] - 44, ry: Math.PI, col: gray, hat: slouch, cap: 'slouch', belt: 1, lvl: 35, talk: 'North up the Brock Road is the Wilderness. West of here, past the cornfield, is the Mule Shoe. Don\'t go at night.' },
-  { id: 'wd_news', n: 'Johnny Pitts', t: 'Newsboy', x: SPOTSY[0] + 8, z: SPOTSY[1] + 2, ry: 0, col: 0x5a5a4a, hat: 0x3a3a2a, look: 'cap', amb: 1, lvl: 3, talk: 'Examiner! Washington masses troops on the Potomac! Fire in the Wilderness again! Painter seen on the Catharpin Road!' },
+  { id: 'wd_news', child: true, n: 'Johnny Pitts', t: 'Newsboy', x: SPOTSY[0] + 8, z: SPOTSY[1] + 2, ry: 0, col: 0x5a5a4a, hat: 0x3a3a2a, look: 'cap', amb: 1, lvl: 3, talk: 'Examiner! Washington masses troops on the Potomac! Fire in the Wilderness again! Painter seen on the Catharpin Road!' },
 ];
 const WD_TRAINERS = [
   { id: 'wd_mentor', n: 'Colonel Thaddeus Marsh', t: 'Mentor of Every Calling', x: CAMP[0] - 10, z: CAMP[1] - 16, ry: Math.PI, col: gray, hat: slouch, cap: 'slouch', belt: 1, lvl: 30,
     hello: 'Soldiers, lamplighters, gunslingers, hexers, drifters, wardens: every Calling serves. I lost two brothers in these woods. I train the ones who will hold them.' },
-  { id: 'wd_mentor2', n: 'Mother Agnes Tyree', t: 'Mentor of Every Calling', x: SPOTSY[0] + 6, z: SPOTSY[1] - 12, ry: 0, col: 0x3a2a3a, hat: null, look: 'bonnet', lvl: 30,
+  { id: 'wd_mentor2', sex: 'f', n: 'Mother Agnes Tyree', t: 'Mentor of Every Calling', x: SPOTSY[0] + 6, z: SPOTSY[1] - 12, ry: 0, col: 0x3a2a3a, hat: null, look: 'bonnet', lvl: 30,
     hello: 'I nursed men at the Bloody Angle when I was nineteen. I learned a great deal that the doctors never wrote down. Sit, and I will teach you.' },
 ];
 const WD_MOBS = {
@@ -313,12 +313,12 @@ const RIC_NPCS = [
     hello: 'One ledger from New York to the Territories, war or no war. Your vault is waiting, exactly as you left it.' },
   { id: 'ric_exch', n: 'Mr. Lewis Ginter', t: 'Shockoe Tobacco Exchange', x: 92, z: 39, ry: Math.PI, col: 0x3a2a2a, hat: 0x1a1414, look: 'tophat', quest: true, lvl: 30,
     hello: 'Tobacco sets the price of everything from here to London. The board here lists every lot in the open cities.' },
-  { id: 'ric_inn', n: 'Mrs. Annabelle Carrington', t: 'The Spotswood', x: -60, z: -1, ry: Math.PI, col: 0x6a2a3a, hat: null, vendor: true, quest: true, lvl: 30,
+  { id: 'ric_inn', sex: 'f', n: 'Mrs. Annabelle Carrington', t: 'The Spotswood', x: -60, z: -1, ry: Math.PI, col: 0x6a2a3a, hat: null, vendor: true, quest: true, lvl: 30,
     hello: 'The Spotswood: rebuilt after the evacuation fire, and finer for it. Supper is Brunswick stew and Smithfield ham.' },
   { id: 'ric_post', n: 'Mr. Archer Lyons', t: 'Postmaster', x: -32, z: -1, ry: Math.PI, col: 0x3a3a4a, hat: 0x22222a, lvl: 30, talk: 'Letters by every train. Not to Washington, mind. The box is on Main Street.' },
   { id: 'ric_station', n: 'Stationmaster Peyton Ruffin', t: 'Broad Street Depot', x: -40, z: -162, ry: 0, col: 0x2d3e5a, hat: 0x1a2436, quest: true, lvl: 30,
     hello: 'The Fredericksburg and Potomac north to Spotsylvania, and the trunk lines to Savannah, New Orleans, Chicago, New York, Minneapolis and the Territories. Washington, too, if you have the stripes and the nerve.' },
-  { id: 'ric_tredegar', n: 'Superintendent Ada Rhodes', t: 'Tredegar Iron Works', x: TRED[0], z: TRED[1] - 15, ry: 0, col: 0x3a2a22, hat: null, goggles: 1, quest: true, lvl: 30,
+  { id: 'ric_tredegar', sex: 'f', n: 'Superintendent Ada Rhodes', t: 'Tredegar Iron Works', x: TRED[0], z: TRED[1] - 15, ry: 0, col: 0x3a2a22, hat: null, goggles: 1, quest: true, lvl: 30,
     hello: 'Tredegar cast half the cannon of the last war and every rail in Virginia. Since the Black Noon some of what we cast gets up and walks out of the slag heap on its own.' },
   { id: 'ric_chaplain', n: 'Chaplain Moses Drury Hoge', t: 'Hollywood Cemetery', x: HOLLY[0] + 30, z: HOLLY[1] - 40, ry: 0, col: 0x1e1e22, hat: 0x111114, look: 'tophat', quest: true, lvl: 30,
     hello: 'Eighteen thousand soldiers lie under the stone pyramid on this hill. They were quiet for ten years. They are not quiet now.' },
@@ -326,21 +326,21 @@ const RIC_NPCS = [
     hello: 'Washington has its spies in this city: the Blue Lantern Society, they call themselves. They meet in the old Libby warehouse, God help us, as if it were a joke.' },
   { id: 'ric_ferry', n: 'Old Pompey Ruffin', t: 'Belle Isle Ferryman', x: BELLE[0] - 30, z: 178, ry: Math.PI, col: 0x4a3a2a, hat: 0x2a2018, quest: true, lvl: 30,
     hello: 'Belle Isle. Ten thousand Yankee prisoners starved on that island in the war. I row the rocks every morning, and every morning there\'s fewer stones than I counted the night before.' },
-  { id: 'ric_widow', n: 'Mrs. Sallie Putnam', t: 'St. John\'s Church', x: CHURCH[0] - 12, z: CHURCH[1] + 10, ry: -Math.PI / 2, col: 0x3a2a3a, hat: null, look: 'bonnet', quest: true, lvl: 30,
+  { id: 'ric_widow', sex: 'f', n: 'Mrs. Sallie Putnam', t: 'St. John\'s Church', x: CHURCH[0] - 12, z: CHURCH[1] + 10, ry: -Math.PI / 2, col: 0x3a2a3a, hat: null, look: 'bonnet', quest: true, lvl: 30,
     hello: 'Patrick Henry said give me liberty or give me death in this church. Lately the bell rings by itself at midnight, and someone walks among the tombs who casts no shadow.' },
-  { id: 'ric_news', n: 'Tad the Newsboy', t: 'Richmond Dispatch', x: 20, z: 4, ry: 0, col: 0x5a4a3a, hat: 0x3a3028, look: 'cap', amb: 1, lvl: 5, talk: 'Dispatch! Washington masses on the Potomac! Tredegar works through the night! Pale gentleman seen in Hollywood again!' },
+  { id: 'ric_news', child: true, n: 'Tad the Newsboy', t: 'Richmond Dispatch', x: 20, z: 4, ry: 0, col: 0x5a4a3a, hat: 0x3a3028, look: 'cap', amb: 1, lvl: 5, talk: 'Dispatch! Washington masses on the Potomac! Tredegar works through the night! Pale gentleman seen in Hollywood again!' },
   // trades at Tredegar
   { id: 'ric_smith', n: 'Master Founder Jacob Delaney', t: 'Tredegar, teaches Smithing', x: TRED[0] - 16, z: TRED[1] - 15, ry: 0, col: 0x3a2a22, hat: null, lvl: 30, hello: 'Rails, plate and cannon. Learn the forge at Tredegar and you can learn it anywhere.' },
-  { id: 'ric_tanner', n: 'Mrs. Judith Harvie', t: 'Saddler, teaches Leatherworking', x: TRED[0] - 6, z: TRED[1] - 15, ry: 0, col: 0x6a4a30, hat: null, look: 'bonnet', lvl: 30, hello: 'Saddles for the cavalry, belts for the line. Richmond leather lasts.' },
-  { id: 'ric_tailor', n: 'Mme. Celestine Dubois', t: 'Dressmaker, teaches Tailoring', x: TRED[0] + 6, z: TRED[1] - 15, ry: 0, col: 0x5a3a5a, hat: null, lvl: 30, hello: 'Gray wool, gold lace and a pattern for every rank.' },
+  { id: 'ric_tanner', sex: 'f', n: 'Mrs. Judith Harvie', t: 'Saddler, teaches Leatherworking', x: TRED[0] - 6, z: TRED[1] - 15, ry: 0, col: 0x6a4a30, hat: null, look: 'bonnet', lvl: 30, hello: 'Saddles for the cavalry, belts for the line. Richmond leather lasts.' },
+  { id: 'ric_tailor', sex: 'f', n: 'Mme. Celestine Dubois', t: 'Dressmaker, teaches Tailoring', x: TRED[0] + 6, z: TRED[1] - 15, ry: 0, col: 0x5a3a5a, hat: null, lvl: 30, hello: 'Gray wool, gold lace and a pattern for every rank.' },
   { id: 'ric_apoth', n: 'Dr. Hunter McGuire', t: 'Surgeon, teaches Tonic Brewing', x: TRED[0] + 16, z: TRED[1] - 15, ry: 0, col: 0x2a3a2a, hat: 0x1a1a1a, look: 'tophat', lvl: 30, hello: 'I have taken off more arms than any man living. I would rather teach you tonics.' },
   { id: 'ric_xsmith', n: 'Master Armorer Caleb Anderson', t: 'Expert Smithing, plans', x: TRED[0] - 26, z: TRED[1] - 14, ry: 0, col: 0x2a2018, hat: null, lvl: 30, hello: 'Master work. Show me you\'ve earned it.' },
-  { id: 'ric_xleather', n: 'Mrs. Phoebe Pember', t: 'Expert Leatherworking and Tailoring, patterns', x: TRED[0] + 26, z: TRED[1] - 14, ry: 0, col: 0x4a2a3a, hat: null, look: 'bonnet', lvl: 30, hello: 'I ran a hospital ward. I know what lasts. Patterns for the work that lasts.' },
+  { id: 'ric_xleather', sex: 'f', n: 'Mrs. Phoebe Pember', t: 'Expert Leatherworking and Tailoring, patterns', x: TRED[0] + 26, z: TRED[1] - 14, ry: 0, col: 0x4a2a3a, hat: null, look: 'bonnet', lvl: 30, hello: 'I ran a hospital ward. I know what lasts. Patterns for the work that lasts.' },
   { id: 'ric_livery', n: 'Sergeant Rufus Coleman', t: 'Cavalry Remount Depot', x: -120, z: -160, ry: 0, col: gray, hat: slouch, cap: 'slouch', lvl: 30, hello: 'Remounts from the Valley. Every horse broke to gunfire.' },
   { id: 'ric_guard1', n: 'Provost Guard', t: 'Richmond', x: 200, z: -40, ry: Math.PI / 2, col: gray, hat: slouch, cap: 'slouch', belt: 1, lvl: 35, talk: 'East up Grace Street is Church Hill. South is Shockoe Bottom and the old Libby warehouse.' },
   { id: 'ric_guard2', n: 'Provost Guard', t: 'Richmond', x: -204, z: 60, ry: -Math.PI / 2, col: gray, hat: slouch, cap: 'slouch', belt: 1, lvl: 35, talk: 'West is Hollywood Cemetery. The pale gentleman walks there. Don\'t answer if he speaks to you.' },
 ];
-const RIC_TRAINERS = [{ id: 'ric_mentor', n: 'Colonel Beatrice Lomax', t: 'Mentor of Every Calling', x: 30, z: -6, ry: 0, col: gray, hat: slouch, cap: 'slouch', belt: 1, lvl: 35,
+const RIC_TRAINERS = [{ id: 'ric_mentor', sex: 'f', n: 'Colonel Beatrice Lomax', t: 'Mentor of Every Calling', x: 30, z: -6, ry: 0, col: gray, hat: slouch, cap: 'slouch', belt: 1, lvl: 35,
   hello: 'I rode with the cavalry in the Valley in men\'s clothes for two years before anyone noticed. Every Calling, every lesson. Sit.' }];
 const RIC_MOBS = {
   ric_hound: { n: 'Tredegar Slag Hound', kind: 'beast', lvl: [10, 11], model: 'wolf', col: 0x4a4440, glow: 0xff6020, clockwork: true, scale: 1.1, speed: 1.15, atk: 2.1, social: 8, aggro: 10 },
@@ -437,9 +437,9 @@ W.defineRegion({
 });
 if (D.addShop) {
   D.addShop('gun_wd', { npc: 'wd_gun', map: WD, kind: 'gun', x: SPOTSY[0] + 44, z: SPOTSY[1] - 10, face: 1, wl: [5, 7, 9], al: [6, 8], n: 'Corporal Beau Kemper', t: 'Armorer', col: gray, hat: slouch });
-  D.addShop('out_wd', { npc: 'wd_out', map: WD, kind: 'outfit', x: SPOTSY[0] + 44, z: SPOTSY[1] + 10, face: -1, al: [5, 7, 9], n: 'Miss Dorcas Lightfoot', t: 'Outfitter', col: 0x4a2a3a, hat: 0x2a1a24 });
+  D.addShop('out_wd', { npc: 'wd_out', sex: 'f', map: WD, kind: 'outfit', x: SPOTSY[0] + 44, z: SPOTSY[1] + 10, face: -1, al: [5, 7, 9], n: 'Miss Dorcas Lightfoot', t: 'Outfitter', col: 0x4a2a3a, hat: 0x2a1a24 });
   D.addShop('gun_ric', { npc: 'ric_gun', map: RIC, kind: 'gun', x: 60, z: -36, face: 1, wl: [10, 12, 14], al: [11, 13], n: 'Mr. Elias Spiller', t: 'Gunmaker', col: 0x2a2220, hat: 0x1a1414 });
-  D.addShop('out_ric', { npc: 'ric_out', map: RIC, kind: 'outfit', x: 74, z: -36, face: 1, al: [10, 12, 14], n: 'Miss Varina Cabell', t: 'Outfitter', col: 0x4a2a3a, hat: 0x2a1a24 });
+  D.addShop('out_ric', { npc: 'ric_out', sex: 'f', map: RIC, kind: 'outfit', x: 74, z: -36, face: 1, al: [10, 12, 14], n: 'Miss Varina Cabell', t: 'Outfitter', col: 0x4a2a3a, hat: 0x2a1a24 });
 }
 if (D.ACH_BY) {
   const add = (a) => { const A = { id: a[0], cat: a[1], n: a[2], d: a[3], pts: a[4], need: a[5], how: a[6] }; D.ACH.push(A); D.ACH_BY[A.id] = A; D.ACH_TOTAL += A.pts; };

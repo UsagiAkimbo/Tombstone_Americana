@@ -11,6 +11,7 @@ import bpy, bmesh, math, sys, os, json, random
 HERE = os.path.dirname(os.path.abspath(globals().get('__file__', 'assets/holiday-src/build_valentine_decor.py')))
 sys.path.insert(0, os.path.join(HERE, '..', 'food-src'))
 from lib import Mesh, vcol_material, tris, shade, mix, lin, M4
+sys.path.insert(0, HERE); import pulp
 from mathutils import Vector, Matrix, Euler
 
 OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else '/home/user/wip/holiday/valentine_decor_out'
@@ -35,9 +36,11 @@ pi = math.pi
 ASSETS = {}      # name -> object (base meshes and glow meshes)
 
 def done(m, glow=False):
+    if not glow: pulp.dress(m)
     ob = m.finish(coll, GMAT if glow else MAT); ASSETS[m.name] = ob
     for v in ob.data.vertices:                   # jitter must not push anything below the ground
         if v.co.z < 0: v.co.z = 0.0
+    if not glow: pulp.paint(ob)
     return ob
 
 # ---------------- palette (kept a little soft: pinks and reds read warm, not neon) ----------------
@@ -316,7 +319,7 @@ def arch():
     X = 3.85; TOP = 4.3
     for s in (-1, 1):
         m.box((0.55, 0.55, 0.36), loc=(s * X, 0, 0.18), col=STONE_D, var=0.06, jit=0.02)    # fieldstone footing
-        m.box((0.34, 0.34, TOP - 0.2), loc=(s * X, 0, 0.36 + (TOP - 0.2 - 0.36) / 2 + 0.0), col='#f0e6dc', var=0.04)   # whitewashed post
+        m.box((0.44, 0.44, TOP - 0.2), loc=(s * X, 0, 0.36 + (TOP - 0.2 - 0.36) / 2 + 0.0), col='#f0e6dc', var=0.04)   # whitewashed post
         m.cyl(0.3, 0.3, r2=0.0, loc=(s * X, 0, TOP + 0.05), rot=(0, 0, pi / 4), col=RED_D, seg=4)   # cap
         # a pink ribbon wound up the post, roses and leaves on the opposite spiral
         pts = []
@@ -460,7 +463,7 @@ def cardboard():
 def lantern_post():
     m = Mesh('valentine_lantern_post', 861); g = Mesh('valentine_lantern_post_glow', 862)
     m.box((0.34, 0.34, 0.24), loc=(0, 0, 0.12), col=STONE_D, var=0.06, jit=0.02)
-    m.box((0.18, 0.18, 2.7), loc=(0, 0, 1.35), col='#f0e6dc', var=0.04)                      # whitewashed post
+    m.box((0.25, 0.25, 2.7), loc=(0, 0, 1.35), col='#f0e6dc', var=0.04)                      # whitewashed post
     m.box((0.82, 0.1, 0.1), loc=(0.42, 0, 2.5), col=WOOD_D)                                  # arm
     m.box((0.07, 0.07, 0.5), loc=(0.22, 0, 2.27), rot=(0, -0.8, 0), col=WOOD_D)              # brace
     heart_prism(m, 10, 0.34, 0.31, 0.06, loc=(0, 0, 2.86), col=RED, bulge=0.03)              # heart finial
@@ -481,8 +484,8 @@ def lantern_post():
 fountain(); arch(); roses(); bench(); gifts(); cardboard(); lantern_post()
 
 # ---------------- stats, budgets and the manifest ----------------
-BUDGET = {'valentine_fountain': 1500, 'valentine_arch': 900, 'valentine_roses': 300, 'valentine_bench': 300,
-          'valentine_gifts': 250, 'valentine_cardboard': 250, 'valentine_lantern_post': 250}
+BUDGET = {'valentine_fountain': 2400, 'valentine_arch': 1440, 'valentine_roses': 480, 'valentine_bench': 480,
+          'valentine_gifts': 400, 'valentine_cardboard': 400, 'valentine_lantern_post': 400}
 PLACE = {  # kind, n per capital, n per small town (the same counts as holidays/valentine/pack.js)
     'valentine_fountain': ('centerpiece', 1, 0), 'valentine_arch': ('arch', 2, 0), 'valentine_roses': ('porch', 6, 2),
     'valentine_bench': ('porch', 3, 1), 'valentine_gifts': ('scatter', 3, 1), 'valentine_cardboard': ('street', 2, 0),
@@ -500,7 +503,7 @@ for name in BUDGET:
     if t > BUDGET[name]: ok = False
     print('%-28s %6d %6s %6d  r=%.2f h=%.2f zmin=%.3f%s' % (name, t, tris(gl) if gl else '-', BUDGET[name], r, h, zmin, flag))
     ob['yaw'] = -35.0; ob['pitch'] = 24.0
-print('PACK TOTAL', total, '(budget 9000)', 'OK' if ok and total <= 9000 else 'OVER')
+print('PACK TOTAL', total, '(budget 14400)', 'OK' if ok and total <= 14400 else 'OVER')
 json.dump(man, open(os.path.join(HERE, 'valentine_decor.json'), 'w'), indent=1)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'valentine_decor.blend'))
 kw = dict(filepath=os.path.join(OUT, 'valentine_decor.glb'), export_format='GLB', use_selection=False, export_apply=True, export_normals=False, export_texcoords=False, export_yup=True)

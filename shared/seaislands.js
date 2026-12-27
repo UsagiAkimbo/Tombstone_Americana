@@ -69,11 +69,11 @@ W.SI_LIGHTS = [[188, -140], [192, 118]];
 // ---------------- people ----------------
 const NPCS = [
   // Hog Hammock, Sapelo
-  { id: 'si_elder', n: 'Mother Hagar Bailey', t: 'Hog Hammock', x: -5, z: -207.5, ry: Math.PI, col: 0x3a2a4a, hat: null, look: 'bonnet', quest: true, lvl: 35,
+  { id: 'si_elder', sex: 'f', n: 'Mother Hagar Bailey', t: 'Hog Hammock', x: -5, z: -207.5, ry: Math.PI, col: 0x3a2a4a, hat: null, look: 'bonnet', quest: true, lvl: 35,
     hello: 'Our people bought this land with our own money after the war, every acre, and we farm it and fish it and nobody tells us how. Sit down, child. You came a long way.' },
   { id: 'si_store', n: 'Mr. Cuffee Walker', t: 'Hog Hammock Store', x: -45, z: -207.5, ry: Math.PI, col: 0x3a3a4a, hat: 0x7a6040, look: 'straw', vendor: true, quest: true, lvl: 35,
     hello: 'Salt, meal, shot, hooks and twine. The steamer brings what we can\'t grow or catch, and I buy what the steamer will take back.' },
-  { id: 'si_post', n: 'Miss Phoebe Grovner', t: 'Post and Praise House', x: -45, z: -192.5, ry: 0, col: 0x4a3a4a, hat: null, look: 'bonnet', lvl: 35, talk: 'The mail comes on the steamer with everything else. The box is by the store.' },
+  { id: 'si_post', sex: 'f', n: 'Miss Phoebe Grovner', t: 'Post and Praise House', x: -45, z: -192.5, ry: 0, col: 0x4a3a4a, hat: null, look: 'bonnet', lvl: 35, talk: 'The mail comes on the steamer with everything else. The box is by the store.' },
   { id: 'si_smith', n: 'Joshua Hall', t: 'Island Smithy', x: -5, z: -192.5, ry: 0, col: 0x3a2a22, hat: null, vendor: true, lvl: 35, hello: 'Plow points, boat irons, oyster knives. Your gear too. Hand it here.' },
   { id: 'si_station', n: 'Captain Ezra Manigault', t: 'Steamer Lizzie Baker', x: -101.5, z: -205, ry: Math.PI / 2, col: 0x2d3e5a, hat: 0x1a2436, look: 'cap', quest: true, lvl: 35,
     hello: 'The Lizzie Baker runs the inside passage, Savannah to Brunswick and back, and stops wherever there\'s a landing and a fare.' },
@@ -82,7 +82,7 @@ const NPCS = [
   { id: 'si_keeper', n: 'Keeper Amos Mallory', t: 'Sapelo Light', x: 159.5, z: -150, ry: -Math.PI / 2, col: 0x22304a, hat: 0x141a2a, look: 'cap', quest: true, lvl: 35,
     hello: 'The light has to burn every night from dusk to dawn, and every night lately somebody on the beach is lighting a false one.' },
   // St. Simons
-  { id: 'sm_inn', n: 'Mrs. Lavinia Couper', t: 'Ocean House', x: 70, z: 82.5, ry: Math.PI, col: 0x5a2a3a, hat: null, look: 'bonnet', vendor: true, lvl: 35,
+  { id: 'sm_inn', sex: 'f', n: 'Mrs. Lavinia Couper', t: 'Ocean House', x: 70, z: 82.5, ry: Math.PI, col: 0x5a2a3a, hat: null, look: 'bonnet', vendor: true, lvl: 35,
     hello: 'Shrimp and grits, deviled crab, and the sea breeze for nothing. The summer people come in June. You have the place to yourself.' },
   { id: 'sm_pilot', n: 'Captain Isaac Abbott', t: 'Pilots\' House', x: 110, z: 82.5, ry: Math.PI, col: 0x2a3a4a, hat: 0x1a2a3a, look: 'cap', quest: true, lvl: 35,
     hello: 'Every timber ship that comes over the bar takes a pilot from this house, or it goes onto the shoals. We know these waters like our own hands.' },

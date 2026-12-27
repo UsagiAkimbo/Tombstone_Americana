@@ -12,6 +12,7 @@ if (!G || !G.rx || !G.rx.east || !G.rx.south || !G.rx.georgia || !G.rx.north) re
 const T = THREE, { placer, instancer, vcol } = G.rx;
 const E = G.rx.east, Sx = G.rx.south, GA = G.rx.georgia, NO = G.rx.north, { lamps, rails, ribbon, ship, WIN } = E;
 const sat = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
+const K3 = G.rx.pulp;
 const TX = G.TEXSETS; if (TX) TX.lakeshore = ['sand', 'grass', 'leaf', 'road', 'mud'];
 
 function lsGeos() {
@@ -50,20 +51,22 @@ function buildLakeshore(group, R) {
   const surf = []; for (let x = -340; x <= 340; x += 5) surf.push([x, sz(x) - 4]); ribbon(group, new T.MeshLambertMaterial({ color: 0xf0f4f4, emissive: 0x404848, transparent: true, opacity: 0.75 }), surf, 0.9, () => WY + 0.03);
   // the piers and their lights: white at Michigan City, red at St. Joseph
   W.LS_PIERS.forEach((p, i) => { const z0 = sz(p[0]) + 2, z1 = sz(p[0]) - 42; for (let z = z0; z > z1; z -= 2) b.box(p[0], Math.max(hf(p[0], z), WY) + 0.6, z, p[1] + 0.4, 0.3, 2.0, 0x6a5a48); for (let z = z0; z > z1; z -= 4) for (const s of [-1, 1]) b.box(p[0] + s * (p[1] / 2 + 0.2), WY - 0.6, z, 0.4, 2.6, 0.4, 0x3a2e22);
-    const [lx, lz] = W.LS_LIGHTS[i], col = i ? 0xb03a2a : 0xf0ece0, y = Math.max(hf(lx, lz), WY) + 0.7; b.cyl(lx, y + 6, lz, 1.4, 12, col, 10, 1.9); b.cyl(lx, y + 12.4, lz, 1.9, 0.4, 0x2a2a2a, 10); glow.box(lx, y + 13.4, lz, 1.6, 1.6, 1.6, 0xfff0b0); b.geo(E.CONE8, lx, y + 14.6, lz, 1.4, 1.2, 1.4, 0x2a2a2a); b.box(lx, y + 12.3, lz, 4.2, 0.12, 4.2, 0x2a2a2a); });
+    const [lx, lz] = W.LS_LIGHTS[i], y = Math.max(hf(lx, lz), WY) + 0.7; K3.lighthouse(b, glow, lx, y, lz, { h: 12, r: 1.9, col: i ? 0xb03a2a : 0xf0ece0, stripe: i ? 0xe8e0d0 : 0xa82a20 });
+    for (let k = 0; k < 14; k++) K3.rock(b, lx + Math.cos(k * 0.9) * (2.6 + k % 2), WY + 0.1, lz + Math.sin(k * 0.9) * (2.6 + k % 2), 1.0, 0.7, 1.0, 0x8a8680, k); });
   // schooners and a steamer out on the lake
   ship(b, -10, -205, Math.PI / 2 + 0.3, WY); ship(b, 130, -190, Math.PI / 2 - 0.2, WY); ship(b, -230, -215, Math.PI / 2, WY, 'steamer'); ship(b, 300, -230, 0.6, WY);
   // the wreck of the Augusta on the beach below the Hoosier Slide
   { const x = -150, z = sz(-150) + 1, y = hf(x, z); b.box(x, y + 0.9, z, 5, 2.4, 22, 0x3a2e24, 1.3, 0.12, 0.35); for (let k = -3; k <= 3; k++) b.box(x + Math.sin(1.3) * k * 2.1, y + 1.6, z + Math.cos(1.3) * k * 2.1, 0.25, 2.4, 3.6, 0x4a3a2a, 1.3, 0, 0.5); b.box(x + 2, y + 3, z + 1, 0.3, 6, 0.3, 0x5a4430, 0, 0.7, 0.3); }
   // the wreckers' red lanterns on poles along the dune tops, their shack in the back dunes
-  for (let i = 0; i < 9; i++) { const x = -290 + i * 16, z = sz(x) + 22 + (i % 3) * 6, y = hf(x, z); b.box(x, y + 2.2, z, 0.14, 4.4, 0.14, 0x5a4430); b.box(x + 0.4, y + 4.3, z, 0.9, 0.1, 0.1, 0x5a4430); glow.box(x + 0.8, y + 3.9, z, 0.4, 0.5, 0.4, 0xff4020); }
+  for (let i = 0; i < 9; i++) { const x = -290 + i * 16, z = sz(x) + 22 + (i % 3) * 6, y = hf(x, z); b.box(x, y + 2.2, z, 0.14, 4.4, 0.14, 0x5a4430); b.box(x + 0.4, y + 4.3, z, 0.9, 0.1, 0.1, 0x5a4430); glow.box(x + 0.8, y + 3.9, z, 0.4, 0.5, 0.4, 0xff4020); b.box(x + 0.8, y + 4.2, z, 0.56, 0.1, 0.56, 0x241c18); b.box(x + 0.8, y + 3.6, z, 0.5, 0.1, 0.5, 0x241c18); if (i % 3 === 0) K3.skull(b, x, y + 4.6, z + 0.1, 0, 0.7); }
   // the timber pirates' camp: log piles and a skid road in the pine
   NO.logs(group, hf, r, (() => { const o = []; for (const [x0, z0] of [[140, 64], [162, 90], [128, 96]]) for (let i = 0; i < 12; i++) o.push([x0 + (i % 2) * 0.4, z0 + (i % 6) * 0.72, Math.floor(i / 6) * 0.62, Math.PI / 2]); return o; })(), null);
-  for (const [x, z, a] of [[138, 84, 0.3], [158, 76, -0.5]]) GA.tent(b, hf, x, z, a, 0xb8b098);
+  for (const [x, z, a] of [[138, 84, 0.3], [158, 76, -0.5]]) K3.tent(b, hf, x, z, a, 0xb8b098);
   // the fruit warehouse's peach crates, the railroad and its trestle over the St. Joseph
-  for (let i = 0; i < 16; i++) { const x = 182 + (i % 4) * 1.1, z = -10 + Math.floor(i / 4) * 1.1, y = hf(x, z); b.box(x, y + 0.4 + (i % 3 === 0 ? 0.8 : 0), z, 1.0, 0.8, 1.0, 0x9a7a50); }
+  for (let i = 0; i < 16; i++) { const x = 182 + (i % 4) * 1.1, z = -10 + Math.floor(i / 4) * 1.1, y = hf(x, z); K3.crate(b, x, y + (i % 3 === 0 ? 0.82 : 0), z, 0.88, (i % 4) * 0.08, 0x9a7a50); }
   rails(b, hf, [[-334, RZ], [334, RZ]], 1.5); for (let x = -330; x < 330; x += 26) { const zz = RZ + 5, y0 = hf(x, zz); if (y0 > 1) { b.box(x, y0 + 4, zz, 0.3, 8, 0.3, 0x4a3a2c); b.box(x, y0 + 7.5, zz, 2.4, 0.2, 0.2, 0x4a3a2c); } }
   { const cx = W.LS_SJRIVER(RZ); for (let k = -6; k <= 6; k++) { const x = cx + k * 4, y = hf(x, RZ); if (y < 3) b.box(x, (y + 3.1) / 2, RZ, 0.5, 3.4 - y, 4.2, 0x4a3a2a); } b.box(cx, 3.2, RZ, 52, 0.3, 3.4, 0x5a4430); }
+  K3.paint(b, hf);
   const m = b.mesh(); m.castShadow = true; m.receiveShadow = true; group.add(m);
   group.add(glow.mesh(G.glowMat));
   const inst = instancer(group), sg = Sx.southGeos();

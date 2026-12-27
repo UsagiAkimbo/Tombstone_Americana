@@ -98,7 +98,7 @@ D.CAPITAL_MAPS.forEach((m, i) => {
   const put = (id, n, t, dx, dz, col, hello, extra) => {
     let x = s.x + dx, z = s.z + dz;
     if (W.freeSpot) { const f = W.freeSpot(m, x, z, 0.8); x = f[0]; z = f[1]; }
-    W.NPCS.push(Object.assign({ id, n, t, map: m, x, z, ry: Math.atan2(s.x - x, s.z - z), col, hat: 0x2a2018, hello }, extra || {}));
+    W.NPCS.push(Object.assign({ id, n, t, map: m, x, z, ry: Math.atan2(s.x - x, s.z - z), col, hat: 0x2a2018, hello, sex: /^(Mrs\.|Miss |Madame |Widow |Rosa )/.test(n) ? 'f' : undefined }, extra || {}));
   };
   put('charm_' + m, CHARMERS[i % CHARMERS.length], 'Charmwork Trainer', -5, 3, 0x3a2e4a, 'Every gun that killed and every coat that turned a bullet keeps a little of it. I can teach you to draw it out and put it back where it does some good.', { hex: true });
   D.ACTS['charm_' + m] = 'charmer';

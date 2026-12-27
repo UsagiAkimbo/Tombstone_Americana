@@ -42,7 +42,7 @@ D.MENAGERIES = {};
   const s = W.STARTS[m]; let x = s.x + 7, z = s.z + 4;
   if (W.freeSpot) { const f = W.freeSpot(m, x, z, 0.8); x = f[0]; z = f[1]; }
   const id = 'mena_' + m;
-  W.NPCS.push({ id, n: KEEPERS[i % KEEPERS.length], t: 'Menagerie', map: m, x, z, ry: Math.atan2(s.x - x, s.z - z), col: 0x4a5a3a, hat: 0x3a2a1a,
+  W.NPCS.push({ id, n: KEEPERS[i % KEEPERS.length], t: 'Menagerie', map: m, x, z, ry: Math.atan2(s.x - x, s.z - z), col: 0x4a5a3a, hat: 0x3a2a1a, sex: /^(Mrs\.|Miss )/.test(KEEPERS[i % KEEPERS.length]) ? 'f' : undefined,
     hello: 'Every critter here is tame, fed and house-broke, mostly. Pick one and it\'ll follow you to the ends of the earth, or at least to the depot.' });
   D.MENAGERIES[id] = 1;
 });

@@ -30,10 +30,10 @@ D.coachPath = function (from, to) {
 };
 D.coachPrice = function (from, to) { let d = 0; const p = D.coachPath(from, to); for (let i = 1; i < p.length; i++) d += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return 10 + Math.round(d / 6); };
 W.NPCS.push(
-  { id: 'juniper', n: 'Juniper Cole', t: 'Livery', x: -12, z: 112, ry: Math.PI, col: 0x5a4030, hat: 0x7a6040, hello: 'Horses for sale, and none of them bite. Mostly. The pale one came in off the Scorch on its own; I don\'t ask.' },
+  { id: 'juniper', sex: 'f', n: 'Juniper Cole', t: 'Livery', x: -12, z: 112, ry: Math.PI, col: 0x5a4030, hat: 0x7a6040, hello: 'Horses for sale, and none of them bite. Mostly. The pale one came in off the Scorch on its own; I don\'t ask.' },
   { id: 'coach_saltlick', n: 'Silas Brandt', t: 'Stagecoach', coach: 'saltlick', x: 52, z: 108, ry: -Math.PI / 2, col: 0x3a3a2a, hat: 0x2a2014, hello: 'Saltlick Line, running every hour God sends. Where to?' },
   { id: 'coach_mine', n: 'Ollie Banks', t: 'Stagecoach', coach: 'mine', x: -6, z: -136, ry: Math.PI / 2, col: 0x4a3a2a, hat: 0x3a2a1a, hello: 'Miners ride free. You ain\'t a miner. Where to?' },
-  { id: 'coach_chapel', n: 'Ruth Calloway', t: 'Stagecoach', coach: 'chapel', x: 206, z: -4, ry: Math.PI / 2, col: 0x2a2a2a, hat: 0x141414, hello: 'I don\'t stop here after dark. Climb in quick.' },
+  { id: 'coach_chapel', sex: 'f', n: 'Ruth Calloway', t: 'Stagecoach', coach: 'chapel', x: 206, z: -4, ry: Math.PI / 2, col: 0x2a2a2a, hat: 0x141414, hello: 'I don\'t stop here after dark. Climb in quick.' },
   { id: 'coach_creek', n: 'Mateo Ruiz', t: 'Stagecoach', coach: 'creek', x: -101, z: 99, ry: Math.PI, col: 0x5a4a30, hat: 0x3a2a1a, hello: 'Kerchiefs hit the coach last month. I carry a scattergun now. Where to?' },
 );
 

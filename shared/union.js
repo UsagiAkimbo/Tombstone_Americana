@@ -97,23 +97,23 @@ const GB_NPCS = [
   // Camp Reynolds
   { id: 'gb_captain', n: 'Captain Josiah Hale', t: 'Camp Reynolds', x: CAMP[0], z: CAMP[1] - 12, ry: Math.PI, col: blue, hat: kepi, cap: 'kepi', belt: 1, quest: true, lvl: 25,
     hello: 'Welcome to Camp Reynolds, recruit. Every Personage under the flag drills on this field. The war came back with the Black Noon, and the dead of sixty-three came back with it. You will learn to fight both.' },
-  { id: 'gb_sgt', n: 'Sergeant Mary Kowalski', t: 'Drill Sergeant', x: CAMP[0] - 8, z: CAMP[1] + 4, ry: 0, col: blue, hat: kepi, cap: 'kepi', belt: 1, quest: true, lvl: 20,
+  { id: 'gb_sgt', sex: 'f', n: 'Sergeant Mary Kowalski', t: 'Drill Sergeant', x: CAMP[0] - 8, z: CAMP[1] + 4, ry: 0, col: blue, hat: kepi, cap: 'kepi', belt: 1, quest: true, lvl: 20,
     hello: 'Feet together, chin up. Ninety days ago I was a seamstress in Pittsburgh. Now I teach farm boys and ironworkers to load nine rounds a minute.' },
   { id: 'gb_qm', n: 'Quartermaster Abner Fry', t: 'Quartermaster', x: CAMP[0] - 20, z: CAMP[1] - 19, ry: 0, col: 0x3a3a4a, hat: kepi, cap: 'kepi', vendor: true, quest: true, lvl: 20,
     hello: 'Hardtack, coffee, powder and caps. Sign here. And here. The Army runs on paper, and the rats run on my hardtack.' },
   { id: 'gb_cook', n: 'Old Hannibal', t: 'Camp Cook', x: CAMP[0] + 20, z: CAMP[1] - 19, ry: 0, col: 0x5a4a3a, hat: 0x2a2a2a, vendor: true, lvl: 15,
     hello: 'Bean soup, salt pork and coffee strong enough to float a cartridge. Eat. You\'ll need it.' },
-  { id: 'gb_bugler', n: 'Bugler Tommy Rourke', t: 'Camp Reynolds', x: CAMP[0] + 6, z: CAMP[1] - 6, ry: Math.PI, col: blue, hat: kepi, cap: 'kepi', amb: 1, lvl: 5, talk: 'Reveille at five, mess call at six, drill till noon. I blow taps for the ones who don\'t come back from the field.' },
+  { id: 'gb_bugler', child: true, n: 'Bugler Tommy Rourke', t: 'Camp Reynolds', x: CAMP[0] + 6, z: CAMP[1] - 6, ry: Math.PI, col: blue, hat: kepi, cap: 'kepi', amb: 1, lvl: 5, talk: 'Reveille at five, mess call at six, drill till noon. I blow taps for the ones who don\'t come back from the field.' },
   { id: 'gb_guard1', n: 'Provost Sentry', t: 'Camp Reynolds', x: CAMP[0] - 34, z: CAMP[1] - 6, ry: -Math.PI / 2, col: blue, hat: kepi, cap: 'kepi', belt: 1, lvl: 35, talk: 'West down the pike is the town. South past the creek the woods on Culp\'s Hill are thick with rattlers this year.' },
   // Camp Letterman
-  { id: 'gb_galvani', n: 'Dr. Cornelia Voss', t: 'Sanitary Commission Galvanist', x: LETTERMAN[0], z: LETTERMAN[1] - 13, ry: 0, col: 0x4a4a52, hat: null, goggles: 1, quest: true, lvl: 25,
+  { id: 'gb_galvani', sex: 'f', n: 'Dr. Cornelia Voss', t: 'Sanitary Commission Galvanist', x: LETTERMAN[0], z: LETTERMAN[1] - 13, ry: 0, col: 0x4a4a52, hat: null, goggles: 1, quest: true, lvl: 25,
     hello: 'Doctor Letterman taught the Army to save its wounded. We teach electricity to save the rest. Don\'t touch the jars. Don\'t touch anything, actually.' },
-  { id: 'gb_nurse', n: 'Matron Ruth Ellery', t: 'Camp Letterman', x: LETTERMAN[0] - 14, z: LETTERMAN[1] + 2, ry: Math.PI / 2, col: 0x4a3a4a, hat: 0xe8e4dc, look: 'bonnet', quest: true, lvl: 20,
+  { id: 'gb_nurse', sex: 'f', n: 'Matron Ruth Ellery', t: 'Camp Letterman', x: LETTERMAN[0] - 14, z: LETTERMAN[1] + 2, ry: Math.PI / 2, col: 0x4a3a4a, hat: 0xe8e4dc, look: 'bonnet', quest: true, lvl: 20,
     hello: 'Thirteen years ago this field was twenty thousand wounded under canvas. Now it\'s two hundred, and some of them were dead when they came in.' },
   // Gettysburg
   { id: 'gb_provost', n: 'Provost Marshal Daniel Skelly', t: 'Provost Marshal', x: 8, z: -136, ry: Math.PI, col: blue, hat: kepi, cap: 'kepi', belt: 1, quest: true, lvl: 25,
     hello: 'Gettysburg is a border town again, recruit. Copperheads in the taverns, Gray raiders in the fields, and the battlefield won\'t lie still. My job is all three.' },
-  { id: 'gb_mayor', n: 'Burgess Elizabeth Thorn', t: 'Keeper of Evergreen Cemetery', x: EVERGREEN[0], z: EVERGREEN[1] + 8, ry: 0, col: 0x3a2a2a, hat: null, look: 'bonnet', quest: true, lvl: 20,
+  { id: 'gb_mayor', sex: 'f', n: 'Burgess Elizabeth Thorn', t: 'Keeper of Evergreen Cemetery', x: EVERGREEN[0], z: EVERGREEN[1] + 8, ry: 0, col: 0x3a2a2a, hat: null, look: 'bonnet', quest: true, lvl: 20,
     hello: 'I buried a hundred men in this ground in sixty-three while my husband was at the war. I know every grave. Lately some of them are empty in the morning.' },
   { id: 'gb_pastor', n: 'Reverend Samuel Schmucker', t: 'Lutheran Seminary', x: SEMINARY[0] + 18, z: SEMINARY[1], ry: Math.PI / 2, col: 0x1e1e22, hat: 0x111114, look: 'tophat', quest: true, lvl: 20,
     hello: 'General Buford watched the first morning from our cupola. We have watched every morning since. The ridge remembers.' },
@@ -122,19 +122,19 @@ const GB_NPCS = [
   { id: 'gb_photog', n: 'Mr. Timothy Sullivan', t: 'Battlefield Photographer', x: DEN[0] + 26, z: DEN[1] - 34, ry: -Math.PI / 2, col: 0x3a3a3a, hat: 0x1a1a1a, look: 'tophat', quest: true, lvl: 20,
     hello: 'I made a picture of a dead sharpshooter in Devil\'s Den, once. Posed him myself, God forgive me. He\'s been posing for me since. Every plate I take, he\'s in it, and he\'s closer.' },
   { id: 'gb_store', n: 'Henry Fahnestock', t: 'Dry Goods', x: 27, z: -119, ry: 0, col: 0x4a3a2a, hat: 0x2a2018, vendor: true, lvl: 15, hello: 'Fahnestock Brothers: dry goods, notions and the best coffee in Adams County. I buy what you carry in, too.' },
-  { id: 'gb_post', n: 'Miss Tillie Pierce', t: 'Postmistress', x: -8, z: -146, ry: Math.PI / 2, col: 0x4a3a4a, hat: null, look: 'bonnet', lvl: 15, talk: 'Letters go out on the evening train to Hanover and Harrisburg. The box is out front.' },
+  { id: 'gb_post', sex: 'f', n: 'Miss Tillie Pierce', t: 'Postmistress', x: -8, z: -146, ry: Math.PI / 2, col: 0x4a3a4a, hat: null, look: 'bonnet', lvl: 15, talk: 'Letters go out on the evening train to Hanover and Harrisburg. The box is out front.' },
   { id: 'gb_station', n: 'Stationmaster Hugh Ziegler', t: 'Gettysburg Depot', x: 20, z: -190, ry: 0, col: 0x2d3e5a, hat: 0x1a2436, quest: true, lvl: 25,
     hello: 'The Gettysburg Railroad: east to Hanover and the main line, and from there to Washington City and every open city that will take a Union fare.' },
   { id: 'gb_smith', n: 'Jacob Weikert', t: 'Smith, teaches Smithing', x: 62, z: -119, ry: 0, col: 0x3a2a22, hat: null, lvl: 15, hello: 'Horseshoes, bayonets and barrel bands. Want to learn the forge? Pump the bellows and listen.' },
-  { id: 'gb_tanner', n: 'Catherine Snyder', t: 'Harness Maker, teaches Leatherworking', x: 50, z: -119, ry: 0, col: 0x6a4a30, hat: null, look: 'bonnet', lvl: 15, hello: 'Cartridge boxes, saddles, brogans. The Army buys all I can make.' },
-  { id: 'gb_tailor', n: 'Mrs. Lydia Ziegler', t: 'Seamstress, teaches Tailoring', x: -50, z: -119, ry: 0, col: 0x5a3a5a, hat: null, look: 'bonnet', lvl: 15, hello: 'Sky-blue kersey for the trousers, dark blue for the coat. I sew a little flag in every lining, for luck.' },
+  { id: 'gb_tanner', sex: 'f', n: 'Catherine Snyder', t: 'Harness Maker, teaches Leatherworking', x: 50, z: -119, ry: 0, col: 0x6a4a30, hat: null, look: 'bonnet', lvl: 15, hello: 'Cartridge boxes, saddles, brogans. The Army buys all I can make.' },
+  { id: 'gb_tailor', sex: 'f', n: 'Mrs. Lydia Ziegler', t: 'Seamstress, teaches Tailoring', x: -50, z: -119, ry: 0, col: 0x5a3a5a, hat: null, look: 'bonnet', lvl: 15, hello: 'Sky-blue kersey for the trousers, dark blue for the coat. I sew a little flag in every lining, for luck.' },
   { id: 'gb_apoth', n: 'Dr. John O\'Neal', t: 'Physician, teaches Tonic Brewing', x: -36, z: -119, ry: 0, col: 0x2a3a2a, hat: 0x1a1a1a, look: 'tophat', lvl: 15, hello: 'Laudanum, quinine and a tonic of my own for the nerves. The field gives everybody nerves.' },
   { id: 'gb_guard2', n: 'Provost Sentry', t: 'Gettysburg', x: -100, z: -148, ry: -Math.PI / 2, col: blue, hat: kepi, cap: 'kepi', belt: 1, lvl: 35, talk: 'West is Seminary Ridge. Past it, the Gray raiders camp in the woods along Willoughby Run.' },
   { id: 'gb_guard3', n: 'Provost Sentry', t: 'Gettysburg', x: 6, z: -54, ry: 0, col: blue, hat: kepi, cap: 'kepi', belt: 1, lvl: 35, talk: 'South is Cemetery Hill, then the ridge, then the Round Tops. Don\'t go to Devil\'s Den after dark. Don\'t go there in the day, either.' },
-  { id: 'gb_news', n: 'Charlie McCurdy', t: 'Newsboy', x: -12, z: -134, ry: 0, col: 0x5a5a6a, hat: 0x3a3a44, look: 'cap', amb: 1, lvl: 3, talk: 'Star and Sentinel! Richmond calls up the militia! Copperhead meeting broke up in Hunterstown! Dead seen walking the Wheatfield!' },
+  { id: 'gb_news', child: true, n: 'Charlie McCurdy', t: 'Newsboy', x: -12, z: -134, ry: 0, col: 0x5a5a6a, hat: 0x3a3a44, look: 'cap', amb: 1, lvl: 3, talk: 'Star and Sentinel! Richmond calls up the militia! Copperhead meeting broke up in Hunterstown! Dead seen walking the Wheatfield!' },
 ];
 const GB_TRAINERS = [
-  { id: 'gb_mentor', n: 'Colonel Abigail Reynolds', t: 'Mentor of Every Calling', x: CAMP[0] + 10, z: CAMP[1] - 14, ry: Math.PI, col: blue, hat: kepi, cap: 'kepi', belt: 1, lvl: 30,
+  { id: 'gb_mentor', sex: 'f', n: 'Colonel Abigail Reynolds', t: 'Mentor of Every Calling', x: CAMP[0] + 10, z: CAMP[1] - 14, ry: Math.PI, col: blue, hat: kepi, cap: 'kepi', belt: 1, lvl: 30,
     hello: 'Soldiers, galvanists, gunslingers, lamplighters, hexers, drifters: every Calling serves. My brother died on McPherson\'s Ridge. I train the ones who will finish his war.' },
   { id: 'gb_mentor2', n: 'Sergeant Amos Humiston', t: 'Mentor of Every Calling', x: 0, z: -146, ry: 0, col: blue, hat: kepi, cap: 'kepi', lvl: 30,
     hello: 'They found my picture of my children in my dead hand in sixty-three, so the story goes. I didn\'t stay dead. Let me teach you what I learned.' },
@@ -367,7 +367,7 @@ const DC_NPCS = [
     hello: 'Welcome to Washington City, soldier. The Capitol stands, the dome is finished, and Richmond is a day\'s ride south. Every open city between here and the Territories watches to see which flag holds. We hold.' },
   { id: 'dc_bank', n: 'Mr. George Riggs', t: 'Riggs and Company', x: 78, z: -73, ry: 0, col: 0x22222e, hat: 0x101018, look: 'tophat', lvl: 30,
     hello: 'One ledger from New York to the Territories. Your vault is waiting, exactly as you left it. War or no war.' },
-  { id: 'dc_market', n: 'Mrs. Dorcas Lane', t: 'Center Market', x: 40, z: -43, ry: 0, col: 0x5a3a4a, hat: null, look: 'bonnet', quest: true, lvl: 30,
+  { id: 'dc_market', sex: 'f', n: 'Mrs. Dorcas Lane', t: 'Center Market', x: 40, z: -43, ry: 0, col: 0x5a3a4a, hat: null, look: 'bonnet', quest: true, lvl: 30,
     hello: 'Center Market: oysters from the bay, terrapin, shad, and a trading board that lists every lot in the open cities.' },
   { id: 'dc_inn', n: 'Mr. Henry Willard', t: 'The Willard', x: -52, z: -63, ry: 0, col: 0x3a2a2a, hat: 0x1a1414, look: 'tophat', vendor: true, quest: true, lvl: 30,
     hello: 'The Willard. Every general, senator and inventor in the Union has slept upstairs and lied in the lobby. Supper is terrapin.' },
@@ -384,14 +384,14 @@ const DC_NPCS = [
     hello: 'Forty years I\'ve kept the Senate door. I\'ve seen the cat twice. Once in fifty-two, once last week. Both times, somebody died the next day.' },
   { id: 'dc_gas', n: 'Engineer Walter Pike', t: 'Washington Gas Light', x: -246, z: -14, ry: -Math.PI / 2, col: 0x3a3a3a, hat: 0x2a2a2a, look: 'cap', quest: true, lvl: 30,
     hello: 'Foggy Bottom: the gasworks and the fever marsh. The miasma off the flats has started to walk. I need it to stop walking.' },
-  { id: 'dc_news', n: 'Billy the Newsboy', t: 'Evening Star', x: -96, z: -52, ry: 0, col: 0x5a4a3a, hat: 0x3a3028, look: 'cap', amb: 1, lvl: 5, talk: 'Star! Star! Richmond fortifies the Rapidan! Demon Cat seen in the Capitol crypt! Monument fund short again!' },
+  { id: 'dc_news', child: true, n: 'Billy the Newsboy', t: 'Evening Star', x: -96, z: -52, ry: 0, col: 0x5a4a3a, hat: 0x3a3028, look: 'cap', amb: 1, lvl: 5, talk: 'Star! Star! Richmond fortifies the Rapidan! Demon Cat seen in the Capitol crypt! Monument fund short again!' },
   // trades at the Navy Yard
   { id: 'dc_smith', n: 'Chief Machinist Owen Reilly', t: 'Navy Yard, teaches Smithing', x: 268, z: 139, ry: Math.PI, col: 0x3a2a22, hat: null, lvl: 30, hello: 'Dahlgren guns, boiler plate and anchor chain. Learn the forge here and you can learn it anywhere.' },
-  { id: 'dc_tanner', n: 'Mrs. Hester Calloway', t: 'Saddler, teaches Leatherworking', x: 278, z: 139, ry: Math.PI, col: 0x6a4a30, hat: null, look: 'bonnet', lvl: 30, hello: 'Saddles for the cavalry, belts for the line. The Army\'s leather comes through my shop.' },
-  { id: 'dc_tailor', n: 'Mme. Elizabeth Keckley', t: 'Dressmaker, teaches Tailoring', x: 288, z: 139, ry: Math.PI, col: 0x5a3a5a, hat: null, lvl: 30, hello: 'I dressed Mrs. Lincoln. I can dress you, and I can teach you to dress yourself.' },
-  { id: 'dc_apoth', n: 'Dr. Mary Walker', t: 'Surgeon, teaches Tonic Brewing', x: 258, z: 139, ry: Math.PI, col: 0x2a3a2a, hat: 0x1a1a1a, look: 'tophat', lvl: 30, hello: 'I hold the Medal of Honor and I wear trousers. Ask me about neither. Ask me about tonics.' },
+  { id: 'dc_tanner', sex: 'f', n: 'Mrs. Hester Calloway', t: 'Saddler, teaches Leatherworking', x: 278, z: 139, ry: Math.PI, col: 0x6a4a30, hat: null, look: 'bonnet', lvl: 30, hello: 'Saddles for the cavalry, belts for the line. The Army\'s leather comes through my shop.' },
+  { id: 'dc_tailor', sex: 'f', n: 'Mme. Elizabeth Keckley', t: 'Dressmaker, teaches Tailoring', x: 288, z: 139, ry: Math.PI, col: 0x5a3a5a, hat: null, lvl: 30, hello: 'I dressed Mrs. Lincoln. I can dress you, and I can teach you to dress yourself.' },
+  { id: 'dc_apoth', sex: 'f', n: 'Dr. Mary Walker', t: 'Surgeon, teaches Tonic Brewing', x: 258, z: 139, ry: Math.PI, col: 0x2a3a2a, hat: 0x1a1a1a, look: 'tophat', lvl: 30, hello: 'I hold the Medal of Honor and I wear trousers. Ask me about neither. Ask me about tonics.' },
   { id: 'dc_xsmith', n: 'Master Armorer Thomas Rodman', t: 'Expert Smithing, plans', x: 248, z: 139, ry: Math.PI, col: 0x2a2018, hat: null, lvl: 30, hello: 'Master work. Show me you\'ve earned it.' },
-  { id: 'dc_xleather', n: 'Mrs. Clara Barton', t: 'Expert Leatherworking and Tailoring, patterns', x: 238, z: 139, ry: Math.PI, col: 0x4a2a3a, hat: null, look: 'bonnet', lvl: 30, hello: 'I learned what lasts on a battlefield. Patterns for the work that lasts.' },
+  { id: 'dc_xleather', sex: 'f', n: 'Mrs. Clara Barton', t: 'Expert Leatherworking and Tailoring, patterns', x: 238, z: 139, ry: Math.PI, col: 0x4a2a3a, hat: null, look: 'bonnet', lvl: 30, hello: 'I learned what lasts on a battlefield. Patterns for the work that lasts.' },
   { id: 'dc_livery', n: 'Sergeant Patrick Dwyer', t: 'Cavalry Remount Depot', x: -150, z: -40, ry: Math.PI, col: blue, hat: kepi, cap: 'kepi', lvl: 30, hello: 'Remounts from Giesboro Point. Every horse broke to gunfire.' },
   { id: 'dc_guard1', n: 'Provost Guard', t: 'Washington City', x: 200, z: -40, ry: Math.PI / 2, col: blue, hat: kepi, cap: 'kepi', belt: 1, lvl: 35, talk: 'East is the Capitol. Past it, the Old Capitol Prison, where the spies meet.' },
   { id: 'dc_guard2', n: 'Provost Guard', t: 'Washington City', x: BRIDGE[1] + 6, z: 120, ry: 0, col: blue, hat: kepi, cap: 'kepi', belt: 1, lvl: 35, talk: 'The Long Bridge to Virginia. Arlington is across. The dead there walk at all hours now.' },
@@ -491,9 +491,9 @@ W.defineRegion({
 });
 if (D.addShop) {
   D.addShop('gun_gb', { npc: 'gb_gun', map: GB, kind: 'gun', x: -62, z: -112, face: 1, wl: [5, 7, 9], al: [6, 8], n: 'Corporal Eli Spangler', t: 'Armorer', col: blue, hat: kepi });
-  D.addShop('out_gb', { npc: 'gb_out', map: GB, kind: 'outfit', x: -76, z: -112, face: 1, al: [5, 7, 9], n: 'Mrs. Harriet Bayly', t: 'Outfitter', col: 0x4a2a3a, hat: 0x2a1a24 });
+  D.addShop('out_gb', { npc: 'gb_out', sex: 'f', map: GB, kind: 'outfit', x: -76, z: -112, face: 1, al: [5, 7, 9], n: 'Mrs. Harriet Bayly', t: 'Outfitter', col: 0x4a2a3a, hat: 0x2a1a24 });
   D.addShop('gun_dc', { npc: 'dc_gun', map: DC, kind: 'gun', x: 120, z: -64, face: 1, wl: [10, 12, 14], al: [11, 13], n: 'Mr. Christopher Spencer', t: 'Gunmaker', col: 0x2a2220, hat: 0x1a1414 });
-  D.addShop('out_dc', { npc: 'dc_out', map: DC, kind: 'outfit', x: 134, z: -64, face: 1, al: [10, 12, 14], n: 'Miss Vinnie Ream', t: 'Outfitter', col: 0x4a2a3a, hat: 0x2a1a24 });
+  D.addShop('out_dc', { npc: 'dc_out', sex: 'f', map: DC, kind: 'outfit', x: 134, z: -64, face: 1, al: [10, 12, 14], n: 'Miss Vinnie Ream', t: 'Outfitter', col: 0x4a2a3a, hat: 0x2a1a24 });
 }
 if (D.ACH_BY) {
   const add = (a) => { const A = { id: a[0], cat: a[1], n: a[2], d: a[3], pts: a[4], need: a[5], how: a[6] }; D.ACH.push(A); D.ACH_BY[A.id] = A; D.ACH_TOTAL += A.pts; };

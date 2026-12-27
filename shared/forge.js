@@ -69,11 +69,11 @@ for (const s of D.STATIONS) {   // hearth, anvil and quench barrel block the way
 
 // ---------------- trainers ----------------
 W.NPCS.push(
-  { id: 'pruitt', n: 'Clementine Pruitt', t: 'Dressmaker', x: -10, z: 113.5, ry: Math.PI, col: 0x5a3a5a, hat: 0x3a2a3a,
+  { id: 'pruitt', sex: 'f', n: 'Clementine Pruitt', t: 'Dressmaker', x: -10, z: 113.5, ry: Math.PI, col: 0x5a3a5a, hat: 0x3a2a3a,
     hello: 'Bring me linen off the outlaws you shoot. Wash it first, if you love me. I\'ll teach you to make it into something a body can wear.' },
   { id: 'kettle', map: B, n: 'Josiah Kettle', t: 'Master Smith', x: -41, z: 174, ry: Math.PI, col: 0x3a2a22, hat: 0x1a120c, lvl: 22,
     hello: 'Brimstone iron fights the hammer and holds an edge forever. If Bess taught you the basics, I can teach you the rest.' },
-  { id: 'navarro', map: B, n: 'Ines Navarro', t: 'Tailor and Tanner', x: 30, z: 176, ry: Math.PI, col: 0x6a2a2a, hat: 0x2a1a14, lvl: 22,
+  { id: 'navarro', sex: 'f', map: B, n: 'Ines Navarro', t: 'Tailor and Tanner', x: 30, z: 176, ry: Math.PI, col: 0x6a2a2a, hat: 0x2a1a14, lvl: 22,
     hello: 'Ashweave doesn\'t burn and ashback hide doesn\'t tear. Out here that matters. Show me your stitching and I\'ll show you mine.' },
 );
 D.REPAIRERS.push('kettle');

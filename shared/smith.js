@@ -33,9 +33,9 @@ CMD.repair = function (w, p, m) {
 // stalls: [shop id, npc id, map, counter x, z, facing (+1 front faces +z), name, title, coat, hat]
 D.SHOPS = {
   gun_s: { npc: 'gideon', map: 'zone', kind: 'gun', x: 42.5, z: 92, face: 1, wl: [1, 4, 7, 10], al: [3, 7], n: 'Gideon Hale', t: 'Gunsmith', col: 0x3a3028, hat: 0x2a2018 },
-  out_s: { npc: 'molly', map: 'zone', kind: 'outfit', x: 8, z: 109.5, face: -1, al: [2, 5, 8], n: 'Molly Briggs', t: 'Outfitter', col: 0x6a3a4a, hat: 0x4a2a36 },
+  out_s: { npc: 'molly', sex: 'f', map: 'zone', kind: 'outfit', x: 8, z: 109.5, face: -1, al: [2, 5, 8], n: 'Molly Briggs', t: 'Outfitter', col: 0x6a3a4a, hat: 0x4a2a36 },
   gun_c: { npc: 'ezra', map: 'basin', kind: 'gun', x: -20, z: 175.5, face: -1, wl: [11, 14, 17, 20], al: [13, 18], n: 'Ezra Pike', t: 'Gunsmith', col: 0x2e2e34, hat: 0x1a1a20 },
-  out_c: { npc: 'dolores', map: 'basin', kind: 'outfit', x: 20, z: 175.5, face: -1, al: [12, 15, 18], n: 'Dolores Vega', t: 'Outfitter', col: 0x7a4a2a, hat: 0x3a2a1a },
+  out_c: { npc: 'dolores', sex: 'f', map: 'basin', kind: 'outfit', x: 20, z: 175.5, face: -1, al: [12, 15, 18], n: 'Dolores Vega', t: 'Outfitter', col: 0x7a4a2a, hat: 0x3a2a1a },
 };
 D.SHOP_BY_NPC = {};
 // a shop: its keeper behind the counter and the counter itself (0.33: regions add their own shops with D.addShop)
@@ -44,7 +44,7 @@ for (const id in D.SHOPS) setupShop(id);
 function setupShop(id) {
   const S0 = D.SHOPS[id]; S0.id = id; D.SHOP_BY_NPC[S0.npc] = S0;
   // the shopkeeper stands behind the counter, facing the street
-  W.NPCS.push({ id: S0.npc, n: S0.n, t: S0.t, map: S0.map === 'zone' ? undefined : S0.map, x: S0.x, z: S0.z - S0.face * 1.3, ry: S0.face > 0 ? 0 : Math.PI, col: S0.col, hat: S0.hat, lvl: S0.map === 'zone' ? 12 : 22, gearShop: id,
+  W.NPCS.push({ id: S0.npc, n: S0.n, t: S0.t, map: S0.map === 'zone' ? undefined : S0.map, x: S0.x, z: S0.z - S0.face * 1.3, ry: S0.face > 0 ? 0 : Math.PI, col: S0.col, hat: S0.hat, sex: S0.sex, lvl: S0.map === 'zone' ? 12 : 22, gearShop: id,
     hello: S0.kind === 'gun' ? 'Iron for every hand that can hold one. Look all you like, pay before you shoot.' : 'Coats, chaps and good boots. Cloth to iron, all sizes, no credit.' });
   // the counter and awning posts block the way
   const ob = { x0: S0.x - 1.9, x1: S0.x + 1.9, z0: S0.z - 0.55, z1: S0.z + 0.55 };

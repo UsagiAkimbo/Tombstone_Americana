@@ -13,6 +13,7 @@ if (!G || !G.rx || !G.rx.east || !G.rx.south || !G.rx.georgia || !G.rx.north) re
 const T = THREE, { placer, instancer, vcol } = G.rx;
 const E = G.rx.east, Sx = G.rx.south, GA = G.rx.georgia, NO = G.rx.north, { GABLE, HEMI, lamps, rails, ribbon, ship, IRON } = E;
 const sat = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
+const { Painted, rod, barrel, crate, telegraph, boat, swampGeos, swampMat } = G.rx.kit;
 const TX = G.TEXSETS; if (TX) TX.atchafalaya = ['mud', 'grass', 'leaf', 'road', 'sand'];
 
 const dry = (x, z) => W.AC_DRYK(x, z);
@@ -36,7 +37,9 @@ function acSplat(x, z, h, sl, o) {
 }
 function houseboat(b, x, z, y, a, col) {
   const cs = Math.cos(a), sn = Math.sin(a), P = (dx, dz) => [x + dx * cs + dz * sn, z - dx * sn + dz * cs];
-  b.box(x, y + 0.3, z, 4.4, 0.8, 10, 0x4a3a2a, a); b.box(x, y + 1.9, z, 3.6, 2.4, 6, col || 0x6a5a48, a); b.geo(GABLE, x, y + 3.1, z, 4.2, 1.2, 6.6, 0x4a4440, a);
+  boat(b, x, y - 0.2, z, 11, 4.8, 0.95, 0x5a4430, a); b.box(x, y + 1.9, z, 3.6, 2.4, 6, col || 0x6a5a48, a);
+  for (const s of [-1, 1]) for (const v of [-1.6, 1.4]) { const [wx, wz] = P(s * 1.82, v); b.box(wx, y + 2.1, wz, 0.07, 0.8, 0.9, 0x1a1410, a); b.box(wx, y + 2.58, wz, 0.12, 0.12, 1.15, 0x8a7a5a, a); }
+  { const [dx0, dz0] = P(-0.6, 3.02); b.box(dx0, y + 1.7, dz0, 0.9, 1.9, 0.06, 0x2a1c10, a); const [kx, kz] = P(1.4, 4.0); barrel(b, kx, y + 1.3, kz, 0.42, 1.0, 0x7a5230); } b.geo(GABLE, x, y + 3.1, z, 4.2, 1.2, 6.6, 0x4a4440, a);
   const [px, pz] = P(0, 4.2); b.box(px, y + 1.0, pz, 4.0, 0.1, 1.6, 0x7a6a50, a); const [cx, cz] = P(1, -1); b.cyl(cx, y + 3.8, cz, 0.15, 1.4, 0x2a2a2a, 6);
 }
 function buildAtchafalaya(group, R) {
@@ -44,28 +47,29 @@ function buildAtchafalaya(group, R) {
   G.STREETS.atchafalaya = R.streets; G.SPLAT.atchafalaya = acSplat;
   G.ROADS.atchafalaya = W.AC_LEVEE.slice(1).map((p, i) => [W.AC_LEVEE[i], p]);
   G.buildTerrainFor(hf, acCol, group, R.buildings, 1e5, map);
-  const b = new G.Builder(), glow = new G.Builder(), lights = { n: 0 };
+  const b = new Painted(), glow = new G.Builder(), lights = { n: 0 };
   for (const B of R.buildings) E.drawEast(B, b, glow, hf, r, lights, group);
   // the swamp water, tea-brown and still, and the muddy river running through it
   Sx.sheet(group, new T.MeshPhongMaterial({ color: 0x2e2a18, specular: 0x7a8070, shininess: 70, emissive: 0x0a0805, transparent: true, opacity: 0.96 }), WY);
   const rp = []; for (let z = -340; z <= 340; z += 5) rp.push([rx(z), z]); ribbon(group, GA.water(0x5a4a30, 0x9a9078, 0x120e06), rp, 17, () => WY + 0.03);
   // Morgan's railroad across the basin, its telegraph, and the iron bridge over Berwick Bay
-  rails(b, hf, [[-334, RZ], [334, RZ]], 1.5); for (let x = -330; x < 330; x += 26) { const zz = RZ + 5, y0 = hf(x, zz); if (y0 > 1.5) { b.box(x, y0 + 4, zz, 0.3, 8, 0.3, 0x4a3a2c); b.box(x, y0 + 7.5, zz, 2.4, 0.2, 0.2, 0x4a3a2c); } }
+  rails(b, hf, [[-334, RZ], [334, RZ]], 1.5); for (let x = -330; x < 330; x += 26) { const zz = RZ + 5, y0 = hf(x, zz); if (y0 > 1.5) telegraph(b, x, y0, zz, Math.PI / 2); }
   { const x0 = rx(RZ), y = 2.65; b.box(x0, y, RZ, 56, 0.3, 8.6, 0x6a5440);
     for (const s of [-1, 1]) { b.box(x0, y + 3.6, RZ + s * 4.2, 56, 0.3, 0.3, IRON); for (let k = -6; k <= 6; k++) { b.box(x0 + k * 4.4, y + 1.8, RZ + s * 4.2, 0.2, 3.6, 0.2, IRON); b.box(x0 + k * 4.4 + 2.2, y + 1.8, RZ + s * 4.2, 0.12, 4.1, 0.12, IRON, 0, 0, k % 2 ? 0.9 : -0.9); } }
     for (const k of [-14, 0, 14]) b.box(x0 + k, WY - 1, RZ, 3, 3, 6, 0x8a8278); }
   // the steamboat wharf at Morgan City: piles and planking along the river, a stern-wheeler and a schooner tied up
-  { for (let z = 196; z <= 252; z += 2) { const x = -126; b.box(x, Math.max(hf(x, z), WY) + 0.6, z, 6, 0.3, 2.0, 0x6a5a48); } for (let z = 196; z <= 252; z += 6) for (const dx of [-3, 3]) b.box(-126 + dx, WY - 0.4, z, 0.4, 2.4, 0.4, 0x3a2e22);
+  { for (let z = 196; z <= 252; z += 2) { const x = -126; b.box(x, Math.max(hf(x, z), WY) + 0.6, z, 6, 0.3, 2.0, 0x6a5a48); } for (let z = 196; z <= 252; z += 6) for (const dx of [-3, 3]) { b.cyl(-126 + dx, WY - 0.4, z, 0.26, 2.4, 0x3a2e22, 6, 0.21); b.cyl(-126 + dx, WY + 0.84, z, 0.27, 0.1, 0x8a7a58, 6); }
+    for (let k = 0; k < 12; k++) { const x = -128 + (k % 3) * 1.1, z = 199 + k * 4.3, y = Math.max(hf(-126, z), WY) + 0.75; if (k % 3) barrel(b, x, y + 0.5, z, 0.45, 1.05, 0x7a5230); else crate(b, x, y + 0.45, z, 0.95, 0.9, 0.95, 0x8a6a40, k); }
     ship(b, rx(212) + 2, 212, 0, WY, 'steamer'); ship(b, rx(150), 150, 0.1, WY); }
   // the pirates' lugger in the river by their chenier
   ship(b, rx(40) + 1, 40, -0.1, WY);
   // moss drying on racks behind the store, grey as smoke
-  for (let k = 0; k < 6; k++) { const x = -112 + k * 4, z = 250, y = hf(x, z); for (const dx of [-1.6, 1.6]) b.box(x + dx, y + 1.0, z, 0.12, 2.0, 0.12, 0x5a4430); b.box(x, y + 1.9, z, 3.4, 0.08, 0.08, 0x5a4430); b.box(x, y + 1.4, z, 3.2, 1.0, 0.3, 0x8a8a7a); }
+  for (let k = 0; k < 6; k++) { const x = -112 + k * 4, z = 250, y = hf(x, z); for (const dx of [-1.6, 1.6]) b.box(x + dx, y + 1.0, z, 0.12, 2.0, 0.12, 0x5a4430); b.box(x, y + 1.9, z, 3.4, 0.08, 0.08, 0x5a4430); for (let j = 0; j < 8; j++) { const l = 0.7 + ((j * 5 + k) % 4) * 0.16; b.box(x - 1.4 + j * 0.4, y + 1.9 - l / 2, z + (j % 2) * 0.1 - 0.05, 0.34, l, 0.16, j % 3 ? 0x8a8a7a : 0x9c9c8a); b.box(x - 1.4 + j * 0.4, y + 1.85 - l, z, 0.14, 0.24, 0.1, 0x7e7e6e); } }
   // the sawmill's log pond, cypress logs floating
   NO.logs(group, hf, r, (() => { const o = []; for (let i = 0; i < 40; i++) o.push([80 + r() * 26, 222 + r() * 20, 0, r() * 0.6 - 0.3]); return o; })(), WY);
   // the pull-boat: a barge with its steam winch, and the cable runs cut straight out through the cypress
   const PB = [150, 110], RUNS = [0.3, 1.0, 1.7].map(a => [PB[0] + Math.cos(a) * 90, PB[1] - Math.sin(a) * 90]);
-  { const [x, z] = PB, y = WY; b.box(x, y + 0.3, z, 6, 0.9, 12, 0x4a3a2a, 0.4); b.cyl(x, y + 1.9, z + 1, 1.0, 2.4, 0x2a2a2e, 10); b.cyl(x, y + 4.4, z + 1, 0.3, 3, 0x1e1e22, 8); glow.box(x, y + 1.0, z + 2.1, 0.8, 0.5, 0.2, 0xff6020);
+  { const [x, z] = PB, y = WY; b.box(x, y + 0.3, z, 6, 0.9, 12, 0x4a3a2a, 0.4); b.cyl(x, y + 1.9, z + 1, 1.0, 2.4, 0x2a2a2e, 10); b.cyl(x, y + 4.4, z + 1, 0.3, 3, 0x1e1e22, 8, 0.24); b.cyl(x, y + 6.1, z + 1, 0.3, 0.5, 0x141214, 8, 0.55); for (const yy of [1.0, 2.8]) b.cyl(x, y + yy, z + 1, 1.06, 0.16, 0x8a7434, 10); glow.box(x, y + 1.0, z + 2.1, 0.8, 0.5, 0.2, 0xff6020);
     b.cyl(x + 1.6, y + 1.4, z - 3, 0.8, 1.6, 0x3a3a3a, 10); b.box(x, y + 1.8, z - 4, 4.6, 0.3, 0.3, 0x4a3a2a, 0.4);
     for (const [ex, ez] of RUNS) { const Ln = Math.hypot(ex - x, ez - z), a = Math.atan2(ex - x, ez - z); b.box((x + ex) / 2, WY + 0.35, (z + ez) / 2, 0.07, 0.07, Ln, 0x2a2a2a, a); } }
   const onRun = (x, z) => RUNS.some(e => Sx.segD(x, z, [PB, e]) < 5);
@@ -79,7 +83,8 @@ function buildAtchafalaya(group, R) {
   // the shell mound, white with old clamshells, dug into by the grunch
   { const x = -80, z = -190, y = hf(x, z); b.geo(HEMI, x, y - 0.8, z, 12, 3.4, 10, 0xd8d2c0); for (let i = 0; i < 7; i++) { const a = r() * 6.28, d = 4 + r() * 6; b.box(x + Math.cos(a) * d, y + 1.2, z + Math.sin(a) * d, 1.2 + r(), 0.3, 1.2 + r(), 0x3a3020, a); } }
   // the Cauchemar's ring of dead cypress in the Drowned Wood
-  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28, x = -30 + Math.cos(a) * 9, z = -280 + Math.sin(a) * 9, y = hf(x, z); b.cyl(x, y + 4, z, 0.35, 8, 0x4a4440, 6, 0.6); b.box(x, y + 6, z, 0.5, 2.6, 0.3, 0x6a6a5a, a); }
+  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28, x = -30 + Math.cos(a) * 9, z = -280 + Math.sin(a) * 9, y = hf(x, z); b.cyl(x, y + 4, z, 0.6, 8, 0x4a4440, 6, 0.3); b.cyl(x, y + 0.5, z, 1.1, 1.0, 0x3e3834, 6, 0.55); for (let k = 0; k < 4; k++) b.box(x + Math.sin(a) * (k - 1.5) * 0.18, y + 6.4 - k % 2 * 0.5, z + Math.cos(a) * (k - 1.5) * 0.18, 0.12, 2.4 - k % 2, 0.1, 0x7a7a68, a);
+    for (const s of [-1, 1]) rod(b, x, y + 6.6, z, x + Math.cos(a) * s * 2, y + 8.2, z - Math.sin(a) * s * 2, 0.16, 0x4a4440); }
   const m = b.mesh(); m.castShadow = true; m.receiveShadow = true; group.add(m);
   group.add(glow.mesh(G.glowMat));
   const inst = instancer(group), sg = Sx.southGeos();
@@ -100,9 +105,9 @@ function buildAtchafalaya(group, R) {
   inst(sg.palm, vcol(G.windMatFor(0xffffff)), place(1000, (x, z) => dry(x, z) > 0.5 && hf(x, z) > 1.3 && !town(x, z) && levD(x, z) > 3.5 && Math.abs(z - RZ) > 5 && mound(x, z) < 0.3 && !drowned(x, z)), (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) - 0.05, p[1]); const s = 0.8 + r() * 0.8; o.scale.set(s, s, s); o.rotation.y = r() * 6.28; const v = 0.8 + r() * 0.2; c.setRGB(0.34 * v, 0.5 * v, 0.26 * v); }, true);
   // cypress knees round the trees, stumps on the cable runs, dead snags in the Drowned Wood
   const knees = []; for (const h of heads) if (r() < 0.5) for (let k = 0; k < 3; k++) knees.push([h[0] + (r() - 0.5) * 5, h[1] + (r() - 0.5) * 5]);
-  inst(new T.ConeGeometry(0.16, 0.7, 5), new T.MeshLambertMaterial({ color: 0xffffff }), knees, (o, p, c) => { o.position.set(p[0], Math.max(hf(p[0], p[1]), WY - 0.5) + 0.2, p[1]); const s = 0.7 + r() * 0.9; o.scale.set(s, s, s); const v = 0.8 + r() * 0.2; c.setRGB(0.52 * v, 0.46 * v, 0.38 * v); });
-  inst(new T.CylinderGeometry(0.7, 1.0, 1.2, 7), new T.MeshLambertMaterial({ color: 0xffffff }), stumps, (o, p, c) => { o.position.set(p[0], Math.max(hf(p[0], p[1]), WY - 0.3) + 0.4, p[1]); const s = 0.8 + r() * 0.6; o.scale.set(s, s, s); c.setRGB(0.6, 0.5, 0.38); });
-  inst(new T.CylinderGeometry(0.12, 0.34, 7, 5), new T.MeshLambertMaterial({ color: 0xffffff }), place(320, (x, z) => (drowned(x, z) || (wet(x, z) && r() < 0.12)) && Math.hypot(x + 30, z + 280) > 12), (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) + 3, p[1]); o.rotation.set((r() - 0.5) * 0.25, 0, (r() - 0.5) * 0.25); const s = 0.6 + r() * 0.8; o.scale.set(s, s, s); c.setRGB(0.32, 0.3, 0.27); }, true);
+  inst(swampGeos().knees, swampMat(), knees, (o, p, c) => { o.position.set(p[0], Math.max(hf(p[0], p[1]), WY - 0.5) + 0.2, p[1]); const s = 0.7 + r() * 0.9; o.scale.set(s, s, s); const v = 0.8 + r() * 0.2; c.setRGB(0.52 * v, 0.46 * v, 0.38 * v); });
+  inst(swampGeos().stump, swampMat(), stumps, (o, p, c) => { o.position.set(p[0], Math.max(hf(p[0], p[1]), WY - 0.3) + 0.4, p[1]); const s = 0.8 + r() * 0.6; o.scale.set(s, s, s); c.setRGB(0.6, 0.5, 0.38); });
+  inst(swampGeos().snag, swampMat(), place(320, (x, z) => (drowned(x, z) || (wet(x, z) && r() < 0.12)) && Math.hypot(x + 30, z + 280) > 12), (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) + 3, p[1]); o.rotation.set((r() - 0.5) * 0.25, 0, (r() - 0.5) * 0.25); const s = 0.6 + r() * 0.8; o.scale.set(s, s, s); c.setRGB(0.32, 0.3, 0.27); }, true);
   // marsh grass along the edges, duckweed and lily pads on the still water
   inst(sg.cane, G.windMatFor(0xffffff), place(2400, (x, z) => { const h = hf(x, z); return h > WY - 0.35 && h < WY + 0.5 && !town(x, z) && open(x, z); }), (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) - 0.1, p[1]); const s = 0.34 + r() * 0.16; o.scale.set(s * 1.3, s, s * 1.3); o.rotation.y = r() * 6.28; c.setRGB(0.5 + r() * 0.1, 0.58, 0.3); }, true);
   const pad = new T.CircleGeometry(0.8, 7).rotateX(-Math.PI / 2), pads = place(3000, (x, z) => wet(x, z) && hf(x, z) < WY - 0.1 && open(x, z));

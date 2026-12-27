@@ -15,17 +15,21 @@ const E = G.rx.east, Sx = G.rx.south, { roofAt, GABLE, CONE8, HEMI, lamps, ship,
 const sat = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
 const TX = G.TEXSETS; if (TX) { TX.minnesota = ['grass', 'granite', 'leaf', 'road', 'mud']; TX.minneapolis = ['grass', 'granite', 'leaf', 'flagstone', 'cobble']; }
 const LOG = [0x6a4a30, 0x5a3e28], STONE = 0xb8b0a0, STONED = 0x9a9284;
-const K = G.rx.kinds;
+const K = G.rx.kinds, K3 = G.rx.pulp;
 
 // ---------------- building kinds ----------------
 // a log cabin: stacked logs with notched corners, a shingle roof, a fieldstone chimney
 K.cabin = (F, c) => {
   const { r, L, Dp, v, h } = c, hh = Math.min(h, 4.4), n = Math.round(hh / 0.44), tone = r() < 0.5 ? 0 : 0x080604;
-  for (let i = 0; i < n; i++) { const col = LOG[i % 2] + tone; F.box(0, 0.22 + i * 0.44, v - 0.2, L, 0.42, 0.42, col); F.box(0, 0.22 + i * 0.44, -v + 0.2, L, 0.42, 0.42, col); F.box(-L / 2 + 0.2, 0.22 + i * 0.44 + 0.22, 0, 0.42, 0.42, Dp, col); F.box(L / 2 - 0.2, 0.22 + i * 0.44 + 0.22, 0, 0.42, 0.42, Dp, col); }
+  for (let i = 0; i < n; i++) { const col = LOG[i % 2] + tone; const j = (i % 3) * 0.14; F.box(0, 0.22 + i * 0.44, v - 0.2, L + 0.5 + j, 0.42, 0.42, col); F.box(0, 0.22 + i * 0.44, -v + 0.2, L + 0.6 - j, 0.42, 0.42, col); F.box(-L / 2 + 0.2, 0.22 + i * 0.44 + 0.22, 0, 0.42, 0.42, Dp + 0.6 - j, col); F.box(L / 2 - 0.2, 0.22 + i * 0.44 + 0.22, 0, 0.42, 0.42, Dp + 0.5 + j, col); }
   F.box(0, hh / 2, 0, L - 0.6, hh, Dp - 0.6, 0x4a3422);
   roofAt(F, GABLE, 0, hh, 0, L + 0.8, 2.6, Dp + 1.0, pick(r, [SHINGLE, 0x4a4038, 0x5a4a3a]));
   F.box(0, 1.1, v + 0.02, 1.0, 2.2, 0.08, 0x3a2414); F.glow(L / 4, 1.5, v + 0.02, 0.8, 0.8, 0.06, WIN); if (L > 12) F.glow(-L / 4, 1.5, v + 0.02, 0.8, 0.8, 0.06, WIN);
   F.box(L / 2 - 0.4, (hh + 2.6) / 2, -0.4, 1.0, hh + 2.6, 1.0, 0x8a8478);
+  { for (let i = 0; i < 9; i++) { const [X, Z] = F.P(L / 2 + 0.15 + (i % 2) * 0.06, -0.4 + (i % 3 - 1) * 0.45); c.b.geo(K3.rockGeo(2), X, F.y + 0.35 + Math.floor(i / 3) * 0.75, Z, 0.42, 0.4, 0.42, 0x9a9488, i); }
+    const [ex, ez] = F.P(0, v), [ox, oz] = F.P(0, v + 1); K3.skull(c.b, ex + (ox - ex) * 0.15, F.y + 2.75, ez + (oz - ez) * 0.15, Math.atan2(ox - ex, oz - ez), 0.9);
+    F.box(0, 2.3, v + 0.06, 1.35, 0.18, 0.14, LOG[0]);
+    for (let i = 0; i < 6; i++) { const [X, Z] = F.P(-L / 2 - 0.55, -1.2 + (i % 3) * 0.42 + Math.floor(i / 3) * 0.2); c.b.cyl(X, F.y + 0.22 + Math.floor(i / 3) * 0.38, Z, 0.2, 0.42, i % 2 ? 0x8a6a44 : 0xb89468, 6); } }
   if (F.label && L > 12) { F.box(0, 2.6, v + 1.1, L * 0.7, 0.12, 2.2, SHINGLE, 0.12); for (const s of [-1, 1]) F.box(s * L * 0.33, 1.3, v + 2.1, 0.2, 2.6, 0.2, LOG[0]); }
 };
 // a sawmill: a long timber shed, a log ramp, a smokestack and a heap of sawdust
@@ -34,7 +38,12 @@ K.sawmill = (F, c) => {
   F.box(0, hh / 2, -1, L, hh, Dp - 2, 0x7a5a3e); roofAt(F, GABLE, 0, hh, -1, L + 0.6, 2.8, Dp - 1.2, 0x5a5a58);
   F.box(0, 1.6, v - 1.94, L - 2, 3.0, 0.1, 0x2a1a10); F.glow(-L / 4, 2, v - 1.95, 2, 1.2, 0.06, 0xffc070);
   F.box(L / 2 - 2, 1.4, v + 1.0, 1.6, 0.3, 6, 0x6a5038, 0.35);
-  const [X, Z] = F.P(-L / 2 + 2, -v + 2); b.cyl(X, F.y + hh + 3, Z, 0.6, hh + 6, 0x2a2a2a, 8, 0.8);
+  const [X, Z] = F.P(-L / 2 + 2, -v + 2); K3.stack(b, X, F.y, Z, 0.65, hh * 2 + 6, 0x34302e);
+  // the great toothed saw blade hung on the front, and posts and a beam across the saw floor
+  { const [ax, az] = F.P(L / 4, v - 1.8), [ox, oz] = F.P(L / 4, v - 0.8), yaw = Math.atan2(ox - ax, oz - az);
+    K3.place(b, ax, F.y + 4.2, az, yaw, (l) => { for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, a1 = a + 0.39, p = (t, rr) => [Math.cos(t) * rr, Math.sin(t) * rr, 0.06]; K3.tris(l, [[0, 0, 0.06], p(a, 1.2), p(a1, 1.2), p(a, 1.2), p(a + 0.08, 1.55), p(a1, 1.2)], i % 2 ? 0xb8b8c0 : 0xa0a0aa); } l.box(0, 0, 0.1, 0.4, 0.4, 0.12, 0x3a2a20); }); }
+  for (let i = 0; i <= 4; i++) F.box(-L / 2 + 0.3 + i * (L - 0.6) / 4, 1.7, v - 1.8, 0.34, 3.4, 0.34, 0x5a3e28);
+  F.box(0, 3.45, v - 1.8, L, 0.34, 0.4, 0x5a3e28);
   const [sx, sz] = F.P(-L / 2 - 2, v); b.geo(CONE8, sx, F.y + 1.2, sz, 2.4, 2.4, 2.4, 0xd8b878);
 };
 // a stone flour mill: tall limestone walls with rows of small windows, a parapet, a roof house for the elevators
@@ -45,6 +54,9 @@ K.mill = (F, c) => {
   const [X, Z] = F.P(0, -1); b.box(X, F.y + h + 2.4, Z, L * 0.4, 3.2, Dp * 0.5, col); b.geo(GABLE, X, F.y + h + 4, Z, L * 0.44, 1.6, Dp * 0.54, SLATE);
   F.box(0, h - 1.6, v + 0.1, L * 0.8, 1.2, 0.12, 0x2a2420); F.box(0, h - 1.6, v + 0.16, L * 0.76, 0.8, 0.04, 0xe8e0d0);
   F.box(0, 2.0, v + 0.06, 3.2, 4.0, 0.1, 0x3a2a1a);
+  for (let i = 0; i <= 4; i++) { F.box(-L / 2 + i * L / 4, h / 2, v + 0.14, 0.55, h, 0.3, STONED); F.box(-L / 2 + i * L / 4, h + 1.1, v - 0.1, 0.8, 0.8, 0.8, STONE); }
+  F.box(0, h - 0.4, v + 1.1, 0.34, 0.34, 2.2, 0x5a3e28); F.box(0, h - 2.8, v + 2.0, 0.07, 4.6, 0.07, 0x2a241c); F.box(0, h - 5.4, v + 2.0, 0.9, 0.9, 0.7, 0xd8c8a0);
+  for (let i = 0; i < 4; i++) { const [bx, bz] = F.P(-L / 2 + 1 + i * 0.95, v + 0.8); K3.barrel(b, bx, F.y, bz, 0.42, 1.05, 0x8a6a44); }
   if (F.label) c.lamp(0, 3, v + 2.4);
 };
 
@@ -76,7 +88,7 @@ function logs(group, hf, r, pts, wy) {   // logs floating in the river, or decke
 }
 const water = () => new T.MeshPhongMaterial({ color: 0x3e5a66, specular: 0x8aa0aa, shininess: 70, emissive: 0x08141a, transparent: true, opacity: 0.9 });
 const pool = (group, x, z, rx, rz, y, mat) => { const m = new T.Mesh(new T.CircleGeometry(1, 28).rotateX(-Math.PI / 2), mat); m.position.set(x, y, z); m.scale.set(rx, 1, rz); m.receiveShadow = true; group.add(m); return m; };
-const fenceLine = (b, hf, x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0), n = Math.ceil(L / 3); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = hf(x, z); b.box(x, y + 0.6, z, 0.12, 0.12, 3.1, 0x6a5440, a, 0.1); b.box(x, y + 0.6, z, 0.12, 0.12, 3.1, 0x6a5440, a, -0.1); } };
+const fenceLine = (b, hf, x0, z0, x1, z1) => K3.fence(b, hf, x0, z0, x1, z1, null, { split: true, skull: true });
 
 // ================= the Minnesota frontier =================
 const FIELDS = [[-120, -180, -80, -100], [20, -230, 44, -190], [-150, 170, -90, 220], [-60, 10, 20, 46]];
@@ -124,16 +136,19 @@ function buildMinnesota(group, R) {
   const deck = []; for (const [x0, z0] of [[24, 96], [-196, -30], [-226, -32], [-176, 34]]) for (let i = 0; i < 14; i++) deck.push([x0 + (i % 2) * 0.4, z0 + (i % 7) * 0.72, Math.floor(i / 7) * 0.62, 0]);
   logs(group, hf, r, deck.map(p => [p[0], p[1], p[2], Math.PI / 2]), null);
   // the river pigs' camp up the Rum: tents, a fire, peaveys leaning on a log pile
-  for (const [x, z, a] of [[-218, 84, 0.3], [-206, 88, -0.4], [-196, 82, 1.2]]) { const y = hf(x, z); b.geo(GABLE, x, y, z, 3.2, 2.2, 3.0, 0xd8d0b8, a); }
+  for (const [x, z, a] of [[-218, 84, 0.3], [-206, 88, -0.4], [-196, 82, 1.2]]) { K3.tent(b, hf, x, z, a, 0xd8d0b8); }
+  for (let i = 0; i < 4; i++) K3.beam(b, -212 + i * 1.1, hf(-212, 92), 93.5, -211.6 + i * 1.1, hf(-212, 92) + 3.2, 92, 0.13, 0x8a6a40);
+  K3.barrel(b, -203, hf(-203, 80), 80, 0.45, 1.15); K3.crate(b, -214, hf(-214, 78), 78, 0.95, 0.4);
   glow.box(-208, hf(-208, 78) + 0.35, 78, 0.9, 0.5, 0.9, 0xff8030);
   // the granite quarry: a derrick and cut blocks
-  { const [qx, qz] = W.MN_QUARRY, y = hf(qx, qz); b.box(qx - 8, y + 6.5, qz + 4, 0.4, 13, 0.4, 0x5a4028); b.box(qx - 4, y + 11.6, qz + 4, 8, 0.3, 0.3, 0x5a4028, 0, 0, -0.35); b.box(qx, y + 7.5, qz + 4, 0.04, 6, 0.04, 0x222222); b.box(qx, y + 4.2, qz + 4, 1.6, 1.0, 1.0, 0xb8a8a0);
+  { const [qx, qz] = W.MN_QUARRY, y = hf(qx, qz); K3.derrick(b, qx - 8, y, qz + 4, { h: 13, col: 0xb8a8a0 });
     for (let i = 0; i < 12; i++) b.box(qx + 6 + (i % 4) * 1.7, y + 0.6 + Math.floor(i / 4) * 1.1, qz - 6 + (r() - 0.5), 1.6, 1.0, 1.0, i % 3 ? 0xb8a8a0 : 0x9a8a84); }
   // crosses by the frozen pond, haystacks and fences on the claims, a well
-  for (let i = 0; i < 6; i++) { const x = -78 + (i % 3) * 3, z = -100 - Math.floor(i / 3) * 3, y = hf(x, z); b.box(x, y + 0.6, z, 0.12, 1.2, 0.12, 0x6a5a48); b.box(x, y + 0.9, z, 0.6, 0.1, 0.1, 0x6a5a48); }
+  for (let i = 0; i < 6; i++) { const x = -78 + (i % 3) * 3, z = -100 - Math.floor(i / 3) * 3, y = hf(x, z); K3.grave(b, x, y, z, i); }
   for (const f of FIELDS) { fenceLine(b, hf, f[0], f[1], f[2], f[1]); fenceLine(b, hf, f[0], f[3], f[2], f[3]); fenceLine(b, hf, f[0], f[1], f[0], f[3]); }
   // Camp Seven: a big sled loaded with logs, the dinner horn on its post
-  { const x = -200, z = 26, y = hf(x, z); for (const s of [-1, 1]) b.box(x + s * 1.2, y + 0.3, z, 0.2, 0.3, 6, 0x5a4430); b.box(x, y + 0.6, z, 3, 0.2, 5, 0x6a5038); b.cyl(-186, hf(-186, 22) + 1.5, 22, 0.08, 3, 0x5a4430, 5); b.box(-186, hf(-186, 22) + 3, 22, 0.2, 0.2, 1.4, 0xc8a040, 0, 0.3); }
+  { const x = -200, z = 26, y = hf(x, z); for (const s of [-1, 1]) b.box(x + s * 1.2, y + 0.3, z, 0.2, 0.3, 6, 0x5a4430); b.box(x, y + 0.6, z, 3, 0.2, 5, 0x6a5038); for (let i = 0; i < 6; i++) { const u = i < 3 ? i - 1 : i < 5 ? (i - 3.5) : 0, yy = y + 1.15 + (i < 3 ? 0 : i < 5 ? 0.8 : 1.55); b.geo(northGeos().log, x + u * 0.85, yy, z, 1.05, 1.25, 1.25, i % 2 ? 0x7a5434 : 0x6a4a2e, Math.PI / 2); for (const e of [-1, 1]) b.geo(new T.CylinderGeometry(0.4, 0.4, 0.04, 7).rotateX(Math.PI / 2), x + u * 0.85, yy, z + e * 2.65, 1, 1, 1, 0xc8a070); } for (const s of [-1, 1]) K3.mule(b, x + s * 0.7, y, z + 5.4, 0, 0x5a3e2a); b.cyl(-186, hf(-186, 22) + 1.5, 22, 0.08, 3, 0x5a4430, 5); b.box(-186, hf(-186, 22) + 3, 22, 0.2, 0.2, 1.4, 0xc8a040, 0, 0.3); }
+  K3.paint(b, hf);
   const m = b.mesh(); m.castShadow = true; m.receiveShadow = true; group.add(m);
   group.add(glow.mesh(G.glowMat));
   const inst = instancer(group), ng = northGeos();
@@ -155,7 +170,7 @@ function buildMinnesota(group, R) {
   const sg = Sx.southGeos(), wheat = []; for (const f of FIELDS) for (let x = f[0] + 2; x < f[2] - 1; x += 2.6) for (let z = f[1] + 2; z < f[3] - 1; z += 2.6) if (r() < 0.5 && !W.blocked(x, z, 1, map)) wheat.push([x, z]);
   inst(sg.cane, G.windMatFor(0xffffff), wheat, (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) - 0.1, p[1]); const s = 0.35 + r() * 0.15; o.scale.set(s, s * 0.6, s); o.rotation.y = r() * 6.28; c.setRGB(0.82, 0.7, 0.38); }, true);
   // granite boulders left by the glaciers
-  inst(new T.DodecahedronGeometry(1, 0), new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), place(360, (x, z) => open(x, z) && r() < 0.4 + W.MN_WOODS(x, z) * 0.4), (o, p, c) => {
+  inst(K3.rockGeo(3), G.rx.vcol(new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true })), place(360, (x, z) => open(x, z) && r() < 0.4 + W.MN_WOODS(x, z) * 0.4), (o, p, c) => {
     o.position.set(p[0], hf(p[0], p[1]) - 0.3, p[1]); const s = 0.5 + r() * r() * 2.6; o.scale.set(s * (0.8 + r() * 0.6), s * 0.65, s); o.rotation.set(r(), r() * 6.28, r() * 0.4); const v = 0.75 + r() * 0.25; c.setRGB(0.62 * v, 0.56 * v, 0.54 * v); }, true);
 }
 
@@ -190,7 +205,7 @@ function buildMinneapolis(group, R) {
     b.box(FX - 1.6, WY.up - 0.4, fz, 2.4, 1.0, 46, 0x6a5440, 0, 0, 0.5); for (let k = -5; k <= 5; k++) b.box(FX - 1.6, WY.up - 0.2, fz + k * 4.2, 2.6, 0.2, 0.3, 0x4a3a28, 0, 0, 0.5); }
   // the suspension bridge to Nicollet Island: stone towers on each bank and the cables between
   { const x = W.MP_BRIDGES[0], zs = rz(x) + 27, zn = rz(x) - 27, y = hf(x, zs);
-    for (const zz of [zs, zn]) for (const s of [-1, 1]) { b.box(x + s * 3.8, y + 6, zz, 1.6, 12, 2.0, STONE); b.box(x, y + 11.2, zz, 9.2, 1.2, 2.0, STONE); }
+    for (const zz of [zs, zn]) for (const s of [-1, 1]) { b.box(x + s * 3.8, y + 6, zz, 1.6, 12, 2.0, STONE); b.box(x, y + 11.2, zz, 9.2, 1.2, 2.0, STONE); b.box(x + s * 3.8, y + 1, zz, 2.3, 2, 2.7, STONED); b.box(x + s * 3.8, y + 12.3, zz, 2.2, 0.5, 2.6, STONED); b.geo(CONE8, x + s * 3.8, y + 13.2, zz, 1.3, 1.4, 1.3, SLATE); b.box(x + s * 2.6, y + 10.2, zz, 1.2, 1.0, 1.8, STONE); }
     for (const s of [-1, 1]) { let px = zs, py = y + 11.8; const n = 16; for (let i = 1; i <= n; i++) { const t = i / n, zz = zs + (zn - zs) * t, yy = y + 11.8 - 8 * 4 * t * (1 - t), L = Math.hypot(zz - px, yy - py); b.box(x + s * 3.8, (yy + py) / 2, (zz + px) / 2, 0.16, 0.16, L, IRON, 0, Math.atan2(-(yy - py), zz - px)); if (i < n) b.box(x + s * 3.8, (yy + y + 1.6) / 2, zz, 0.06, yy - y - 1.6, 0.06, IRON); px = zz; py = yy; } }
     b.box(x, y + 0.15, rz(x), 8.2, 0.3, 54, 0x6a5440); for (const s of [-1, 1]) b.box(x + s * 4, y + 1.0, rz(x), 0.12, 0.12, 54, IRON); }
   // the railroad bridge below the falls: an iron truss on stone piers
@@ -205,9 +220,10 @@ function buildMinneapolis(group, R) {
   for (let x = -330; x < -180; x += 6) b.box(x + 3, WY.up + 0.1, rz(x) + 2, 6.2, 0.5, 0.6, 0x4a3a28);
   // the railroad north from Union Depot, and a train
   rails(b, hf, [[W.MP_RAIL_X, 50], [W.MP_RAIL_X, 334]], 1.5);
-  { const X = W.MP_RAIL_X, y = hf(X, 130) + 0.3; b.box(X, y + 1.6, 124, 2.4, 2.4, 6, 0x1e1e22); b.cyl(X, y + 3.4, 122, 0.32, 1.6, 0x1e1e22, 6); for (let k = 0; k < 3; k++) { b.box(X, y + 1.8, 132 + k * 7.4, 2.6, 2.8, 7, 0x2a4a3a); for (let w = 0; w < 4; w++) for (const s of [-1, 1]) glow.box(X + s * 1.32, y + 2.2, 129.6 + k * 7.4 + w * 1.5, 0.06, 0.8, 0.9, WIN); } }
+  { const X = W.MP_RAIL_X, y = hf(X, 130) + 0.1; K3.loco(b, glow, X, y, 124, Math.PI, { col: 0x23503a }); for (let k = 0; k < 3; k++) K3.coach(b, glow, X, y, 132.5 + k * 7.4, 0, 0x2a4a3a); }
   // the mill yards below the falls: flour barrels and wagons
-  for (let i = 0; i < 30; i++) { const x = 176 + r() * 80, z = 54 + r() * 70; if (W.blocked(x, z, 2, map)) continue; const y = hf(x, z); if (r() < 0.7) for (let k = 0; k < 4; k++) b.cyl(x + (k % 2) * 1.0, y + 0.55 + Math.floor(k / 2) * 1.05, z, 0.45, 1.0, 0xd8c8a0, 8); else { b.box(x, y + 1.1, z, 2.0, 0.3, 4.4, 0x6a5038, r()); b.box(x, y + 1.8, z, 1.6, 1.2, 1.6, 0xe8e0d0, r()); } }
+  for (let i = 0; i < 30; i++) { const x = 176 + r() * 80, z = 54 + r() * 70; if (W.blocked(x, z, 2, map)) continue; const y = hf(x, z); if (r() < 0.7) for (let k = 0; k < 4; k++) K3.barrel(b, x + (k % 2) * 1.0, y + Math.floor(k / 2) * 1.05, z, 0.45, 1.05, 0xc8ac7c); else { K3.wagon(b, x, y, z, r() * 6.28, { cover: r() < 0.5 }); r(); } }
+  K3.paint(b, hf);
   const m = b.mesh(); m.castShadow = true; m.receiveShadow = true; group.add(m);
   group.add(glow.mesh(G.glowMat));
   // gas lamps downtown, on Bridge Square and in St. Anthony

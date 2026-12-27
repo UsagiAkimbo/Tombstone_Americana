@@ -1,4 +1,5 @@
-// SUNDOWN REACH - 0.60: the people of the Reach, drawn from the Blender man and woman (js/human/human_m.js, _f.js).
+// SUNDOWN REACH - 0.60: the people of the Reach, drawn from the Blender man, woman and child (js/human/human_m.js,
+// _f.js, _c.js). The child is used for spec.child (a boy or a girl) and is loaded only when one is asked for.
 // Every rider, townsman and outlaw is one skinned mesh and one draw call: the body and head, the chosen hair and
 // beard, the clothing pieces their gear calls for (duster, robe, tall boots, gauntlet cuffs, bandana) and their hat,
 // shoulders, weapon, off hand, holster, spurs and neckwear (js/human/gear.js) are merged into one geometry on one
@@ -59,8 +60,8 @@ function decode(H) {
   const objs = H.nodes.map(n => { const o = new T.Object3D(); o.position.fromArray(n.t); o.quaternion.fromArray(n.r); if (n.s) o.scale.fromArray(n.s); return o; });
   const top = new T.Object3D(); H.nodes.forEach((n, i) => (n.p < 0 ? top : objs[n.p]).add(objs[i])); top.updateMatrixWorld(true);
   const restQ = {}, restP = {}; H.nodes.forEach((n, i) => { restQ[n.n] = objs[i].getWorldQuaternion(new T.Quaternion()); restP[n.n] = objs[i].getWorldPosition(new T.Vector3()); });
-  const fz = H.sex === 'f' ? 0.94 : 1;
-  const at = Object.assign({}, H.at, { head: [0, 1.97 * fz, 0.01], chest: [0, 1.80 * fz, 0], hips: [0, 1.10 * fz, 0] });
+  const fz = H.sex === 'f' ? 0.94 : H.sex === 'c' ? 0.66 : 1;   // the duster's sway reaches this much of the way up
+  const at = Object.assign({}, H.at, H.sex === 'c' ? CHILD_AT : { head: [0, 1.97 * fz, 0.01], chest: [0, 1.80 * fz, 0], hips: [0, 1.10 * fz, 0] });
   return { H, ibm, parts, clips, jointOf, restQ, restP, at, fz, sex: H.sex };
 }
 function ready(sex) {
@@ -83,22 +84,30 @@ G.humanLoad = load;
 G.humanReady = (sex) => !!ready(sex);
 if (typeof document !== 'undefined' && !G.noHumanPreload) setTimeout(() => { load('m'); load('f'); }, 50);
 
+// the child's head, chest and hip joints (build_human.py CZ)
+const CHILD_AT = { head: [0, 1.235, 0.01], chest: [0, 1.14, 0], hips: [0, 0.712, 0] };
+
 // ---------------- building a rider ----------------
 // the man's joints in the game's frame (build_human.py): gear is modelled on him and moved to the woman's
 const MALE_AT = { head: [0, 1.97, 0.01], chest: [0, 1.80, 0], hips: [0, 1.10, 0] };
 for (const [s, x] of [['L', 1], ['R', -1]]) Object.assign(MALE_AT, { ['sh' + s]: [0.30 * x, 1.79, -0.01], ['el' + s]: [0.37 * x, 1.43, -0.03], ['wr' + s]: [0.41 * x, 1.13, 0], ['ht' + s]: [0.43 * x, 0.92, 0.02],
   ['hp' + s]: [0.11 * x, 1.08, 0], ['kn' + s]: [0.12 * x, 0.62, 0], ['an' + s]: [0.12 * x, 0.12, -0.02], ['toe' + s]: [0.12 * x, 0.03, 0.16] });
 const SWATCH = { hat: 'sw_hat', sho: 'sw_sho', wpn: 'sw_wpn', off: 'sw_off', neck: 'sw_neck', belt: 'sw_misc', spur: 'sw_misc' };
-// 0.61: build_human.py makes the head 1.05x (HEAD_SCALE there) about the head joint, so hats and the hair cut follow
+// 0.61: build_human.py makes the head 1.05x (HEAD_SCALE there) about the head joint, so hats and the hair cut follow.
+// The child's head is 0.9 of a grown one and a little narrower.
 const HEAD_SCALE = 1.05;
-const HAT_SCALE = { m: HEAD_SCALE, f: 0.93 * HEAD_SCALE };
+const HAT_SCALE = { m: HEAD_SCALE, f: 0.93 * HEAD_SCALE, c: 0.95 * 0.9 * HEAD_SCALE };
 const HAT_WRAP = { bonnet: -0.1, rebozo: -0.06, ironhelm: -0.05, fur: -0.02 };
-const GEAR_SCALE = { m: 1, f: 0.9 };
-// 0.61 the heroic reshape: bigger deltoids under the man's shoulder pieces, deeper chests under bolos and medallions,
-// longer heels behind the spurs. [scale, dx, dy, dz] per sex and gear kind, on top of the move to that rider's joints.
-// 0.62 what a woman holds sits up in her smaller fist: gear is scaled 0.9 about her wrist, her fist is closer than that
-const HAND_F = [1, 0, 0.023, 0];
-const FIT = { m: { sho: [1.16, 0, 0, 0], neck: [1, 0, -0.004, 0.022], spur: [1, 0, 0, -0.012] }, f: { neck: [1, 0, 0, 0.01], spur: [1, 0, 0, -0.008] } };
+const GEAR_SCALE = { m: 1, f: 0.88, c: 0.62 };
+// Gear is modelled on the old man (build_gear.py): these move and resize it on the 0.73 bodies. [scale, dx, dy, dz]
+// per sex and gear kind, on top of the move to that rider's joints. dx is toward the body's left (mirrored pieces flip it).
+// 0.62 what a woman or child holds sits up in the smaller fist: gear is scaled about the wrist, the fist is closer than that
+const HAND_FIT = { f: [1, 0, 0.022, 0], c: [1, 0, 0.040, 0] };
+const FIT = {
+  m: { sho: [1.1, 0.014, 0.018, 0], neck: [1, 0, -0.004, 0.040], belt: [1, 0.012, 0, 0], spur: [1, 0, 0, -0.012] },
+  f: { sho: [1, -0.004, 0.004, 0], neck: [1, 0, -0.004, 0.066], belt: [1, 0.082, -0.02, 0], spur: [1, 0, 0, -0.008] },
+  c: { sho: [1, 0, 0, 0], neck: [1, 0, 0, 0.004], belt: [1, -0.035, 0, 0], spur: [1, 0, 0, 0] },
+};
 const geoCache = new Map(), texCache = new Map();
 const LRU_MAX = 72;
 function lru(map, key, make, dispose) {
@@ -111,12 +120,12 @@ function lru(map, key, make, dispose) {
 
 // which pieces a spec calls for
 function pieces(R, spec) {
-  const L = D.LOOK, lk = spec.look, sex = R.sex, gv = spec.gv || {};
+  const L = D.LOOK, lk = spec.look, sex = spec.sex === 'f' ? 'f' : 'm', gv = spec.gv || {};
   const P = ['body'];
   if (!spec.headless) {
     P.push('head');
     const hk = L.hair[sex][lk[4]]; if (hk && R.parts['hair_' + hk]) P.push('hair_' + hk);
-    const bk = (L.beards[sex] || [])[lk[6]]; if (bk && R.parts['beard_' + bk]) P.push('beard_' + bk);
+    const bk = !spec.child && (L.beards[sex] || [])[lk[6]]; if (bk && R.parts['beard_' + bk]) P.push('beard_' + bk);
   }
   if (gv.back) P.push('geo_coat');
   if (gv.chest && (gv.chest[0] === 'robe' || gv.chest[0] === 'dress') || gv.legs && gv.legs[0] === 'skirt') P.push('geo_robe');
@@ -141,20 +150,38 @@ function attachments(spec) {
   if (gv.feet && gv.feet[0] === 'spurred') { add('spur_L'); add('spur_R'); }
   return out;
 }
+// the body's triangles that the duster's sleeves or the tall boots do not cover (found by their place in the atlas)
+function uncovered(R, P, coat, boots) {
+  const reg = R.H.reg, idx = P.idx, out = [];
+  const bandT = (g, a) => 1 - ((P.uv[a * 2 + 1] * 512 - g[1]) / g[3] - 0.03) / 0.94;
+  const within = (g, t, lo, hi) => {
+    let cx = 0, cy = 0; for (const a of t) { cx += P.uv[a * 2] * 512 / 3; cy += P.uv[a * 2 + 1] * 512 / 3; }
+    return cx > g[0] && cx < g[0] + g[2] && cy > g[1] && cy < g[1] + g[3] && t.every(a => { const b = bandT(g, a); return b >= lo && b <= hi; });
+  };
+  for (let i = 0; i < idx.length; i += 3) {
+    const t = [idx[i], idx[i + 1], idx[i + 2]];
+    if (coat && (within(reg.uarm, t, -1, 2) || within(reg.larm, t, 0.18, 2))) continue;
+    if (boots && within(reg.lleg, t, -1, 0.80)) continue;
+    out.push(t[0], t[1], t[2]);
+  }
+  return out;
+}
 function buildGeometry(R, spec) {
   const L = D.LOOK, lk = spec.look, PN = pieces(R, spec), AT = attachments(spec);
   // face shape and build, baked from the shape keys
-  const mw = Object.assign({}, L.faces[lk[3]] || {}); if (lk[9] === 1) mw.heavy = 1; if (lk[9] === 2) mw.lean = 1;
+  const mw = Object.assign({}, L.faces[lk[3]] || {}); mw['man' + (lk[3] | 0)] = 1; if (lk[9] === 1) mw.heavy = 1; if (lk[9] === 2) mw.lean = 1;   // man0..6: the man's own bone structure per face (build_human.py MEN; others have no such key)
   const hatOn = !!(spec.gv && spec.gv.head) && !spec.headless;
   // hats that wrap the head (a bonnet, a shawl, a helmet, a fur cap) hide the hair down their sides as well
-  const cut = R.at.head[1] + (2.185 - 1.97 + (HAT_WRAP[hatOn && spec.gv.head[0]] || 0)) * HAT_SCALE[R.sex === 'f' ? 'f' : 'm'];
+  const cut = R.at.head[1] + (2.185 - 1.97 + (HAT_WRAP[hatOn && spec.gv.head[0]] || 0)) * HAT_SCALE[R.sex];
   let nv = 0, ni = 0;
   const keep = {};
+  const coat = PN.indexOf('geo_coat') >= 0, boots = PN.indexOf('geo_boots') >= 0;
   for (const k of PN) {
     const P = R.parts[k]; nv += P.n;
+    if (k === 'body' && (coat || boots)) { keep[k] = uncovered(R, P, coat, boots); ni += keep[k].length; continue; }
     if (hatOn && k.indexOf('hair_') === 0) {   // a hat hides the hair under its crown
       const idx = P.idx, kept = [];
-      for (let i = 0; i < idx.length; i += 3) { const y = Math.min(P.pos[idx[i] * 3 + 1], P.pos[idx[i + 1] * 3 + 1], P.pos[idx[i + 2] * 3 + 1]); if (y < cut) kept.push(idx[i], idx[i + 1], idx[i + 2]); }
+      for (let i = 0; i < idx.length; i += 3) { const y = Math.max(P.pos[idx[i] * 3 + 1], P.pos[idx[i + 1] * 3 + 1], P.pos[idx[i + 2] * 3 + 1]); if (y < cut + 0.008) kept.push(idx[i], idx[i + 1], idx[i + 2]); }
       keep[k] = kept; ni += kept.length;
     } else ni += P.idx.length;
   }
@@ -162,7 +189,7 @@ function buildGeometry(R, spec) {
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3), emi = new Float32Array(nv), sway = new Float32Array(nv);
   const si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4), index = new Uint32Array(ni);
   let v0 = 0, i0 = 0;
-  const swayLo = 1.36 * R.fz;
+  const swayLo = R.sex === 'c' ? 0.9 : 1.36 * R.fz;
   for (const k of PN) {
     const P = R.parts[k];
     pos.set(P.pos, v0 * 3); nor.set(P.nor, v0 * 3); uv.set(P.uv, v0 * 2); si.set(P.j, v0 * 4); sw.set(P.w, v0 * 4);
@@ -180,14 +207,15 @@ function buildGeometry(R, spec) {
     if (mirror) { bone = bone.replace('.L', '.R'); anchor = anchor.replace(/L$/, 'R'); }
     const jb = R.jointOf[bone] != null ? R.jointOf[bone] : R.jointOf.head;
     const amale = MALE_AT[M.anchor] || [0, 0, 0], af = R.at[anchor] || amale;   // the gear was modelled on the man
-    const sx = R.sex === 'f' ? 'f' : 'm', fit = (sx === 'f' && /^hand\./.test(M.bone) ? HAND_F : FIT[sx][cat]) || [1, 0, 0, 0];
-    const s = (cat === 'hat' ? HAT_SCALE[sx] : (sx === 'f' ? GEAR_SCALE.f : 1)) * fit[0];
+    const sx = R.sex, fit = (HAND_FIT[sx] && /^hand\./.test(M.bone) ? HAND_FIT[sx] : FIT[sx][cat]) || [1, 0, 0, 0];
+    const s = (cat === 'hat' ? HAT_SCALE[sx] : GEAR_SCALE[sx]) * fit[0];
+    const fx = mirror || /(R|_R)$/.test(k) || /\.R$/.test(bone) ? -fit[1] : fit[1];
     for (let i = 0; i < M.n; i++) {
       let x = M.pos[i * 3], y = M.pos[i * 3 + 1], z = M.pos[i * 3 + 2], nx = M.nor[i * 3], ny = M.nor[i * 3 + 1], nz = M.nor[i * 3 + 2];
       x = (x - amale[0]) * s; y = (y - amale[1]) * s; z = (z - amale[2]) * s;
       if (mirror) { x = -x; nx = -nx; }
       const b = (v0 + i) * 3;
-      pos[b] = af[0] + x + (mirror ? -fit[1] : fit[1]); pos[b + 1] = af[1] + y + fit[2]; pos[b + 2] = af[2] + z + fit[3];
+      pos[b] = af[0] + x + fx; pos[b + 1] = af[1] + y + fit[2]; pos[b + 2] = af[2] + z + fit[3];
       nor[b] = nx; nor[b + 1] = ny; nor[b + 2] = nz;
       uv[(v0 + i) * 2] = (sr[0] + sr[2] * M.uv[i * 2]) / 512; uv[(v0 + i) * 2 + 1] = (sr[1] + sr[3] * M.uv[i * 2 + 1]) / 512;
       const sh = M.ce[i * 2] / 255; col[b] = col[b + 1] = col[b + 2] = sh;
@@ -200,6 +228,9 @@ function buildGeometry(R, spec) {
     }
     v0 += M.n; i0 += M.idx.length;
   }
+  // head, neck, hair and beard read the larger paintings in the strip under the atlas (human-paint.js remap)
+  const HP = window.HUMAN_PAINT;
+  for (let i = 0; i < nv; i++) { const m = HP.remap(uv[i * 2] * 512, uv[i * 2 + 1] * 512); uv[i * 2] = m[0] / HP.W; uv[i * 2 + 1] = m[1] / HP.H; }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2));
   g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('emi', new T.BufferAttribute(emi, 1)); g.setAttribute('sway', new T.BufferAttribute(sway, 1));
@@ -241,16 +272,36 @@ function material(tex) {
         totalEmissiveRadiance += diffuseColor.rgb * vEmi + diffuseColor.rgb * glowM * 1.8;
         // a painted rim light, as WoW's characters carry: the edges catch the sky
         float rim = pow(1.0 - abs(vNw.z), 3.0);
-        totalEmissiveRadiance += diffuseColor.rgb * rim * 0.22;`);
+        totalEmissiveRadiance += diffuseColor.rgb * rim * 0.22;
+        // 0.73 faces and hair are never lost in shadow: they sit in the strip under the atlas (v > 512/832)
+        #ifdef USE_MAP
+        if (vMapUv.y > 0.6154) {
+          float toCam = clamp(abs(vNw.z), 0.0, 1.0);
+          float key = max(dot(vNw * (gl_FrontFacing ? 1.0 : -1.0), vec3(-0.30, 0.52, 0.80)), 0.0);
+          if (vMapUv.x < 0.75) {   // skin: a soft fill from the camera, a sheen that reads on every tone
+            float dk = clamp((0.16 - dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) / 0.14, 0.0, 1.0);   // the deeper tones get more of both
+            totalEmissiveRadiance += diffuseColor.rgb * dk * (0.10 + 0.22 * toCam) + vec3(0.030, 0.019, 0.014) * dk * pow(key, 2.0);
+            totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.94, 0.9) * (0.10 + 0.16 * toCam) + vec3(0.007, 0.004, 0.003) * toCam;
+            totalEmissiveRadiance += vec3(0.042, 0.026, 0.020) * pow(key, 5.0) + vec3(0.012, 0.012, 0.030) * rim;
+          } else {                 // hair and beard: a band of shine and a cool edge, so dark hair keeps its form
+            totalEmissiveRadiance += diffuseColor.rgb * (0.10 + 0.16 * toCam);
+            totalEmissiveRadiance += (diffuseColor.rgb * 0.9 + 0.012) * pow(key, 7.0) * 0.55 + (diffuseColor.rgb * 0.5 + vec3(0.016, 0.014, 0.030)) * rim;
+          }
+        }
+        #endif`);
   };
-  m.customProgramCacheKey = () => 'human062';
+  m.customProgramCacheKey = () => 'human074';
   return m;
 }
 function texture(R, spec, size) {
-  const key = size + '|' + R.sex + '|' + spec.look.join(',') + '|' + JSON.stringify(spec.gv || {}) + '|' + [spec.shirt, spec.pants, spec.belt, spec.kerchief, spec.undead ? 1 : 0, spec.skinCol, spec.glow].join(',');
+  const key = size + '|' + R.sex + '|' + spec.look.join(',') + '|' + JSON.stringify(spec.gv || {}) + '|' + [spec.shirt, spec.pants, spec.belt, spec.kerchief, spec.undead ? 1 : 0, spec.skinCol, spec.glow, spec.child ? 1 : 0, spec.sex].join(',');
   return lru(texCache, key, () => {
-    const cv = document.createElement('canvas'); cv.width = cv.height = size;
-    try { window.HUMAN_PAINT.paint(cv, Object.assign({ sex: R.sex, seed: key.length * 131 }, spec), R.H); } catch (e) { console.warn('paint', e); }
+    const cv = document.createElement('canvas'); cv.width = size; cv.height = Math.round(size * window.HUMAN_PAINT.H / window.HUMAN_PAINT.W);
+    let ps = Object.assign({ sex: spec.sex === 'f' ? 'f' : 'm', seed: key.length * 131 }, spec);
+    if (spec.child) {   // no stubble, no paint on a child's face
+      const lk = spec.look.slice(), marks = D.LOOK.marks[ps.sex]; lk[6] = 0; if (/Rouge|Beauty/.test(marks[lk[8]] || '')) lk[8] = 0; ps = Object.assign(ps, { look: lk });
+    }
+    try { window.HUMAN_PAINT.paint(cv, ps, R.H); } catch (e) { console.warn('paint', e); }
     const t = new T.CanvasTexture(cv); t.flipY = false; t.colorSpace = T.SRGBColorSpace || t.colorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter;
     return t;
   }, (t) => t.dispose());
@@ -267,10 +318,13 @@ function weaponClip(gv) {
   if (/lantern|censer|galvrod|leyden|raven|hexdoll|tesla/.test(w)) return 'cast';
   return 'swing';
 }
+// which body a spec wears: the man, the woman, or the child
+const bodyOf = (spec) => spec.child === true ? 'c' : spec.sex === 'f' ? 'f' : 'm';
 G.humanBuild = function (spec) {
-  const sex = spec.sex === 'f' ? 'f' : 'm', R = ready(sex);
-  if (!R || !gearA) return null;
-  const key = sex + '|' + spec.look.join(',') + '|' + JSON.stringify(spec.gv || {}) + '|' + (spec.headless ? 1 : 0) + (spec.mask ? 1 : 0) + (spec.undead ? 1 : 0) + (spec.ash ? 1 : 0) + (spec.kerchief || '');
+  const sex = bodyOf(spec), R = ready(sex);
+  if (!R) { if (sex === 'c') load('c'); return null; }
+  if (!gearA) return null;
+  const key = sex + '|' + spec.look.join(',') + '|' + JSON.stringify(spec.gv || {}) + '|' + (spec.headless ? 1 : 0) + (spec.mask ? 1 : 0) + (spec.undead ? 1 : 0) + (spec.ash ? 1 : 0) + (spec.kerchief || '') + (spec.sex === 'f' ? 'f' : 'm');
   const geo = lru(geoCache, key, () => buildGeometry(R, spec), (g) => g.dispose());
   const tex = texture(R, spec, spec.size || 256);
   const root = new T.Group(), body = new T.Group(), inner = new T.Group(); root.add(body); body.add(inner);
@@ -294,7 +348,7 @@ G.humanBuild = function (spec) {
   for (const [k, x, y] of PROXY) { const o = new T.Group(); o.position.set(x, y, 0); body.add(o); rig[k] = o; }
   body.userData.rig = rig; root.userData.body = body;
   const Hs = { R, mixer, act, cur: { L: 'L_idle', U: 'U_idle' }, spd: 0, lp: null, acc: 0, mat, bones: byName, inner, wclip: weaponClip(spec.gv), one: null, oneT: 0, latched: false, spec, rig, hunch: spec.hunch ? 0.35 : 0 };
-  root.userData.human = Hs; root.userData.h = (sex === 'f' ? 2.2 : 2.36) + (spec.gv && spec.gv.head ? 0.12 : 0);
+  root.userData.human = Hs; root.userData.h = (sex === 'f' ? 2.2 : sex === 'c' ? 1.6 : 2.36) + (spec.gv && spec.gv.head ? 0.12 : 0);
   root.userData.tris = geo.userData.tris;
   // props held by townsfolk and lamps carried by lamplighters
   props(Hs, spec);
@@ -422,6 +476,7 @@ G.humanSpecFromOld = function (o, info) {
     kerchief: o.kerchief != null ? hex(o.kerchief) : undefined, undead: !!o.undead, hunch: !!o.hunch, mask: o.look === 'mask', ash: !!o.ash, prop: o.prop,
     lampLight: o.lamp ? hex(o.lampCol || 0xffb040) : undefined, glow: o.lamp ? hex(o.lampCol || 0xffb040) : undefined, size: info && info.k === 'p' ? 512 : 256 };
   if (o.undead) spec.skinCol = '#9aa88e';
+  if (o.child || (info && info.child)) spec.child = true;
   return spec;
 };
 // a player: their own look and the gear they wear (info.lk, info.gv from the server)
@@ -437,7 +492,7 @@ G.humanModel = function (o, info) {
   if (info && info.k === 'p') spec = G.humanSpecForPlayer(info);
   else spec = G.humanSpecFromOld(o, info);
   if (info && info.k === 'm' && D.MOBS[info.ty] && D.MOBS[info.ty].headless) spec.headless = true;
-  if (!ready(spec.sex) || !gearA) { load(spec.sex); return null; }
+  if (!ready(bodyOf(spec)) || !gearA) { load(bodyOf(spec)); return null; }
   const m = G.humanBuild(spec);
   return m;
 };

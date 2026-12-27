@@ -11,7 +11,7 @@ const D = WWD, W = WWW;
 const G = (typeof GFX !== 'undefined' ? GFX : window.GFX);
 if (!G || !G.rx || !G.rx.east || !G.rx.south || !G.rx.georgia || !G.rx.drawPhoenixBuilding) return;
 const T = THREE, { placer, instancer, vcol } = G.rx;
-const E = G.rx.east, Sx = G.rx.south, GA = G.rx.georgia;
+const E = G.rx.east, Sx = G.rx.south, GA = G.rx.georgia, K3 = G.rx.pulp;
 const sat = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
 const TX = G.TEXSETS; if (TX) TX.tombstone = ['sand', 'redrock', 'scrub', 'road', 'ash'];
 if (G.TREE_STYLE) G.TREE_STYLE.tombstone = { elm: 'cottonwood', oak: 'cottonwood', scrub: 'scruboak', desertscrub: ['pricklypear', 'cholla', 'ocotillo', 'ocotillo', 'barrel'] };
@@ -38,10 +38,9 @@ function tbSplat(x, z, h, sl, o) {
 // a headframe: two-post gallows frame with braces, a sheave wheel on top, a hoist house behind
 function headframe(b, glow, hf, x, z, a) {
   const y = hf(x, z), ca = Math.cos(a), sa = Math.sin(a), P = (u, v) => [x + u * ca - v * sa, z + u * sa + v * ca];
-  for (const u of [-1.6, 1.6]) { const [px, pz] = P(u, 0); b.box(px, y + 6, pz, 0.45, 12, 0.45, 0x5a4a38, -a); const [bx, bz] = P(u, -3.2); b.box(bx, y + 5, bz, 0.35, 11.2, 0.35, 0x5a4a38, -a, 0.3); }
-  for (const h of [4, 8, 11.6]) { const [px, pz] = P(0, 0); b.box(px, y + h, pz, 3.6, 0.3, 0.4, 0x4a3a2a, -a); }
-  { const [px, pz] = P(0, 0); b.geo(new T.TorusGeometry(1.2, 0.12, 5, 14), px, y + 12.4, pz, 1, 1, 1, 0x3a3a3a, -a + Math.PI / 2); b.box(px, y + 1.2, pz, 2.6, 2.4, 2.6, 0x2a2420, -a); }
-  { const [hx, hz] = P(0, -9); b.box(hx, y + 2.4, hz, 6, 4.8, 5, 0x7a6a52, -a); b.box(hx, y + 5.2, hz, 6.6, 0.4, 5.6, 0x4a4038, -a); b.cyl(hx + 2, y + 7.5, hz - 1.5, 0.35, 6, 0x2a2a2a, 8); glow.box(hx, y + 2.2, hz + 2.55, 1.0, 0.8, 0.1, 0xffc070); }
+  K3.headframe(b, glow, x, y, z, -a, { H: 11.5 });
+  const [hx, hz] = P(0, -9), hy = hf(hx, hz); K3.shack(b, glow, hx, hy, hz, -a, 6, 4.2, 5, { roof: 0x7a5a50, skull: true });
+  const [sx, sz] = P(3.9, -10.4); K3.stack(b, sx, hy, sz, 0.45, 9.5);
 }
 function buildTombstone(group, R) {
   const hf = R.height, r = D.rng(1879), map = 'tombstone', WY = W.TB_WATER;
@@ -50,7 +49,7 @@ function buildTombstone(group, R) {
   const b = new G.Builder(), glow = new G.Builder(), lights = { n: 0 };
   for (const B of R.buildings) G.rx.drawPhoenixBuilding(B, b, glow, hf, r, lights, group);
   // boardwalks and awnings along Allen Street
-  for (const s of [-1, 1]) { const z = s * 6.6, y = hf(0, z); b.box(-2, y + 0.18, z, 140, 0.25, 3, 0x6a5038); for (let x = -70; x <= 68; x += 6) b.box(x, y + 1.6, z + s * 1.3, 0.18, 3.0, 0.18, 0x4a3828); b.box(-2, y + 3.1, z, 140, 0.18, 3.2, 0x5a4430); }
+  for (const s of [-1, 1]) { const z = s * 6.6, y = hf(0, z); b.box(-2, y + 0.18, z, 140, 0.25, 3, 0x6a5038); for (let x = -70; x <= 68; x += 6) { b.box(x, y + 1.6, z + s * 1.3, 0.2, 3.0, 0.2, 0x4a3828); for (const u of [-1, 1]) K3.beam(b, x, y + 2.45, z + s * 1.3, x + u * 0.65, y + 3.05, z + s * 1.3, 0.11, 0x6a4a30); } b.box(-2, y + 3.1, z, 140, 0.18, 3.2, 0x5a4430); }
   // the San Pedro: shallow brown water down its bed
   { const pos = [], idx = []; let k = 0;
     for (let z = -340; z <= 340; z += 8) { const x = W.TB_RIVER(z); pos.push(x - 7, WY, z, x + 7, WY, z); if (k) idx.push(k * 2 - 2, k * 2 - 1, k * 2, k * 2 - 1, k * 2 + 1, k * 2); k++; }
@@ -58,36 +57,39 @@ function buildTombstone(group, R) {
     const m = new T.Mesh(g, new T.MeshPhongMaterial({ color: 0x6a6448, specular: 0x9a9a80, shininess: 50, emissive: 0x0a0a06, transparent: true, opacity: 0.88 })); m.receiveShadow = true; group.add(m); }
   // the spur line west out of the depot, toward Benson
   E.rails(b, hf, [[-90, -32], [-160, -40], [-230, -46], [-340, -50]], 1.6);
-  { const x = -96, z = -52, y = hf(x, z); for (const s of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.box(x + s[0] * 1.6, y + 3, z + s[1] * 1.6, 0.3, 6, 0.3, 0x5a4430); b.cyl(x, y + 7.6, z, 2.6, 3.2, 0x6a5038, 12); b.cyl(x, y + 9.4, z, 2.8, 0.4, 0x3a3028, 12, 0.4); }
+  { const x = -96, z = -52, y = hf(x, z); K3.tank(b, x, y, z, 2.6, 6, {}); }
   for (let x = -330; x < 80; x += 26) { const z = -60, y0 = hf(x, z); b.box(x, y0 + 4, z, 0.3, 8, 0.3, 0x4a3a2c); b.box(x, y0 + 7.5, z, 2.4, 0.2, 0.2, 0x4a3a2c); }
   // the mines: headframes, hoist houses, grey waste dumps, ore cars on a trestle
   W.TB_MINES.forEach(([mx, mz], i) => headframe(b, glow, hf, mx, mz, i * 0.6 - 0.3));
-  for (const [mx, mz] of W.TB_MINES) for (let k = 0; k < 3; k++) { const x = mx + 8 + k * 5, z = mz + 10 + k * 3, y = hf(x, z); b.geo(E.CONE8, x, y + 1.4, z, 4 + k, 2.8 + k * 0.5, 4 + k, 0x8a8278, k); }
+  for (const [mx, mz] of W.TB_MINES) for (let k = 0; k < 3; k++) { const x = mx + 8 + k * 5, z = mz + 10 + k * 3, y = hf(x, z); b.geo(E.CONE8, x, y + 1.4, z, 4 + k, 2.8 + k * 0.5, 4 + k, 0x8a8278, k); for (let i = 0; i < 6; i++) { const t = i * 1.05 + k, d = (4 + k) * (0.45 + (i % 3) * 0.28); K3.rock(b, x + Math.cos(t) * d, y + 0.35 + (i % 3 === 0 ? 1.1 : 0), z + Math.sin(t) * d, 0.7, 0.55, 0.7, i % 3 ? 0x8a8278 : 0xa89880, t); } }
   // the Toughnut's lower adit: a timbered portal in the bench, rails running out of it
   { const D0 = W.TB_DOOR, y = hf(D0.x, D0.z);
     b.box(D0.x, y + 4, D0.z + 3, 10, 8, 4, 0x8a7e6a); b.box(D0.x, y + 1.6, D0.z + 1.1, 3.6, 3.2, 0.2, 0x0a0806);
     for (const s of [-1, 1]) b.box(D0.x + s * 2.0, y + 1.8, D0.z + 0.9, 0.45, 3.6, 0.45, 0x5a4430); b.box(D0.x, y + 3.7, D0.z + 0.9, 4.6, 0.5, 0.5, 0x5a4430);
     for (let k = 0; k < 6; k++) { b.box(D0.x - 0.6, y + 0.1, D0.z - k * 1.8, 0.12, 0.12, 1.8, 0x3a3a3e); b.box(D0.x + 0.6, y + 0.1, D0.z - k * 1.8, 0.12, 0.12, 1.8, 0x3a3a3e); }
-    b.box(D0.x + 1.8, y + 0.7, D0.z - 6, 1.4, 1.0, 2.0, 0x4a4040); glow.box(D0.x - 2.6, y + 2.8, D0.z + 0.6, 0.35, 0.45, 0.35, 0xffc070); }
+    K3.orecar(b, D0.x, y + 0.1, D0.z - 6, 0, 0x8a8a9a); K3.skull(b, D0.x, y + 4.35, D0.z + 0.6, Math.PI, 1.4);
+    for (const s of [-1, 1]) for (let k = 0; k < 5; k++) K3.rock(b, D0.x + s * (2.9 + (k % 2) * 1.1), y + 0.6 + k * 1.5, D0.z + 1.4, 1.3, 1.1, 1.0, 0x9a8a70, k * 2 + s);
+    for (let k = -2; k <= 2; k++) K3.rock(b, D0.x + k * 2.1, y + 7.9 + (k & 1) * 0.3, D0.z + 2, 1.6, 1.0, 1.6, 0x8a7a64, k); glow.box(D0.x - 2.6, y + 2.8, D0.z + 0.6, 0.35, 0.45, 0.35, 0xffc070); }
   // Boothill: wooden crosses and rock cairns inside a rail fence
   { const [bx, bz] = W.TB_BOOT;
-    for (let i = 0; i < 44; i++) { const x = bx - 12 + (i % 11) * 2.3 + (r() - 0.5) * 0.5, z = bz - 8 + Math.floor(i / 11) * 4, y = hf(x, z); b.box(x, y + 0.25, z + 0.9, 0.9, 0.5, 1.8, 0x8a7a68, r()); if (r() < 0.75) { b.box(x, y + 0.8, z, 0.12, 1.6, 0.12, 0x6a5a44, (r() - 0.5) * 0.3); b.box(x, y + 1.2, z, 0.7, 0.12, 0.1, 0x6a5a44); } }
-    for (const [x0, z0, x1, z1] of [[-15, -11, 15, -11], [-15, 9, 15, 9], [-15, -11, -15, 9], [15, -11, 15, 9]]) { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / 2.4); for (let k = 0; k <= n; k++) { const x = bx + x0 + (x1 - x0) * k / n, z = bz + z0 + (z1 - z0) * k / n; b.box(x, hf(x, z) + 0.6, z, 0.15, 1.2, 0.15, 0x5a4a38); }
-      const mx = bx + (x0 + x1) / 2, mz = bz + (z0 + z1) / 2; b.box(mx, hf(mx, mz) + 1.0, mz, Math.abs(x1 - x0) + 0.2, 0.1, Math.abs(z1 - z0) + 0.2, 0x5a4a38); } }
+    for (let i = 0; i < 44; i++) { const x = bx - 12 + (i % 11) * 2.3 + (r() - 0.5) * 0.5, z = bz - 8 + Math.floor(i / 11) * 4, y = hf(x, z); const a = r(); for (let k = 0; k < 3; k++) K3.rock(b, x + (k - 1) * 0.08, y + 0.14, z + 0.45 + k * 0.52, 0.5 - k * 0.04, 0.3, 0.36, k % 2 ? 0xa89478 : 0x8a7860, a * 6 + k); if (r() < 0.75) K3.grave(b, x, y, z, i); }
+    for (const [x0, z0, x1, z1] of [[-15, -11, 15, -11], [15, 9, -15, 9], [-15, 9, -15, -11], [15, -11, 15, 9]]) K3.fence(b, hf, bx + x0, bz + z0, bx + x1, bz + z1, null, { skull: true, bay: 2.6 });
+    for (const s of [-1, 1]) b.box(bx + s * 2.4, hf(bx, bz + 11) + 1.8, bz + 11, 0.3, 3.6, 0.3, 0x5a4430); { const y = hf(bx, bz + 11); b.box(bx, y + 3.7, bz + 11, 5.6, 0.3, 0.3, 0x5a4430); b.box(bx, y + 3.15, bz + 11, 3.2, 0.7, 0.1, 0x8a6a48); K3.skull(b, bx, y + 4.15, bz + 11.1, 0, 1.2); } }
   // Charleston's and Contention's mills: tall stacks and ore bins
-  for (const [cx, cz] of [W.TB_CHARLESTON, W.TB_CONTENTION]) { const x = cx - 22, z = cz - 18, y = hf(x, z); b.cyl(x, y + 7, z, 0.8, 14, 0x6a4a3a, 10, 0.6); b.box(cx - 4, y + 1.6, cz - 22, 6, 3.2, 4, 0x5a4a38); }
+  for (const [cx, cz] of [W.TB_CHARLESTON, W.TB_CONTENTION]) { const x = cx - 22, z = cz - 18, y = hf(x, z); K3.stack(b, x, y, z, 0.8, 14, 0x7a4a36); K3.shack(b, glow, cx - 4, hf(cx - 4, cz - 22), cz - 22, 0, 6, 3.2, 4, { roof: 0x6a4a40 }); }
   // the line shack: corral rails, whiskey barrels, the Cowboys' fire
   { const [hx, hz] = W.TB_HIDEOUT;
-    for (let k = 0; k < 18; k++) { const a = k / 18 * 6.28, x = hx + 10 + Math.cos(a) * 9, z = hz + 8 + Math.sin(a) * 7; b.box(x, hf(x, z) + 0.7, z, 0.18, 1.4, 0.18, 0x5a4430); }
-    for (let k = 0; k < 10; k++) { const x = hx - 14 + (k % 5) * 1.2, z = hz + 8 + Math.floor(k / 5) * 1.2; b.cyl(x, hf(x, z) + 0.55, z, 0.45, 1.1, 0x6a4a2a, 8, 0.4); }
+    for (let k = 0; k < 18; k++) { const a = k / 18 * 6.28, x = hx + 10 + Math.cos(a) * 9, z = hz + 8 + Math.sin(a) * 7; b.box(x, hf(x, z) + 0.7, z, 0.18, 1.4, 0.18, 0x5a4430); const a1 = (k + 1) / 18 * 6.28, x1 = hx + 10 + Math.cos(a1) * 9, z1 = hz + 8 + Math.sin(a1) * 7; if (k !== 9) K3.beam(b, x, hf(x, z) + 1.15, z, x1, hf(x1, z1) + 1.15 - (k % 3) * 0.14, z1, 0.14, 0x7a5a3a); }
+    for (let k = 0; k < 10; k++) { const x = hx - 14 + (k % 5) * 1.2, z = hz + 8 + Math.floor(k / 5) * 1.2; K3.barrel(b, x, hf(x, z), z, 0.45, 1.1); }
     glow.cyl(hx - 4, hf(hx - 4, hz + 12) + 0.25, hz + 12, 0.8, 0.4, 0xff7020, 8);
     if (lights.n < 4) { const l = new T.PointLight(0xff8030, 22, 20, 2); l.position.set(hx - 4, hf(hx - 4, hz + 12) + 2, hz + 12); group.add(l); G.townLights.push(l); lights.n++; } }
   // the Dragoons' granite: rounded boulder stacks
-  for (const k of W.TB_ROCKS) { const y = hf(k[0], k[1]) - 0.6; b.geo(new T.DodecahedronGeometry(1, 1), k[0], y + k[4] * 0.42, k[1], k[2] * 0.6, k[4] * 0.5, k[3] * 0.6, 0xa89888, r()); b.geo(new T.DodecahedronGeometry(1, 1), k[0] + 1, y + k[4] * 0.95, k[1] - 0.5, k[2] * 0.35, k[4] * 0.3, k[3] * 0.35, 0xb0a090, r()); }
+  for (const k of W.TB_ROCKS) { const y = hf(k[0], k[1]) - 0.6; K3.rock(b, k[0], y + k[4] * 0.42, k[1], k[2] * 0.6, k[4] * 0.5, k[3] * 0.6, 0xb09880, r() * 6); K3.rock(b, k[0] + 1, y + k[4] * 0.95, k[1] - 0.5, k[2] * 0.35, k[4] * 0.3, k[3] * 0.35, 0xc0a488, r() * 6); K3.rock(b, k[0] - k[2] * 0.45, y + k[4] * 0.15, k[1] + k[3] * 0.3, k[2] * 0.25, k[4] * 0.2, k[3] * 0.25, 0x9a8470, k[0]); }
   // the Black Sink: Arriaga's camp at the rim, tents and a fire
-  { const [cx, cz] = W.TB_CAMP; for (const [dx, dz, a] of [[-4, -3, 0.2], [5, -4, -0.5], [-2, 5, 1.3]]) GA.tent(b, hf, cx + dx, cz + dz, a, 0xd8d0b8);
-    glow.cyl(cx + 1, hf(cx + 1, cz) + 0.25, cz, 0.7, 0.4, 0xff8030, 8); b.box(cx + 6, hf(cx + 6, cz + 4) + 0.8, cz + 4, 1.6, 1.6, 1.0, 0x6a5038);
+  { const [cx, cz] = W.TB_CAMP; for (const [dx, dz, a] of [[-4, -3, 0.2], [5, -4, -0.5], [-2, 5, 1.3]]) K3.tent(b, hf, cx + dx, cz + dz, a, 0xd8d0b8);
+    glow.cyl(cx + 1, hf(cx + 1, cz) + 0.25, cz, 0.7, 0.4, 0xff8030, 8); K3.crate(b, cx + 6, hf(cx + 6, cz + 4), cz + 4, 1.2, 0.4);
     if (lights.n < 4) { const l = new T.PointLight(0xffa050, 20, 18, 2); l.position.set(cx + 1, hf(cx + 1, cz) + 2, cz); group.add(l); G.townLights.push(l); lights.n++; } }
+  K3.paint(b, hf);
   const m = b.mesh(); m.castShadow = true; m.receiveShadow = true; group.add(m);
   group.add(glow.mesh(G.glowMat));
   const inst = instancer(group), place = placer(r, hf, map);
@@ -104,13 +106,11 @@ function buildTombstone(group, R) {
   const scrubGeo = new T.BufferGeometry(); scrubGeo.userData.tree = 'desertscrub';
   inst(scrubGeo, new T.MeshLambertMaterial({ color: 0xffffff }), place(520, (x, z) => open(x, z) && riv(x, z) > 24), (o, p) => { o.position.set(p[0], hf(p[0], p[1]) - 0.05, p[1]); const s = 0.9 + r() * 0.6; o.scale.set(s, s, s); o.rotation.y = r() * 6.28; });
   // creosote and bunch grass
-  const bush = new T.IcosahedronGeometry(1, 0); bush.translate(0, 0.6, 0);
-  inst(bush, G.windMatFor(0xffffff), place(2400, (x, z) => open(x, z) && riv(x, z) > 12), (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) - 0.2, p[1]); const s = 0.35 + r() * 0.7; o.scale.set(s, s * 0.7, s); o.rotation.y = r() * 6.28; const g = r() < 0.5; c.setRGB(g ? 0.62 : 0.42, g ? 0.56 : 0.46, g ? 0.3 : 0.24); });
+  inst(K3.bushGeo(), G.rx.vcol(G.windMatFor(0xffffff)), place(2400, (x, z) => open(x, z) && riv(x, z) > 12), (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) - 0.2, p[1]); const s = 0.35 + r() * 0.7; o.scale.set(s, s * 0.7, s); o.rotation.y = r() * 6.28; const g = r() < 0.5; c.setRGB(g ? 0.62 : 0.42, g ? 0.56 : 0.46, g ? 0.3 : 0.24); });
   // bunch grass, gold on the flats: open five-sided tufts, cheap enough to scatter thick
-  const tuft = new T.ConeGeometry(0.32, 0.75, 5, 1, true); tuft.translate(0, 0.33, 0);
-  inst(tuft, G.windMatFor(0xffffff), place(3200, (x, z) => open(x, z) && riv(x, z) > 9 && rockK(x, z) < 0.5), (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) - 0.05, p[1]); const s = 0.6 + r() * 0.8; o.scale.set(s, s * (0.8 + r() * 0.6), s); o.rotation.y = r() * 6.28; const v = 0.85 + r() * 0.3; c.setRGB(0.74 * v, 0.62 * v, 0.34 * v); });
+  inst(K3.tuftGeo(0.38, 0.78, 5), G.rx.vcol(G.windMatFor(0xffffff)), place(3200, (x, z) => open(x, z) && riv(x, z) > 9 && rockK(x, z) < 0.5), (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) - 0.05, p[1]); const s = 0.6 + r() * 0.8; o.scale.set(s, s * (0.8 + r() * 0.6), s); o.rotation.y = r() * 6.28; const v = 0.85 + r() * 0.3; c.setRGB(0.74 * v, 0.62 * v, 0.34 * v); });
   // granite and caliche rocks; black glass in the Sink, faintly red where the light catches it
-  inst(new T.DodecahedronGeometry(1, 0), new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), place(700, (x, z) => !town(x, z) && !W.blocked(x, z, 1, map) && (rockK(x, z) > 0.25 || r() < 0.08)), (o, p, c) => {
+  inst(K3.rockGeo(3), G.rx.vcol(new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true })), place(700, (x, z) => !town(x, z) && !W.blocked(x, z, 1, map) && (rockK(x, z) > 0.25 || r() < 0.08)), (o, p, c) => {
     o.position.set(p[0], hf(p[0], p[1]) - 0.3, p[1]); const s = 0.6 + r() * r() * 3.2; o.scale.set(s * (0.8 + r() * 0.6), s * 0.65, s); o.rotation.set(r(), r() * 6.28, r() * 0.4); const v = 0.8 + r() * 0.3; c.setRGB(0.66 * v, 0.6 * v, 0.54 * v); });
   inst(new T.OctahedronGeometry(1, 0), new T.MeshPhongMaterial({ color: 0x0a0808, specular: 0x8a6a6a, shininess: 90, emissive: 0x200404, flatShading: true }), place(260, (x, z) => W.TB_SINKK(x, z) > 0.4 && !W.blocked(x, z, 1, map)), (o, p) => {
     o.position.set(p[0], hf(p[0], p[1]) + 0.1, p[1]); const s = 0.3 + r() * 1.1; o.scale.set(s * 0.5, s * (1 + r()), s * 0.4); o.rotation.set((r() - 0.5) * 0.8, r() * 6.28, (r() - 0.5) * 0.8); });
@@ -173,12 +173,12 @@ function buildToughnut() {
     for (const [cx, cz] of [[q[0] + 4, q[1] + 4], [q[2] - 4, q[3] - 4], [q[0] + 4, q[3] - 4]]) if (W.inRooms(map, cx, cz, 1)) b.geo(E.CONE8, cx, 0.9, cz, 3 + r() * 1.5, 1.8 + r(), 3 + r() * 1.5, dk ? 0x3a2a26 : 0x6a5a48, r());
   }
   // the station's stores: powder boxes, kegs and a stack of drill steel
-  for (let k = 0; k < 7; k++) { const x = -34 + (k % 4) * 1.4, z = -56 - Math.floor(k / 4) * 1.4; b.box(x, 0.45 + (k > 4 ? 0.9 : 0), z, 1.2, 0.9, 1.0, 0x8a6a40); }
-  for (let k = 0; k < 4; k++) b.cyl(-24 + k * 1.1, 0.55, -50.5, 0.45, 1.1, 0x5a3a22, 8);
+  for (let k = 0; k < 7; k++) { const x = -34 + (k % 4) * 1.4, z = -56 - Math.floor(k / 4) * 1.4; K3.crate(b, x, k > 4 ? 0.9 : 0, z, 1.0, (k % 3) * 0.12); }
+  for (let k = 0; k < 4; k++) K3.barrel(b, -24 + k * 1.1, 0, -50.5, 0.45, 1.1, 0x5a3a22);
   for (let k = 0; k < 6; k++) b.box(-36, 0.2 + k * 0.12, -70 + k * 0.1, 0.08, 0.08, 2.6, 0x3a3a3e);
   // rails down the main drift and across the station, with ore cars
   for (let z = 10; z > -96; z -= 2) { b.box(-0.6, 0.06, z, 0.1, 0.12, 2, 0x3a3a3e); b.box(0.6, 0.06, z, 0.1, 0.12, 2, 0x3a3a3e); b.box(0, 0.02, z, 1.8, 0.05, 0.3, 0x4a3828); }
-  for (const [x, z] of [[0, -30], [-18, -58], [18, -58], [-28, -88], [28, -88]]) { b.box(x, 0.7, z, 1.4, 1.0, 2.2, 0x4a4040); b.box(x, 1.22, z, 1.2, 0.12, 2.0, 0x8a7a60); }
+  for (const [x, z] of [[0, -30], [-18, -58], [18, -58], [-28, -88], [28, -88]]) K3.orecar(b, x, 0.1, z, 0, 0xa89868);
   // the two-hundred-foot station: the cage in its shaft, a bell, the shift boss's shack
   b.box(0, CEIL / 2, -95, 4, CEIL, 0.4, 0x2a2420); b.box(0, 1.6, -93.6, 3, 3, 3, 0x3a3a3a); glow.box(-2.4, 3.2, -92, 0.3, 0.3, 0.3, 0xffc070); b.box(26, 1.8, -54, 8, 3.6, 5, 0x5a4a38);
   // the assay rooms: benches, crucible furnace glowing red, shelves of venom vials
@@ -198,6 +198,7 @@ function buildToughnut() {
     for (let k = 0; k < 18; k++) { const a = r() * 6.28, d = 14 + r() * 26, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d * 0.7; if (W.inRooms(map, x, z, 1)) { sac(x, z, 0.5 + r() * 0.6); red.box(x, 0.2, z, 0.3, 0.1, 0.3, 0xff2020); } } }
   // lamps: the station, the assay room, the pump, the nursery
   for (const [x, y, z, col, i, d] of [[0, 5, -72, 0xffb060, 26, 34], [117, 5, -100, 0xff8050, 24, 32], [117, 5, -208, 0x80b0c0, 24, 40], [118, 5, -450, 0xff3020, 30, 50]]) { const l = new T.PointLight(col, i, d, 2); l.position.set(x, y, z); grp.add(l); (G.townLights = G.townLights || []).push(l); }
+  K3.paint(sb, 0, { dust: false }); K3.paint(b, 0, { dust: false });
   const sm = sb.mesh(); sm.receiveShadow = true; sm.castShadow = true; grp.add(sm);
   const bm = b.mesh(); bm.receiveShadow = true; bm.castShadow = true; grp.add(bm);
   const cm = cb.mesh(); cm.userData.roof = true; grp.add(cm);
@@ -207,7 +208,7 @@ function buildToughnut() {
   // rubble on the floors
   const inst = instancer(grp);
   const scatter = (n, test) => { const out = []; let k = 0; while (out.length < n && k++ < n * 40) { const q = rooms[Math.floor(r() * rooms.length)], x = q[0] + r() * (q[2] - q[0]), z = q[1] + r() * (q[3] - q[1]); if (test(x, z)) out.push([x, z]); } return out; };
-  inst(new T.DodecahedronGeometry(0.5, 0), new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), scatter(500, (x, z) => !W.inRooms(map, x, z, 2.5) || r() < 0.1), (o, p, c) => { o.position.set(p[0], 0.05, p[1]); const s = 0.4 + r() * 1.2; o.scale.set(s, s * 0.6, s); o.rotation.set(r(), r() * 6.28, r()); const v = 0.7 + r() * 0.3; c.setRGB(0.5 * v, 0.44 * v, 0.36 * v); });
+  inst(K3.rockGeo(2).clone().scale(0.5, 0.5, 0.5), G.rx.vcol(new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true })), scatter(500, (x, z) => !W.inRooms(map, x, z, 2.5) || r() < 0.1), (o, p, c) => { o.position.set(p[0], 0.05, p[1]); const s = 0.4 + r() * 1.2; o.scale.set(s, s * 0.6, s); o.rotation.set(r(), r() * 6.28, r()); const v = 0.7 + r() * 0.3; c.setRGB(0.5 * v, 0.44 * v, 0.36 * v); });
   grp.visible = G.map === map;
   const p = G.preset; if (p) { for (const l of G.townLights || []) l.visible = p.lights; }
 }

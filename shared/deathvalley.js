@@ -123,7 +123,7 @@ const NPCS = [
     hello: 'The stage runs out to the spur line at Daggett twice a week, and the borax wagons go out every day with twenty mules apiece. Since the black noon the mules will not go near the Black Mountains. Mules know.' },
   { id: 'dv_prof', n: 'Profesor Tomás Arriaga', t: 'Furnace Creek Boarding House', x: fr(78, 12, 'e'), z: 4, ry: RY.e, col: 0x2a2a3a, hat: 0x1a1a24, look: 'tophat', quest: true, lvl: 70,
     hello: 'This is where it ends, señor. The Coven Mother\'s map was true. Under the crater in the north the Widow keeps the feathered serpent, the morning star, sick with her venom. And under the Black Mountains she keeps herself.' },
-  { id: 'dv_inn', n: 'Mrs. Winifred Oakes', t: 'Furnace Creek Boarding House', x: fr(78, 12, 'e'), z: 9, ry: RY.e, col: 0x4a3a3a, hat: null, look: 'bonnet', vendor: true, lvl: 70,
+  { id: 'dv_inn', sex: 'f', n: 'Mrs. Winifred Oakes', t: 'Furnace Creek Boarding House', x: fr(78, 12, 'e'), z: 9, ry: RY.e, col: 0x4a3a3a, hat: null, look: 'bonnet', vendor: true, lvl: 70,
     hello: 'Water first, then supper, then a bed. In that order, always, in this valley. A man who forgets the water does not need the bed.' },
   { id: 'dv_ranch', n: 'Rancher Ezra Holcomb', t: 'Greenland Ranch Store', x: fr(78, 12, 'e'), z: -14, ry: RY.e, col: 0x4a3a2a, hat: 0x6a5a40, vendor: true, quest: true, lvl: 70,
     hello: 'Alfalfa and dates and hay for the mules, all of it on water out of the springs. Every green thing for a hundred miles is on this ranch. Something has been drinking the springs at night and leaving them red.' },
@@ -131,17 +131,17 @@ const NPCS = [
     hello: 'Ten tons of borax to a wagon, two wagons and a water tank to a team, twenty mules to pull it, a hundred and sixty-five miles to the railroad. Nobody else could do it. Now my teams come back short of mules and drivers.' },
   { id: 'dv_smith', n: 'Gustav Brandt', t: 'Smithy', x: fr(114, 12, 'w'), z: -14, ry: RY.w, col: 0x3a2a22, hat: null, vendor: true, lvl: 70,
     hello: 'Wagon tires shrink in this heat and fall off the wheels. I shrink them back on. I mend guns too. The heat does not care which.' },
-  { id: 'dv_post', n: 'Miss Lucinda Pryor', t: 'Assay Office', x: 96, z: -22 + 4 + 2.5, ry: RY.s, col: 0x4a3a4a, hat: null, look: 'bonnet', lvl: 70,
+  { id: 'dv_post', sex: 'f', n: 'Miss Lucinda Pryor', t: 'Assay Office', x: 96, z: -22 + 4 + 2.5, ry: RY.s, col: 0x4a3a4a, hat: null, look: 'bonnet', lvl: 70,
     talk: 'Assays and letters both. The letters come out on the stage and the ore goes out on the wagons. Lately the ore from the Panamints has red threads in it. I do not like to touch it.' },
   { id: 'dv_teamster', n: 'Mule Skinner Jedediah Rusk', t: 'Mule Barn', x: fr(114, 12, 'w'), z: 20, ry: RY.w, col: 0x5a4a38, hat: 0x3a2a1a, quest: true, lvl: 70,
     hello: 'Twenty mules on one jerk line, and I know every one by name. I lost four on the Badwater road last week. They were not killed. They were taken, harness and all, down into the ground.' },
   { id: 'dv_lin', n: 'Foreman Lin Wei', t: 'Harmony Borax Works', x: BORAX[0] + 10, z: BORAX[1] + 8 - 4 - 2.5, ry: RY.n, col: 0x2a3a4a, hat: 0x1a2430, quest: true, lvl: 70,
     hello: 'My crews scrape the cottonball borax off the marsh and boil it down in the tanks. Forty men, all from Guangdong, the best borax hands in the country. In the summer we cannot boil, it is too hot. This year, something comes up out of the marsh at night.' },
-  { id: 'dv_swkeep', n: 'Station Keeper Abigail Marsh', t: 'Stovepipe Wells Station', x: fr(SW[0] - 8, 12, 'e'), z: SW[1] - 8, ry: RY.e, col: 0x4a3a3a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 70,
+  { id: 'dv_swkeep', sex: 'f', n: 'Station Keeper Abigail Marsh', t: 'Stovepipe Wells Station', x: fr(SW[0] - 8, 12, 'e'), z: SW[1] - 8, ry: RY.e, col: 0x4a3a3a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 70,
     hello: 'The well is marked with a length of stovepipe so you can find it when the sand blows. That is all this place is. A well and a stovepipe and me. Drink, and then tell me what you came to kill.' },
   { id: 'dv_prospector', n: 'Old Dutch Hendrik Vos', t: 'Prospector', x: SW[0] + 10, z: SW[1] + 6 + 4 + 2.5, ry: RY.s, col: 0x5a4a38, hat: 0x3a2a1a, quest: true, lvl: 70,
     hello: 'Forty years I have looked for the lost ledge, and I have found every other thing in this valley but that. I found the dead emigrants from forty-nine. They are walking again, out on the flat.' },
-  { id: 'dv_pankeep', n: 'Mrs. Theodosia Crane', t: 'Panamint City Saloon', x: fr(PANAMINT[0] + 10, 12, 'w'), z: PANAMINT[1] - 8, ry: RY.w, col: 0x4a3a3a, hat: null, look: 'bonnet', quest: true, lvl: 70,
+  { id: 'dv_pankeep', sex: 'f', n: 'Mrs. Theodosia Crane', t: 'Panamint City Saloon', x: fr(PANAMINT[0] + 10, 12, 'w'), z: PANAMINT[1] - 8, ry: RY.w, col: 0x4a3a3a, hat: null, look: 'bonnet', quest: true, lvl: 70,
     hello: 'The silver is mostly gone and the outlaws mostly hanged, and now the blue and the gray have come up the canyon for what is left. I pour for both. They pay in lead as often as silver.' },
   { id: 'dv_kilnboss', n: 'Kiln Boss Seamus Dooley', t: 'Wildrose Charcoal Kilns', x: fr(KILNS[0] + 18, 10, 'w'), z: KILNS[1] - 6, ry: RY.w, col: 0x3a3028, hat: 0x2a2018, quest: true, lvl: 70,
     hello: 'Ten kilns, each one a beehive of stone, and every one burns pinyon into charcoal for the smelters. Since the black noon the smoke does not go up. It walks.' },
@@ -150,9 +150,9 @@ const NPCS = [
   { id: 'dv_crater', n: 'Brother Matthias Ferrell', t: 'Ubehebe Crater', x: DOOR.x + 6, z: DOOR.z + 6, ry: RY.w, col: 0x3a2a2a, hat: 0x2a1a1a, quest: true, lvl: 70,
     hello: 'I was one of them, of the Church of the Black Noon. I carried the venom to the crater. Then I saw what she had in the bottom of it, and what it was, and I walked away. I have been sitting on this rim since, praying for someone to go down.' },
 ];
-NPCS.push({ id: 'dv_artisan', n: 'Master Artisan Philomena Ashby', t: 'Master of Every Trade', x: fr(114, 14, 'w'), z: 4.5, ry: RY.w, col: 0x3a2a3a, hat: 0x2a1a2a, look: 'bonnet', lvl: 70,
+NPCS.push({ id: 'dv_artisan', sex: 'f', n: 'Master Artisan Philomena Ashby', t: 'Master of Every Trade', x: fr(114, 14, 'w'), z: 4.5, ry: RY.w, col: 0x3a2a3a, hat: 0x2a1a2a, look: 'bonnet', lvl: 70,
   hello: 'Borax refining, assaying, smithing, tanning, cooking for forty men in August. I have done every trade in this valley. When you are fifty and your trade will not go past two hundred, come to me, and I will make you a Master.' });
-const TRAINERS = [{ id: 'dv_mentor', n: 'Captain Josephine Abernathy', t: 'Mentor of Every Calling', x: fr(114, 14, 'w'), z: 9, ry: RY.w, col: 0x3a2a2a, hat: 0x1a1414, lvl: 70,
+const TRAINERS = [{ id: 'dv_mentor', sex: 'f', n: 'Captain Josephine Abernathy', t: 'Mentor of Every Calling', x: fr(114, 14, 'w'), z: 9, ry: RY.w, col: 0x3a2a2a, hat: 0x1a1414, lvl: 70,
   hello: 'I led survey parties across this valley for the Army when no one else would go. I can train any Calling. Out here you will want every trick I know, and water.' }];
 
 // ================= creatures =================

@@ -14,6 +14,7 @@ const E = G.rx.east, Sx = G.rx.south, GA = G.rx.georgia, NO = G.rx.north, { roof
 const sat = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
 const TX = G.TEXSETS; if (TX) TX.pines = ['sand', 'grass', 'leaf', 'road', 'mud'];
 const K = G.rx.kinds;
+const { Painted, rod, barrel, crate, telegraph, boat } = G.rx.kit;
 
 // ---------------- building kinds ----------------
 // an iron furnace: a tapering stone stack with a glowing arch, the casting house in front of it
@@ -46,6 +47,7 @@ function pbTrees(group, hf, r, pts, kind, tint) {
   inst(g[kind], vcol(G.windMatFor(0xffffff)), pts, (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) - 0.15, p[1]); const s = (p[2] || 0.8 + r() * 0.5); o.scale.set(s, s * (0.85 + r() * 0.3), s); o.rotation.y = r() * 6.28; const v = 0.84 + r() * 0.26, hue = (r() - 0.5) * 0.1; c.setRGB(v * (1 + hue) * (tint ? tint[0] : 1), v * (tint ? tint[1] : 1), v * (1 - hue) * (tint ? tint[2] : 1)); }, true);
 }
 
+const ORE = new T.DodecahedronGeometry(1, 0);
 // ================= the Pine Barrens =================
 const inBog = (x, z, m) => W.PB_BOGS.some(b => x > b[0] - (m || 0) && x < b[2] + (m || 0) && z > b[1] - (m || 0) && z < b[3] + (m || 0));
 const onRoad = (x, z, w) => Sx.segD(x, z, W.PB_ROAD) < w || W.PB_TRACKS.some(t => Sx.segD(x, z, t) < w * 0.8);
@@ -72,7 +74,7 @@ function buildPines(group, R) {
   G.STREETS.pines = R.streets; G.SPLAT.pines = pbSplat;
   G.ROADS.pines = [W.PB_ROAD].concat(W.PB_TRACKS).flatMap(P => P.slice(1).map((p, i) => [P[i], p]));
   G.buildTerrainFor(hf, pbCol, group, R.buildings, 1e5, map);
-  const b = new G.Builder(), glow = new G.Builder(), lights = { n: 0 };
+  const b = new Painted(), glow = new G.Builder(), lights = { n: 0 };
   for (const B of R.buildings) E.drawEast(B, b, glow, hf, r, lights, group);
   // the water: one sheet for the river, the lake and the bay; tea-colored swamp pools; the bogs flooded red; the Blue Hole black-blue
   Sx.sheet(group, GA.water(0x5a4a30, 0x9a9070, 0x140e06), WY.sea);
@@ -83,30 +85,35 @@ function buildPines(group, R) {
     b.box(bg[2] + 0.8, 1.6, (bg[1] + bg[3]) / 2, 0.4, 1.4, 2.4, 0x5a4430); }
   GA.pool(group, BH[0], BH[1], BH[2] + 1, BH[2] + 1, WY.sea + 0.02, new T.MeshPhongMaterial({ color: 0x0a1a30, specular: 0x6080a0, shininess: 90, emissive: 0x020610 }));
   // the Camden and Atlantic and its telegraph
-  rails(b, hf, [[RX, -334], [RX, 334]], 1.5); for (let z = -330; z < 330; z += 26) { const xx = RX - 5, y0 = hf(xx, z); if (y0 > 0.8) { b.box(xx, y0 + 4, z, 0.3, 8, 0.3, 0x4a3a2c); b.box(xx, y0 + 7.5, z, 0.2, 0.2, 2.4, 0x4a3a2c); } }
+  rails(b, hf, [[RX, -334], [RX, 334]], 1.5); for (let z = -330; z < 330; z += 26) { const xx = RX - 5, y0 = hf(xx, z); if (y0 > 0.8) telegraph(b, xx, y0, z, 0); }
   for (let k = -5; k <= 5; k++) { const z = mz(RX) + k * 4, y = hf(RX, z); if (y < 2.2) { b.box(RX, (y + 2.3) / 2, z, 4.2, 2.6 - y, 0.5, 0x4a3a2a); } }
   // a plank bridge on the sand road over the Batsto river, Batsto's lumber and ore piles
   Sx.bridge(b, hf, -110, -150, 16, Math.PI / 2, 1.8, 3.6);
-  for (let i = 0; i < 8; i++) { const x = -64 + (i % 4) * 1.2, z = -88 + Math.floor(i / 4) * 1.2, y = hf(x, z); b.box(x, y + 0.5 + Math.floor(i / 4) * 0.3, z, 1.0, 1.0, 1.0, 0x8a3a22, r()); }
+  for (let i = 0; i < 8; i++) { const x = -64 + (i % 4) * 1.2, z = -88 + Math.floor(i / 4) * 1.2, y = hf(x, z); crate(b, x, y + 0.5 + Math.floor(i / 4) * 0.3, z, 1.0, 1.0, 1.0, 0x8a5a36, r()); for (let k = 0; k < 3; k++) b.geo(ORE, x + (k - 1) * 0.28, y + 1.05 + Math.floor(i / 4) * 0.3, z + (k % 2) * 0.2 - 0.1, 0.24, 0.18, 0.24, 0x8a3a22, k * 2 + i); }
   // the fire tower on Apple Pie Hill
   { const x = HL[0], z = HL[1], y = hf(x, z), H = 16;
-    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const lx = sx * 2.8, lz = sz * 2.8, tx = sx * 1.4, tz = sz * 1.4, L = Math.hypot(lx - tx, lz - tz, H); b.box(x + (lx + tx) / 2, y + H / 2, z + (lz + tz) / 2, 0.22, L, 0.22, 0x6a6a6e, 0, Math.atan2(lz - tz, H) * -1 * 0 + (sz * 0.087), sx * -0.087); }
-    for (let k = 1; k < 5; k++) { const yy = y + k * H / 5, w = 5.6 - k * 0.56; for (const [dx, dz, a] of [[0, w / 2, 0], [0, -w / 2, 0], [w / 2, 0, Math.PI / 2], [-w / 2, 0, Math.PI / 2]]) b.box(x + dx, yy, z + dz, w, 0.12, 0.12, 0x6a6a6e, a); }
+    const leg = (k) => 2.8 - 1.4 * k;   // half-width of the tower at height share k
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) rod(b, x + sx * leg(0), y - 0.2, z + sz * leg(0), x + sx * leg(1), y + H, z + sz * leg(1), 0.24, 0x6a6a6e);
+    for (let k = 0; k < 4; k++) { const a = k / 4, c = (k + 1) / 4, w0 = leg(a), w1 = leg(c), y0 = y + a * H, y1 = y + c * H;
+      for (const s of [-1, 1]) { rod(b, x - w0, y0, z + s * w0, x + w1, y1, z + s * w1, 0.08, 0x54545a); rod(b, x + w0, y0, z + s * w0, x - w1, y1, z + s * w1, 0.08, 0x54545a); rod(b, x + s * w0, y0, z - w0, x + s * w1, y1, z + w1, 0.08, 0x54545a);
+        rod(b, x - w1, y1, z + s * w1, x + w1, y1, z + s * w1, 0.12, 0x6a6a6e); rod(b, x + s * w1, y1, z - w1, x + s * w1, y1, z + w1, 0.12, 0x6a6a6e); }
+      rod(b, x + (k % 2 ? w0 : -w0) * 0.6, y0, z, x + (k % 2 ? -w1 : w1) * 0.6, y1, z, 0.16, 0x6a5038); }
+    b.box(x, y + H, z, 4.4, 0.16, 4.4, 0x5a4430); for (const s of [-2.1, 2.1]) { b.box(x, y + H + 0.9, z + s, 4.3, 0.1, 0.1, 0x3a3a3e); b.box(x + s, y + H + 0.9, z, 0.1, 0.1, 4.3, 0x3a3a3e); for (const t of [-2.1, -0.7, 0.7, 2.1]) { b.box(x + t, y + H + 0.5, z + s, 0.08, 0.9, 0.08, 0x3a3a3e); b.box(x + s, y + H + 0.5, z + t, 0.08, 0.9, 0.08, 0x3a3a3e); } }
     b.box(x, y + H + 1.2, z, 3.4, 2.4, 3.4, 0x8a8478); glow.box(x, y + H + 1.4, z + 1.71, 2.6, 1.0, 0.04, WIN); b.geo(CONE4, x, y + H + 3.0, z, 2.6, 1.2, 2.6, 0x4a4440); }
   // the charcoal pits: smoking mounds, cordwood stacks, the collier's shanty
   { const g = pbGeos(); for (const [x, z, s] of [[-30, -200, 4.4], [-52, -206, 3.8], [-46, -190, 3.2], [-24, -214, 3.6]]) { const y = hf(x, z); b.geo(g.mound, x, y - 0.2, z, s, s * 0.55, s, 0x2a2420); glow.box(x + s * 0.4, y + s * 0.3, z, 0.3, 0.3, 0.3, 0xff6020); glow.box(x - s * 0.3, y + s * 0.35, z + s * 0.2, 0.25, 0.25, 0.25, 0xff6020); }
-    for (let i = 0; i < 24; i++) { const x = -60 + (i % 6) * 0.34, z = -174 + Math.floor(i / 6) * 0.34, y = hf(x, z); b.geo(g.cord, x, y + 0.2 + Math.floor(i / 6) * 0.3, z - Math.floor(i / 6) * 0.34 + 0.5, 1, 1, 1, 0x6a5038); }
+    for (let i = 0; i < 24; i++) { const x = -60 + (i % 6) * 0.34, z = -174 + Math.floor(i / 6) * 0.34, y = hf(x, z); b.geo(g.cord, x, y + 0.2 + Math.floor(i / 6) * 0.3, z - Math.floor(i / 6) * 0.34 + 0.5, 1, 1, 1, i % 3 ? 0x6a5038 : 0x826446); b.box(x + 0.82, y + 0.2 + Math.floor(i / 6) * 0.3, z - Math.floor(i / 6) * 0.34 + 0.5, 0.05, 0.18, 0.18, 0xc8a878); }
     const y = hf(-36, -176); b.box(-36, y + 1.0, -176, 3.0, 2.0, 2.4, 0x5a4a38); b.geo(GABLE, -36, y + 2.0, -176, 3.4, 1.0, 2.8, 0x4a4038); }
   // the sand caves where the Pine Robbers hid: banks of white sand with black mouths
   for (const [x, z, a] of [[-240, -140, 0.4], [-222, -150, -0.2], [-250, -118, 1.0]]) { const y = hf(x, z); b.geo(HEMI, x, y - 0.4, z, 7, 4, 5, 0xc8bca0, a); b.box(x + Math.sin(a) * 4.6, y + 1.2, z + Math.cos(a) * 4.6, 2.0, 2.0, 0.4, 0x141210, a); }
   // Chestnut Neck: the smugglers' tents and crates, a sloop drawn up on the bank
   for (const [x, z, a] of [[112, 124, 0.2], [126, 132, -0.5], [140, 118, 0.9]]) GA.tent(b, hf, x, z, a, 0xb8b098);
-  for (let i = 0; i < 9; i++) { const x = 130 + (i % 3) * 1.3, z = 140 + Math.floor(i / 3) * 1.3, y = hf(x, z); b.box(x, y + 0.5, z, 1.1, 1.0, 1.1, 0x6a5038, r() * 0.3); }
-  { const x = 150, z = mz(150) - 14, y = WY.sea; b.box(x, y + 0.3, z, 2.8, 1.2, 10, 0x2a2420, 1.4); b.box(x, y + 4.5, z, 0.2, 8, 0.2, 0x5a4430); }
+  for (let i = 0; i < 9; i++) { const x = 130 + (i % 3) * 1.3, z = 140 + Math.floor(i / 3) * 1.3, y = hf(x, z); if (i % 3 === 1) barrel(b, x, y + 0.6, z, 0.5, 1.2, 0x7a5230); else crate(b, x, y + 0.5, z, 1.1, 1.0, 1.1, 0x8a6a40, r() * 0.3); }
+  boat(b, 150, WY.sea - 0.3, mz(150) - 14, 10, 2.8, 1.2, 0x3a302a, 1.4, 8);
   // Leeds Point: a boardwalk across the salt marsh to the bay, oyster boats, salt-hay stacks
   { const pts = [[250, 62], [276, 82], [306, 104]]; for (let i = 1; i < pts.length; i++) { const [x0, z0] = pts[i - 1], [x1, z1] = pts[i], L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0); for (let t = 0; t < L; t += 1.4) { const x = x0 + (x1 - x0) * t / L, z = z0 + (z1 - z0) * t / L; b.box(x, 1.45, z, 2.2, 0.16, 1.2, 0x7a6a50, a); if (Math.round(t / 1.4) % 3 === 0) for (const s of [-1, 1]) b.box(x + Math.cos(a) * s * 1.1, 0.5, z - Math.sin(a) * s * 1.1, 0.2, 2.2, 0.2, 0x4a3a2a); } } }
   for (const [x, z, a] of [[312, 100, 0.7], [300, 112, -0.4], [318, 116, 1.6], [296, 96, 2.4]]) { Sx.pirogue(b, x, z, WY.sea, a, 0x5a4a3a); }
-  { const x = 324, z = 104, y = WY.sea; b.box(x, y + 0.3, z, 2.6, 1.2, 9, 0x3a3a3e, 0.8); b.box(x, y + 4.2, z, 0.2, 7.6, 0.2, 0x5a4430); b.box(x + 0.6, y + 2.6, z, 0.06, 4.0, 3.4, 0xe8e0d0, 0.8); }
+  boat(b, 324, WY.sea - 0.3, 104, 9, 2.6, 1.2, 0x56585e, 0.8, 7.6); for (let k = 0; k < 6; k++) b.geo(ORE, 323.4 + (k % 3) * 0.5, WY.sea + 1.05, 103 + Math.floor(k / 3) * 0.6, 0.4, 0.22, 0.4, 0xd8d0c0, k);
   const m = b.mesh(); m.castShadow = true; m.receiveShadow = true; group.add(m);
   group.add(glow.mesh(G.glowMat));
   const inst = instancer(group), sg = Sx.southGeos(), ng = NO.northGeos();

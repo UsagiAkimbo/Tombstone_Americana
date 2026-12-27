@@ -243,7 +243,8 @@ function beastPlace(m, slot, inv) {
   const core = H.filter(v => v.z <= J.z + 0.6 * lenF && v.y <= J.y + 1.6 * dy), ax = (core.length > 8 ? core : H).map(v => Math.abs(v.x));
   const hw = Math.max(0.015, Math.min(pct(ax.slice(), 0.85), 1.8 * pct(ax.slice(), 0.5)));
   const zc = J.z + Math.min(0.2 * lenF, 0.5 * hw), strip = H.filter(v => Math.abs(v.x) < hw * 0.5 && Math.abs(v.z - zc) < hw * 0.7);   // the crown, just ahead of the head joint
-  const r = hw * 1.15, top = Math.max(strip.length ? pct(strip.map(v => v.y), 0.92) : bx.max.y, J.y);
+  const B = window.BEASTS && window.BEASTS[m.userData.species], cap = B ? 0.24 * Math.max(B.h, B.len) : Infinity;   // 0.73: a bloat toad's head is as wide as its body: the hat stays hat-sized
+  const r = Math.min(hw * 1.15, cap), top = Math.max(strip.length ? pct(strip.map(v => v.y), 0.92) : bx.max.y, J.y);
   if (slot === 'helm') { const cb = new T.Box3().setFromPoints(core.length > 8 ? core : H), c = new T.Vector3(); cb.getCenter(c); c.x = 0; return { parent: hb, centre: c, r: Math.max(hw, (cb.max.y - cb.min.y) / 2) * 1.05 }; }
   return { parent: hb, centre: new T.Vector3(0, top - r * 0.85, zc), r };
 }
@@ -326,7 +327,9 @@ const baseModel = G.makeModel;
 G.makeModel = function (info) {
   let cos = null;
   try { if (info && info.k === 'm' && D.costumeOf) cos = D.costumeOf(info); } catch (e) { cos = null; }
-  const g = cos && cosGeo(cos.piece);
+  let g = cos && cosGeo(cos.piece);
+  // a headless one has nowhere to put a hat (it would float over the stump)
+  if (g && cos.body === 'human' && g.userData.slot !== 'neck' && (D.MOBS[info.ty] || {}).headless) g = null;
   if (g && cos.body === 'human' && g.userData.slot !== 'neck') bareHead = info;
   let m; try { m = baseModel(info); } finally { bareHead = null; }
   try {

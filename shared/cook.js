@@ -71,7 +71,7 @@ for (const id in D.FOODS) {
       (F.fed ? ' If you ' + (F.t === 'drink' ? 'drink' : 'eat') + ' for ' + FED_AFTER + ' sec you become Well Fed: ' + F.fed.d + ' for 15 min.' : '') + ' Out of combat only; moving stops it.' };
 }
 // Ma Delacroix and her chuckwagon; town cookfires
-W.NPCS.push({ id: 'ma', n: 'Ma Delacroix', t: 'Chuckwagon Cook', x: -44, z: 104, ry: Math.PI / 2, col: 0x7a4a3a, hat: 0x5a4030,
+W.NPCS.push({ id: 'ma', sex: 'f', n: 'Ma Delacroix', t: 'Chuckwagon Cook', x: -44, z: 104, ry: Math.PI / 2, col: 0x7a4a3a, hat: 0x5a4030,
   hello: 'Sit, eat, then go get yourself shot at. Bring me meat off anything with legs and I\'ll show you what to do with it. Beans and cornmeal I sell cheap.' });
 W.FIRES = [{ x: -48, z: 100, map: 'zone', wagon: 1 }, { x: 14, z: -158, map: 'zone' }, { x: 222, z: -8, map: 'zone' }, { x: -108, z: 106, map: 'zone' }, { x: 26, z: 168, map: 'basin' }];
 D.MA_STOCK = ['beansack', 'cornmeal', 'spices', 'coffeebean', 'hardtack', 'sarsaparilla', 'peaches'];

@@ -121,7 +121,7 @@ ok(bup.y > 0.97 && bpos.y > bb.min.y + (bb.max.y - bb.min.y) * 0.4, 'upright and
 // a ghost
 const gh = Object.keys(MOBS).find(t => MOBS[t].model === 'wraith' && MOBS[t].boss);
 const gm = G.makeModel({ k: 'm', ty: gh, i: 13, sc: MOBS[gh].scale }), gp = gm && piece(gm);
-ok(gp && gp.parent === gm && D.HOLIDAY_PACKS.xmas.costumes.pieces.float.includes(gp.userData.costume), 'a ghost\'s piece floats on top of it (' + (gp && gp.userData.costume) + ')');
+ok(gp && (gp.parent === gm || gp.parent === gm.userData.body) && D.HOLIDAY_PACKS.xmas.costumes.pieces.float.includes(gp.userData.costume), 'a ghost\'s piece floats on top of it (' + (gp && gp.userData.costume) + ')');
 // ordinary creatures by chance; none out of season; none for riders and townsfolk
 let dressed = 0; const ord = Object.keys(MOBS).filter(t => MOBS[t].model === 'wraith' && !MOBS[t].boss && !MOBS[t].elite && !MOBS[t].rare && !MOBS[t].named && !MOBS[t].critter).slice(0, 30);
 for (let i = 0; i < 120; i++) { const m = G.makeModel({ k: 'm', ty: ord[i % ord.length], i: 400 + i }); if (m && piece(m)) dressed++; }
@@ -239,7 +239,8 @@ function phase2() {
   const hy = H && inModel(mh, H.bones.head).y, py = ph && inModel(mh, ph).y;
   ok(ph && ph.parent === H.bones.head && py > hy + 0.05 && py < hy + 0.3 && sizeIn(mh, ph) > 0.25 && sizeIn(mh, ph) < 0.6, 'a hatted boss (' + MOBS[man].n + ') wears the Santa hat on the head bone, ' + (py - hy).toFixed(2) + ' above the joint, ' + (ph ? sizeIn(mh, ph).toFixed(2) : '?') + ' across');
   const triOf = (m) => { let n = 0; m.traverse(o => { if (o.isSkinnedMesh) n += o.geometry.index.count / 3; }); return n; };
-  ok(triOf(mh) < triOf(ms), 'with a hat on, the boss leaves their own hat off (' + triOf(mh) + ' triangles against ' + triOf(ms) + ' in a scarf)');
+  // 0.73: asked of the clothes worn, not the triangle count (the hair a hat hides now weighs more than the hat)
+  ok(!H.spec.gv.head && !!ms.userData.human.spec.gv.head, 'with a hat on, the boss leaves their own hat off (the boss in a scarf still wears theirs)');
   const boxC = (m, o) => { m.updateMatrixWorld(true); const b = new T.Box3().setFromObject(o), c = new T.Vector3(); b.getCenter(c); return c.applyMatrix4(new T.Matrix4().copy(m.matrixWorld).invert()); };
   ok(ps && boxC(ms, ps).y < hy && ps.userData.slot === 'neck', 'a scarf rings a person\'s neck, below the head');
   const pump = mk(man, 'hallows_pumpkinhelm', 'human'), pp = costumeOn(pump)[0];
@@ -266,7 +267,8 @@ function phase2() {
   ok(sn1 && sn1.userData.slot === 'head' && D.HOLIDAY_PACKS.xmas.costumes.pieces.beast.includes(sn1.userData.costume), 'and with no neck to ring, one of the pack\'s hats (' + (sn1 && sn1.userData.costume) + ') in place of the scarf, so it still shows it is in costume');
   // ghosts and wisps
   const wr = Object.keys(MOBS).find(t => MOBS[t].model === 'wraith' && MOBS[t].boss), wm = mk(wr, 'xmas_santahat', 'float'), wp = costumeOn(wm)[0];
-  let headY = 0; wm.traverse(o => { if (o.isMesh && o !== wp && o.geometry.type === 'SphereGeometry') headY = Math.max(headY, inModel(wm, o).y); });
+  let headY = 0; wm.traverse(o => { if (o.isSkinnedMesh && o !== wp) headY = o.geometry.boundingBox.getCenter(new T.Vector3()).y; });   // 0.73: a spirit is one skinned mesh whose boundingBox marks its head
+
   ok(wp && Math.abs(inModel(wm, wp).y - headY) < 0.2, 'a haint\'s hat sits on its head (' + (wp ? inModel(wm, wp).y.toFixed(2) : '?') + ', head at ' + headY.toFixed(2) + ')');
   const ws = Object.keys(MOBS).find(t => MOBS[t].model === 'wisp'), wsm = mk(ws, 'xmas_santahat', 'float'), wsp = costumeOn(wsm)[0];
   ok(wsp && wsp.parent === wsm.userData.body, 'a wisp\'s hat rides its bobbing light');
@@ -285,7 +287,8 @@ function phase2() {
     const d = MOBS[ty]; if (d.critter || d.vendor) continue;
     for (const pc of ['valentine_heartband', 'july4_bandana']) {
       let m; try { m = mk(ty, pc, D.bodyKind(d), 7); } catch (e) { miss.push(ty + ' threw ' + e.message); continue; }
-      made++; if (!m.userData.humanWait && !m.userData.beastWait && !costumeOn(m).length) miss.push(ty + ' ' + pc);
+      made++; const bare = d.headless && D.bodyKind(d) === 'human' && pc === 'valentine_heartband';   // 0.73: no head, so no head piece
+      if (!m.userData.humanWait && !m.userData.beastWait && !costumeOn(m).length !== !!bare) miss.push(ty + ' ' + pc + (bare ? ' floats over the stump' : ''));
     }
   }
   ok(!miss.length, 'every one of the game\'s creature kinds can be dressed (' + made + ' tried in ' + (Date.now() - t0) + ' ms)' + (miss.length ? ': ' + miss.slice(0, 8).join(', ') : ''));

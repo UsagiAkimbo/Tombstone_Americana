@@ -94,9 +94,9 @@ G.makeModel = function (info) {
     if (N && N.model && window.SEASON_MODELS && SEASON_MODELS[N.model]) { const m = nodeModel(N.model); if (m) return m; }
   }
   const m = baseModel(info);
-  if (m && info && info.k === 'm' && m.userData && m.userData.wisp) {
+  if (m && info && info.k === 'm' && m.userData && (m.userData.wisp || m.userData.small)) {
     const d = D.MOBS && D.MOBS[info.ty];
-    if (d && d.night) m.userData.nightWisp = true;
+    if (d && d.night && d.model === 'wisp') m.userData.nightWisp = true;
   }
   return m;
 };
@@ -105,7 +105,8 @@ G.animate = function (m, st, dt) {
   baseAnimate(m, st, dt);
   if (!m.userData.nightWisp) return;
   const w = m.userData.wisp, k = G.seasonNightK();
-  if (w) { w.core.scale.multiplyScalar(k); w.white.scale.multiplyScalar(k); w.halo.scale.multiplyScalar(k); }
+  // 0.73: a wisp is one sprite, or (the lightning bugs) one small mesh; both are resized afresh by animate each frame
+  if (w) w.one.scale.multiplyScalar(k); else m.userData.body.scale.multiplyScalar(k);
   if (k < 0.01) m.visible = false;
 };
 if (U && typeof U.frame === 'function') {

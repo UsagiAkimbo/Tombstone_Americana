@@ -107,6 +107,12 @@ def finish(m):
     zmin = min(v.co.z for v in bm.verts)
     if zmin < 0:                                           # nothing below the ground
         for v in bm.verts: v.co.z -= zmin
+    if m.name not in ('season_puddle', 'season_snowdrift'):   # 0.73 painted gradient: cool shade below, warm light on top
+        zs = [v.co.z for v in bm.verts]; z0, z1 = min(zs), max(zs)
+        for f in bm.faces:
+            for l in f.loops:
+                t = (l.vert.co.z - z0) / max(1e-6, z1 - z0); k = 0.68 + 0.62 * t; c = l[m.col]
+                l[m.col] = (min(1, c[0] * k * (0.94 + 0.14 * t)), min(1, c[1] * k), min(1, c[2] * k * (1.12 - 0.24 * t)), 1.0)
     me = bpy.data.meshes.new(m.name); bm.to_mesh(me); bm.free()
     for p in me.polygons: p.use_smooth = False
     if me.color_attributes:
@@ -248,9 +254,9 @@ def wildflowers():
 
 def puddle():
     """a flat irregular puddle: a fan of water (dark blue-grey with a pale sky streak) inside a lighter wet rim.
-    Highest point 0.022, outer edge 0.006 above the ground so it never fights the terrain. 7 * 3 = 21 tris
+    Highest point 0.022, outer edge 0.006 above the ground so it never fights the terrain. 9 * 3 = 27 tris
     (r03: was 70; the puddle is flat, so the extra rings bought nothing a rider can see)."""
-    m = Mesh('season_puddle', 1604); rng = m.rng; n = 7
+    m = Mesh('season_puddle', 1604); rng = m.rng; n = 9
     wob = lambda a: 0.11 * math.sin(2 * a + 1.1) + 0.07 * math.sin(3 * a + 2.3)
     rs = [rng.uniform(-0.06, 0.06) for _ in range(n)]
     def ring(scale, z, ph=0.0):
@@ -299,29 +305,29 @@ def twig(m, pts, w, col):
             f = face(m, q, shade(col, 0.95), ref=seg_point(pts[i + 1], pts[i + 2], fc), var=0.06)
 
 def tumbleweed():
-    """a round open tangle of dry twigs, a ball about 0.9 across: 8 long twigs curving round the outside
-    (12 tris each) and 4 crossing through the middle (6 tris each) = 120. Sits on its lowest twig (z = 0) so
+    """a round open tangle of dry twigs, a ball about 0.9 across: 16 bent twigs round the outside
+    and 4 crossing through the middle (6 tris each) = 120. Sits on its lowest twig (z = 0) so
     the scatter code can roll it."""
     m = Mesh('season_tumbleweed', 1605); rng = m.rng
     R = 0.44; C = Vector((0, 0, R))
-    gold = pi * (3 - math.sqrt(5)); N = 8
-    for i in range(N):
+    gold = pi * (3 - math.sqrt(5)); N = 16
+    for i in range(N):                                       # 0.73 a far denser, springier tangle: 16 bent twigs outside
         z = 1 - 2 * (i + 0.5) / N; rr = math.sqrt(1 - z * z); a = gold * i
         pa = Vector((rr * math.cos(a), rr * math.sin(a), z))
         ax, _ = perp(pa); ax = (Matrix.Rotation(rng.uniform(0, 2 * pi), 3, pa) @ ax).normalized()
-        span = rng.uniform(2.3, 2.9)
+        span = rng.uniform(1.4, 2.0)
         pts = []
-        for k in range(4):                                   # an arc over the ball: end, two joints, end
-            d = (Matrix.Rotation(span * k / 3, 3, ax) @ pa).normalized()
-            rad = R * (rng.uniform(0.86, 0.95) if k in (0, 3) else rng.uniform(0.98, 1.05))
+        for k in range(3):
+            d = (Matrix.Rotation(span * k / 2, 3, ax) @ pa).normalized()
+            rad = R * (rng.uniform(0.75, 1.0) if k != 1 else rng.uniform(0.98, 1.1))
             pts.append(C + d * rad)
-        twig(m, pts, 0.028, TWIG[i % len(TWIG)])
-    for i in range(4):                                       # the dense middle: twigs crossing near the centre
+        twig(m, pts, 0.022, TWIG[i % len(TWIG)])
+    for i in range(4):                                       # and 4 crossing near the centre
         d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-0.6, 0.6))).normalized()
         off = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * 0.08
         x, y = perp(d)
-        twig(m, [C + off + d * R * 0.85, C + off + x * rng.uniform(-0.1, 0.1) + y * rng.uniform(-0.1, 0.1),
-                 C + off - d * R * 0.85], 0.03, ['#7a5c36', '#8a6a40', '#6e5232'][i % 3])
+        twig(m, [C + off + d * R * 0.85, C + off + x * rng.uniform(-0.14, 0.14) + y * rng.uniform(-0.14, 0.14),
+                 C + off - d * R * 0.85], 0.028, ['#7a5c36', '#8a6a40', '#6e5232'][i % 3])
     ob = finish(m)
     zmin = min(v.co.z for v in ob.data.vertices)             # rest on the ground
     for v in ob.data.vertices: v.co.z -= zmin

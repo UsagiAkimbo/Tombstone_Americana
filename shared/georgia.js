@@ -86,41 +86,41 @@ const NPCS = [
   // Milledgeville
   { id: 'mil_clerk', n: 'Josiah Whitfield', t: 'Clerk of the Superior Court', x: -200, z: -161, ry: 0, col: 0x2a2a34, hat: 0x18181e, look: 'tophat', quest: true, lvl: 20,
     hello: 'You\'re the new county man? Good. The capital went to Atlanta, the records went to the four winds, and the roads went to the hogs. Somebody has to put Baldwin County back together, one page at a time.' },
-  { id: 'mil_store', n: 'Hattie Brantley', t: 'Brantley Dry Goods', x: -200, z: -169, ry: Math.PI, col: 0x5a3a4a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 15,
+  { id: 'mil_store', sex: 'f', n: 'Hattie Brantley', t: 'Brantley Dry Goods', x: -200, z: -169, ry: Math.PI, col: 0x5a3a4a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 15,
     hello: 'Calico, coffee, cartridges and quinine. I buy pelts and whatever else you drag in, and I pay in coin, not scrip.' },
   { id: 'mil_archivist', n: 'Amos Reid', t: 'Keeper of the State Records', x: -170, z: -213, ry: Math.PI, col: 0x3a3a3a, hat: 0x222222, look: 'tophat', quest: true, lvl: 15,
     hello: 'They left me the building and took the government. Half the tax rolls of middle Georgia are still lying where the soldiers threw them when they burned the penitentiary. I am too old to go and fetch them.' },
   { id: 'mil_pastor', n: 'Reverend Thomas Ashby', t: 'St. Stephen\'s Church', x: -200, z: -129, ry: 0, col: 0x1e1e22, hat: 0x111114, quest: true, lvl: 15,
     hello: 'The soldiers stabled horses in my church and poured molasses in the organ. That I forgave. What walks in Memory Hill at night is harder to forgive.' },
-  { id: 'mil_post', n: 'Miss Lucy Mims', t: 'Postmistress', x: -140, z: -129, ry: 0, col: 0x3a3a4a, hat: null, look: 'bonnet', lvl: 15, talk: 'The mail goes out by the Macon stage and comes back when it pleases. The box is by the door.' },
+  { id: 'mil_post', sex: 'f', n: 'Miss Lucy Mims', t: 'Postmistress', x: -140, z: -129, ry: 0, col: 0x3a3a4a, hat: null, look: 'bonnet', lvl: 15, talk: 'The mail goes out by the Macon stage and comes back when it pleases. The box is by the door.' },
   { id: 'mil_sheriff', n: 'Sheriff Wade Pruett', t: 'Baldwin County', x: -186, z: -165, ry: Math.PI / 2, col: 0x4a3a2a, hat: 0x2a2018, look: 'star', lvl: 20,
     talk: 'West is the Oconee, and it\'s deeper than it looks. North is the cemetery. The bushwhackers camp in the pines northeast.' },
   // Louisville
-  { id: 'lou_inn', n: 'Mrs. Odessa Carver', t: 'Jefferson House', x: 140, z: -49, ry: Math.PI, col: 0x5a2a2a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 20,
+  { id: 'lou_inn', sex: 'f', n: 'Mrs. Odessa Carver', t: 'Jefferson House', x: 140, z: -49, ry: Math.PI, col: 0x5a2a2a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 20,
     hello: 'Whitfield sent you? Sit down before you fall down. Louisville was the capital of Georgia once, before Milledgeville and long before Atlanta. Now it\'s cotton, corn whiskey and men who lie about both.' },
   { id: 'lou_boss', n: 'Colonel Rufus Pettigrew', t: 'Tax Assessor, Jefferson County', x: 110, z: -99, ry: Math.PI, col: 0x2a2a34, hat: 0x18181e, look: 'tophat', quest: true, lvl: 20,
     hello: 'The state sold bonds to build railroads that were never built, and a ring of gentlemen in Atlanta kept the money. Their agents are still out here, buying up land with the stolen funds and burning any deed that gets in the way.' },
   { id: 'lou_revenue', n: 'Deputy Collector Ward Haskins', t: 'Internal Revenue', x: 98, z: -45, ry: Math.PI / 2, col: 0x22304a, hat: 0x141a2a, quest: true, lvl: 20,
     hello: 'Every still in these hollows owes Uncle Sam ninety cents a gallon. The men who run them would rather pay in lead. I could use a second gun.' },
   { id: 'lou_smith', n: 'Isaac Dunbar', t: 'Smith, teaches Smithing', x: 80, z: -49, ry: Math.PI, col: 0x3a2a22, hat: null, lvl: 15, hello: 'Gin saws, plowshares and horseshoes. Want to learn the hammer?' },
-  { id: 'lou_tanner', n: 'Nell Varner', t: 'Tanner, teaches Leatherworking', x: 74, z: -41, ry: 0, col: 0x6a4a30, hat: null, look: 'bonnet', lvl: 15, hello: 'Harness, saddles and boots. I\'ll teach you if you can stand the smell.' },
-  { id: 'lou_tailor', n: 'Mrs. Clara Toombs', t: 'Seamstress, teaches Tailoring', x: 80, z: -41, ry: 0, col: 0x5a3a5a, hat: null, lvl: 15, hello: 'Homespun and calico, and cotton enough to clothe the world. Sit.' },
+  { id: 'lou_tanner', sex: 'f', n: 'Nell Varner', t: 'Tanner, teaches Leatherworking', x: 74, z: -41, ry: 0, col: 0x6a4a30, hat: null, look: 'bonnet', lvl: 15, hello: 'Harness, saddles and boots. I\'ll teach you if you can stand the smell.' },
+  { id: 'lou_tailor', sex: 'f', n: 'Mrs. Clara Toombs', t: 'Seamstress, teaches Tailoring', x: 80, z: -41, ry: 0, col: 0x5a3a5a, hat: null, lvl: 15, hello: 'Homespun and calico, and cotton enough to clothe the world. Sit.' },
   { id: 'lou_apoth', n: 'Doc Ambrose Lyle', t: 'Druggist, teaches Tonic Brewing', x: 86, z: -41, ry: 0, col: 0x2a3a2a, hat: 0x1a1a1a, look: 'tophat', lvl: 15, hello: 'Quinine for the fever, laudanum for everything else. I\'ll teach you which is which.' },
   { id: 'lou_livery', n: 'Henry Gaines', t: 'Livery', x: 140, z: -41, ry: 0, col: 0x5a4030, hat: 0x7a6040, lvl: 15, hello: 'Tennessee walkers and a few marsh tackies from the coast. Good horses, honest prices.' },
   { id: 'lou_guard', n: 'Constable Eli Tharpe', t: 'Louisville', x: 125, z: -45, ry: Math.PI / 2, col: 0x4a3a2a, hat: 0x2a2018, look: 'star', lvl: 20, talk: 'The stills are up the hollows northeast. The Ring\'s survey camp is east of town. South is the road to Millen.' },
   // Millen
   { id: 'mln_boss', n: 'Major Ezra Whitlock', t: 'U.S. Burial Corps', x: 120, z: 175, ry: Math.PI, col: 0x22304a, hat: 0x141a2a, look: 'cap', quest: true, lvl: 20,
     hello: 'The War Department sent me to move the dead from Camp Lawton to the national cemetery at Beaufort. Seven hundred graves. The trouble is that some of them will not stay in the wagon.' },
-  { id: 'mln_cook', n: 'Mrs. Delia Hart', t: 'Millen Hotel', x: 185, z: 175, ry: Math.PI, col: 0x5a4a3a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 20,
+  { id: 'mln_cook', sex: 'f', n: 'Mrs. Delia Hart', t: 'Millen Hotel', x: 185, z: 175, ry: Math.PI, col: 0x5a4a3a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 20,
     hello: 'Biscuits, fried chicken and peach pie, and coffee that\'s mostly coffee now. Eat. The burial men all eat here, and they all look like they need it.' },
   { id: 'mln_station', n: 'Calvin Rhodes', t: 'Stationmaster', x: 185, z: 212, ry: Math.PI, col: 0x2d3e5a, hat: 0x1a2436, quest: true, lvl: 20,
     hello: 'The Central of Georgia. Savannah by supper, and from there anywhere the rails go.' },
 ];
 const TRAINERS = [
-  { id: 'mil_mentor', n: 'Judge Cornelia Vance', t: 'Mentor of Every Calling', x: -170, z: -185, ry: 0, col: 0x2a2030, hat: null, look: 'bonnet', lvl: 25,
+  { id: 'mil_mentor', sex: 'f', n: 'Judge Cornelia Vance', t: 'Mentor of Every Calling', x: -170, z: -185, ry: 0, col: 0x2a2030, hat: null, look: 'bonnet', lvl: 25,
     hello: 'I read law by candlelight while my husband sat on the bench and took the credit. I\'ll teach you every Calling, and I\'ll know if you didn\'t do the reading.' },
   { id: 'lou_mentor', n: 'Old Moses Lamar', t: 'Mentor of Every Calling', x: 110, z: -62, ry: Math.PI, col: 0x3a3a2a, hat: 0x22221a, lvl: 25, hello: 'Pull up a chair on the courthouse steps and I\'ll teach you something.' },
-  { id: 'mln_mentor', n: 'Sister Agatha', t: 'Mentor of Every Calling', x: 150, z: 165, ry: Math.PI, col: 0x2a2a2a, hat: null, lvl: 25, hello: 'I nursed both armies. I can teach anyone anything, if they\'ll hold still.' },
+  { id: 'mln_mentor', sex: 'f', n: 'Sister Agatha', t: 'Mentor of Every Calling', x: 150, z: 165, ry: Math.PI, col: 0x2a2a2a, hat: null, lvl: 25, hello: 'I nursed both armies. I can teach anyone anything, if they\'ll hold still.' },
 ];
 
 // ---------------- monsters ----------------
@@ -281,7 +281,7 @@ W.defineRegion({
 });
 if (D.addShop) {
   D.addShop('gun_lou', { npc: 'lou_gun', map: M, kind: 'gun', x: 166, z: -30, face: -1, wl: [5, 7, 9], al: [6, 8], n: 'Silas Peeples', t: 'Gunsmith', col: 0x3a2e26, hat: 0x2a2018 });
-  D.addShop('out_lou', { npc: 'lou_out', map: M, kind: 'outfit', x: 168, z: -60, face: -1, al: [5, 7, 9], n: 'Miss Pearl Hightower', t: 'Outfitter', col: 0x5a3a4a, hat: 0x3a2a36 });
+  D.addShop('out_lou', { npc: 'lou_out', sex: 'f', map: M, kind: 'outfit', x: 168, z: -60, face: -1, al: [5, 7, 9], n: 'Miss Pearl Hightower', t: 'Outfitter', col: 0x5a3a4a, hat: 0x3a2a36 });
 }
 if (D.ACH_BY) {
   const add = (a) => { const A = { id: a[0], cat: a[1], n: a[2], d: a[3], pts: a[4], need: a[5], how: a[6] }; D.ACH.push(A); D.ACH_BY[A.id] = A; D.ACH_TOTAL += A.pts; };

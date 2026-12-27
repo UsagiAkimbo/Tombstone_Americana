@@ -13,6 +13,7 @@ if (!G || !G.rx || !G.rx.east || !G.rx.south || !G.rx.georgia || !G.rx.north) re
 const T = THREE, { placer, instancer, vcol } = G.rx;
 const E = G.rx.east, Sx = G.rx.south, GA = G.rx.georgia, NO = G.rx.north, { CONE8, lamps, ribbon } = E;
 const sat = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
+const K3 = G.rx.pulp;
 const TX = G.TEXSETS; if (TX) TX.boundary = ['grass', 'granite', 'leaf', 'road', 'mud'];
 
 const trailD = (x, z) => Math.min(...W.BD_TRAILS.map(P => Sx.segD(x, z, P)));
@@ -41,11 +42,11 @@ function canoe(b, x, z, y, ry, flip) {   // a birchbark canoe, pulled up on the 
   b.box(x, y + (flip ? 0.36 : 0.18), z, 0.9, 0.36, 5.2, 0xd0b88a, ry); b.box(x + s * 2.55, y + 0.4, z + c * 2.55, 0.5, 0.5, 0.4, 0xc0a478, ry); b.box(x - s * 2.55, y + 0.4, z - c * 2.55, 0.5, 0.5, 0.4, 0xc0a478, ry);
   if (!flip) b.box(x, y + 0.38, z, 0.7, 0.05, 4.6, 0x3a2a1a, ry); else b.box(x, y + 0.56, z, 0.2, 0.04, 5.0, 0x2a2018, ry);
 }
-function headframe(b, hf, x, z) {   // a timber headframe over an old shaft, with its tailings
+function headframe(b, glow, hf, x, z) {   // a timber headframe over an old shaft, with its tailings
   const y = hf(x, z);
-  for (const [dx, dz] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) b.box(x + dx * 0.7, y + 4, z + dz * 0.7, 0.3, 8, 0.3, 0x5a4430, 0, dz * 0.06, -dx * 0.06);
-  b.box(x, y + 8.2, z, 3, 0.4, 3, 0x4a3828); b.cyl(x, y + 8.8, z, 0.9, 0.3, 0x3a3a3a, 10); b.box(x, y + 0.2, z, 2.4, 0.4, 2.4, 0x2a2018);
+  K3.headframe(b, glow, x, y, z, 0, { H: 7.5, w: 1.4, R: 0.95 });
   b.geo(new T.ConeGeometry(1, 1, 7), x + 6, y + 1.1, z + 2, 4.5, 2.2, 3.5, 0x6a5a48);
+  for (let i = 0; i < 7; i++) K3.rock(b, x + 6 + Math.cos(i) * (2 + i % 3), y + 0.3, z + 2 + Math.sin(i) * (2 + i % 2), 0.6, 0.45, 0.6, i % 3 ? 0x6a5a48 : 0x8a4a38, i);
 }
 function buildBoundary(group, R) {
   const hf = R.height, r = D.rng(1866), map = 'boundary', WY = W.BD_WATER;
@@ -56,36 +57,37 @@ function buildBoundary(group, R) {
   // the lakes, out to the fog
   Sx.sheet(group, new T.MeshPhongMaterial({ color: 0x2e4e62, specular: 0xb0c8d8, shininess: 90, emissive: 0x060e16, transparent: true, opacity: 0.9 }), WY).scale.set(2, 1, 2);
   // Basswood House: a stockade with gates on the street, a flagstaff, the landing and its canoes
-  { const x0 = -52, x1 = 92, z0 = -266, z1 = -206, post = (x, z) => { const y = hf(x, z); b.box(x, y + 1.9, z, 0.5, 3.8, 0.5, 0x5a4632); };
+  { const x0 = -52, x1 = 92, z0 = -266, z1 = -206, post = (x, z) => { const y = hf(x, z), v = Math.abs(Math.round(x * 3 + z * 7)) % 3, hh = 3.5 + v * 0.25; b.cyl(x, y + hh / 2, z, 0.34, hh, v === 1 ? 0x6a5038 : 0x5a4632, 5, 0.3); b.cyl(x, y + hh + 0.3, z, 0.3, 0.6, 0x8a6a48, 5, 0.02); };
     for (let x = x0; x <= x1; x += 1.6) { post(x, z0); if (x < -42 || x > 82) post(x, z1); }
     for (let z = z0; z <= z1; z += 1.6) if (Math.abs(z + 235) > 6) { post(x0, z); post(x1, z); }
     for (const [x, z] of [[x0, z0], [x1, z0]]) { const y = hf(x, z); b.box(x, y + 4.5, z, 5, 3, 5, 0x6a5438); b.geo(CONE8, x, y + 7, z, 3.8, 2, 3.8, 0x3a3028); }
-    const fy = hf(20, -262); b.cyl(20, fy + 7, -262, 0.12, 14, 0xe0dcd0, 6); b.box(20.9, fy + 13, -262, 1.8, 1.1, 0.05, 0xb02a22);
+    const fy = hf(20, -262); b.cyl(20, fy + 7, -262, 0.12, 14, 0xe0dcd0, 6); b.box(20.9, fy + 13, -262, 1.8, 1.1, 0.05, 0xb02a22); b.box(20, fy + 14.15, -262, 0.3, 0.3, 0.3, 0xd0a040); K3.skull(b, 20, hf(20, -206) + 4.6, -206, 0, 1.6);
     for (let z = -206; z > -186; z -= 2) b.box(64, WY + 0.5, z, 3.5, 0.25, 2.0, 0x6a5a48);
     for (let k = 0; k < 5; k++) canoe(b, 74 + k * 2.4, -200, Math.max(hf(74 + k * 2.4, -200), WY), 0.05 * k, k % 2); }
   // Winston City: the old diggings south of town with their headframes, sluices on the creek, and canoes at the landing
-  for (const [x, z] of [[30, 292], [62, 310], [88, 288], [16, 318]]) headframe(b, hf, x, z);
-  for (let k = 0; k < 6; k++) { const x = -40 + k * 3.2, z = 262 + k * 0.6, y = hf(x, z); b.box(x, y + 0.6, z, 3.2, 0.4, 0.9, 0x7a6448, 0.1); b.box(x, y + 0.3, z, 0.15, 0.6, 0.15, 0x5a4430); }
+  for (const [x, z] of [[30, 292], [62, 310], [88, 288], [16, 318]]) headframe(b, glow, hf, x, z);
+  for (let k = 0; k < 6; k++) { const x = -40 + k * 3.2, z = 262 + k * 0.6, y = hf(x, z); b.box(x, y + 0.6, z, 3.2, 0.14, 0.9, 0x7a6448, 0.1); for (const s of [-1, 1]) b.box(x + s * 0.045, y + 0.8, z + s * 0.45, 3.2, 0.3, 0.1, 0x8a7050, 0.1); for (const u of [-1, 0, 1]) b.box(x + u, y + 0.72, z - u * 0.1, 0.1, 0.1, 0.9, 0x4a3828, 0.1); b.box(x, y + 0.3, z, 0.15, 0.6, 0.15, 0x5a4430); }
   // the Defoe family camp: bark lodges, rice-drying racks, canoes drawn up at the rice beds
   for (const [x, z] of [[-150, 176], [-112, 180]]) { const y = hf(x, z); b.geo(dome(), x, y, z, 2.8, 2.4, 2.8, 0xb8a280); b.box(x, y + 0.9, z + 2.6, 0.9, 1.8, 0.1, 0x3a2a1a); }
   for (let k = 0; k < 3; k++) { const x = -138 + k * 8, z = 186, y = hf(x, z); for (const dx of [-1.6, 1.6]) b.box(x + dx, y + 0.8, z, 0.12, 1.6, 0.12, 0x5a4430); b.box(x, y + 1.5, z, 3.6, 0.06, 1.6, 0x8a7a48); }
   for (let k = 0; k < 4; k++) { const x = -150 + k * 6, z = 156 - k, y = Math.max(hf(x, z), WY); canoe(b, x, z, y, 0.3 + k * 0.2, false); }
   // Curtain Falls: a granite ledge with the river pouring over it, and the brigade's broken canoes below
-  { const x = -255, z = -128, y = hf(x, z); const rock = new T.DodecahedronGeometry(1, 0); for (const sd of [-1, 1]) for (let k = 0; k < 7; k++) { const u = sd * (5.5 + k * 3.2 + r() * 1.5), hh = 8.5 - k * 0.7 + r() * 1.5; b.geo(rock, x + u, y + hh * 0.45, z - 4 - r() * 2, 2.6 + r() * 1.6, hh * 0.55, 3 + r() * 1.5, r() < 0.5 ? 0x6e6c68 : 0x5e5c58, r() * 6.28); }
-    b.geo(rock, x, y + 7.8, z - 6, 4.5, 1.6, 3.5, 0x66645f, 0.4); for (let k = 0; k < 5; k++) b.geo(rock, x - 4 + k * 2 + r(), y + 0.3, z + 1.5 + r() * 2, 0.8 + r() * 0.6, 0.5, 0.8, 0x5a5854, r() * 6);
+  { const x = -255, z = -128, y = hf(x, z); const rock = new T.DodecahedronGeometry(1, 0); for (const sd of [-1, 1]) for (let k = 0; k < 7; k++) { const u = sd * (5.5 + k * 3.2 + r() * 1.5), hh = 8.5 - k * 0.7 + r() * 1.5; K3.rock(b, x + u, y + hh * 0.45, z - 4 - r() * 2, 2.6 + r() * 1.6, hh * 0.55, 3 + r() * 1.5, r() < 0.5 ? 0x7e7a72 : 0x6c6862, r() * 6.28, 1 + k % 4); }
+    K3.rock(b, x, y + 7.8, z - 6, 4.5, 1.6, 3.5, 0x76736c, 0.4); for (let k = 0; k < 5; k++) K3.rock(b, x - 4 + k * 2 + r(), y + 0.3, z + 1.5 + r() * 2, 0.8 + r() * 0.6, 0.5, 0.8, 0x68645e, r() * 6);
     const fall = new T.MeshLambertMaterial({ color: 0xe8f0f4, emissive: 0x3a4448, transparent: true, opacity: 0.8, side: T.DoubleSide });
     const fm = new T.Mesh(new T.PlaneGeometry(8, 7.6), fall); fm.position.set(x, y + 3.8, z - 2.4); group.add(fm);
     ribbon(group, new T.MeshLambertMaterial({ color: 0xf0f4f4, emissive: 0x404848, transparent: true, opacity: 0.7 }), [[x - 5, z], [x + 5, z]], 2.2, () => y + 0.15);
     ribbon(group, new T.MeshPhongMaterial({ color: 0x3a5a6a, specular: 0xa0b8c8, shininess: 80, emissive: 0x061018, transparent: true, opacity: 0.85 }), [[x, z], [x + 2, z + 14], [x + 8, z + 30], [x + 12, z + 50], [x + 16, z + 66], [x + 18, z + 80]], 1.8, (px, pz) => hf(px, pz) + 0.12);
     for (let k = 0; k < 3; k++) canoe(b, x + 6 + k * 5, z + 12 + k * 4, hf(x + 6 + k * 5, z + 12 + k * 4), 1 + k, true); }
   // the runners' camp on Lac la Croix: tents and kegs
-  for (const [x, z, a] of [[-218, -258, 0.4], [-186, -282, 2.0], [-176, -256, 1.2], [-226, -280, 2.6]]) GA.tent(b, hf, x, z, a, 0xb8ac90);
-  for (let i = 0; i < 18; i++) { const x = -206 + (i % 6) * 1.3, z = -252 + Math.floor(i / 6) * 1.3, y = hf(x, z); b.cyl(x, y + 0.5 + (i >= 12 ? 1 : 0), z, 0.5, 1, 0x6a4a2a, 8, 0.45); }
+  for (const [x, z, a] of [[-218, -258, 0.4], [-186, -282, 2.0], [-176, -256, 1.2], [-226, -280, 2.6]]) K3.tent(b, hf, x, z, a, 0xb8ac90);
+  for (let i = 0; i < 18; i++) { const x = -206 + (i % 6) * 1.3, z = -252 + Math.floor(i / 6) * 1.3, y = hf(x, z); K3.barrel(b, x, y + (i >= 12 ? 1 : 0), z, 0.47, 1); }
   // the border cairn at Prairie Portage
   { const [x, z] = W.BD_PORTAGE; const y = hf(x + 14, z); b.geo(new T.ConeGeometry(1, 1, 6), x + 14, y + 1, z, 1.6, 2, 1.6, 0x8a8884); b.box(x + 14, y + 2.6, z, 0.18, 1.6, 0.18, 0x5a4430); }
   // Soudan Hill: red rock outcrops, test pits, and the survey's transit on its tripod at the camp
-  for (let i = 0; i < 10; i++) { const a = r() * 6.28, d = 14 + r() * 30, x = W.BD_HILL[0] + Math.cos(a) * d, z = W.BD_HILL[1] + Math.sin(a) * d, y = hf(x, z); b.box(x, y + 0.02, z, 2.2, 0.06, 2.2, 0x2a1a14, a); b.geo(new T.DodecahedronGeometry(1, 0), x + 2, y + 0.4, z, 1.2, 0.8, 1, 0x7a3a2a, a); }
+  for (let i = 0; i < 10; i++) { const a = r() * 6.28, d = 14 + r() * 30, x = W.BD_HILL[0] + Math.cos(a) * d, z = W.BD_HILL[1] + Math.sin(a) * d, y = hf(x, z); b.box(x, y + 0.02, z, 2.2, 0.06, 2.2, 0x2a1a14, a); K3.rock(b, x + 2, y + 0.4, z, 1.2, 0.8, 1, 0x9a4a34, a); K3.rock(b, x + 2.9, y + 0.2, z + 0.8, 0.6, 0.4, 0.55, 0x8a3e2c, a + 2); }
   { const x = 168, z = -26, y = hf(x, z); for (let k = 0; k < 3; k++) { const a = k * 2.1; b.box(x + Math.cos(a) * 0.4, y + 0.75, z + Math.sin(a) * 0.4, 0.06, 1.6, 0.06, 0x8a6a40, 0, Math.sin(a) * 0.25, -Math.cos(a) * 0.25); } b.box(x, y + 1.6, z, 0.6, 0.2, 0.2, 0xc0a040); }
+  K3.paint(b, hf);
   const m = b.mesh(); m.castShadow = true; m.receiveShadow = true; group.add(m);
   group.add(glow.mesh(G.glowMat));
   const inst = instancer(group), sg = Sx.southGeos();
@@ -98,7 +100,7 @@ function buildBoundary(group, R) {
   GA.gaTrees(group, hf, r, place(800, (x, z) => land(x, z) && hf(x, z) > 4.5 && r() < 0.8), 'lpine');
   NO.northTrees(group, hf, r, place(500, (x, z) => land(x, z) && W.BD_LAKEIN(x, z) > -26 && r() < 0.9), 'birch');
   // granite boulders scattered through the woods and along the shores
-  inst(new T.DodecahedronGeometry(1, 0), new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), place(900, (x, z) => { const d = W.BD_LAKEIN(x, z); return d < 4 && !town(x, z) && trailD(x, z) > 2.5 && !W.blocked(x, z, 1.5, map) && (d > -8 || r() < 0.35); }),
+  inst(K3.rockGeo(3), G.rx.vcol(new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true })), place(900, (x, z) => { const d = W.BD_LAKEIN(x, z); return d < 4 && !town(x, z) && trailD(x, z) > 2.5 && !W.blocked(x, z, 1.5, map) && (d > -8 || r() < 0.35); }),
     (o, p, c) => { const d = W.BD_LAKEIN(p[0], p[1]); o.position.set(p[0], Math.max(hf(p[0], p[1]), d > 0 ? WY - 0.6 : -9) - 0.2, p[1]); const s = 0.6 + r() * 1.8; o.scale.set(s, s * (0.5 + r() * 0.4), s * (0.7 + r() * 0.6)); o.rotation.y = r() * 6.28; const v = 0.44 + r() * 0.12, red = hillK(p[0], p[1]); c.setRGB(v + red * 0.12, v - red * 0.12, v - red * 0.16 - 0.02); });
   // wild rice in the shallow bays, sedge along the shelf
   inst(sg.cane, G.windMatFor(0xffffff), place(2400, (x, z) => riceK(x, z) > 0.2 && r() < 0.95), (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) - 0.1, p[1]); const s = 0.42 + r() * 0.18; o.scale.set(s * 1.2, s, s * 1.2); o.rotation.y = r() * 6.28; const v = 0.85 + r() * 0.2; c.setRGB(0.62 * v, 0.6 * v, 0.32 * v); }, true);

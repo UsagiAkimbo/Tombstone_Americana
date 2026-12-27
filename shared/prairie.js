@@ -96,31 +96,31 @@ const NPCS = [
   // Ottawa
   { id: 'ott_jim', n: 'Big Jim Coyle', t: 'The Canal Saloon', x: 22, z: 61, ry: Math.PI, col: 0x4a2a22, hat: 0x2a1a14, look: 'bowler', quest: true, lvl: 25,
     hello: 'So you\'re the one. Nobody here cares what you did, friend, only what you can do. I own the Canal Saloon, half the barges on the canal and the sheriff\'s good opinion. Let\'s find you some work.' },
-  { id: 'ott_store', n: 'Hattie Pruett', t: 'General Store', x: -22, z: 80, ry: 0, col: 0x5a3a4a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 15,
+  { id: 'ott_store', sex: 'f', n: 'Hattie Pruett', t: 'General Store', x: -22, z: 80, ry: 0, col: 0x5a3a4a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 15,
     hello: 'Flour, coffee, cartridges, liniment. I buy what you bring in, too, and I don\'t write down who brought it.' },
-  { id: 'ott_widow', n: 'Widow Abigail Haskell', t: 'Haskell House', x: -34, z: 26, ry: Math.PI, col: 0x2a2a2e, hat: null, look: 'bonnet', quest: true, lvl: 15,
+  { id: 'ott_widow', sex: 'f', n: 'Widow Abigail Haskell', t: 'Haskell House', x: -34, z: 26, ry: Math.PI, col: 0x2a2a2e, hat: null, look: 'bonnet', quest: true, lvl: 15,
     hello: 'My farm burned in the fall, the night the whole prairie went up. Something still burns out there. I see it from the window.' },
   { id: 'ott_lock', n: 'Elijah Moss', t: 'Lock Tender', x: -10, z: 140, ry: 0, col: 0x4a4a3a, hat: 0x5a4a2a, look: 'straw', quest: true, lvl: 15,
     hello: 'Barges, mules and mail sacks, all day long. Except when somebody cuts a barge loose and the sacks go in the water.' },
-  { id: 'ott_post', n: 'Olive Strawn', t: 'Postmistress', x: -46, z: 80, ry: 0, col: 0x3a3a4a, hat: null, lvl: 15, talk: 'Letters go east on the canal packet and west on the cars. The box is by the door.' },
+  { id: 'ott_post', sex: 'f', n: 'Olive Strawn', t: 'Postmistress', x: -46, z: 80, ry: 0, col: 0x3a3a4a, hat: null, lvl: 15, talk: 'Letters go east on the canal packet and west on the cars. The box is by the door.' },
   { id: 'ott_sheriff', n: 'Sheriff Calvin Doolittle', t: 'LaSalle County', x: 40, z: 80, ry: 0, col: 0x4a3a2a, hat: 0x2a2018, look: 'star', lvl: 20,
     talk: 'I don\'t ask and you don\'t tell, and Big Jim keeps the peace. Just don\'t shoot anybody I like.' },
   { id: 'ott_hotel', n: 'Gus Fairweather', t: 'Clifton House', x: 20, z: 80, ry: 0, col: 0x3a3048, hat: null, amb: 1, lvl: 5, talk: 'Lincoln and Douglas argued for three hours in the square across the way. Ottawa hasn\'t stopped arguing since.' },
   // Utica
-  { id: 'utc_lodge', n: 'Mother Agnes Flood', t: 'Starved Rock Hotel', x: -128, z: 72, ry: Math.PI, col: 0x5a2a2a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 20,
+  { id: 'utc_lodge', sex: 'f', n: 'Mother Agnes Flood', t: 'Starved Rock Hotel', x: -128, z: 72, ry: Math.PI, col: 0x5a2a2a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 20,
     hello: 'Coyle sent you? Then you\'re welcome under my roof. Eat first. The canyons are full of coiners, and the river\'s full of worse.' },
   { id: 'utc_ranger', n: 'Hollis Venable', t: 'Canyon Guide', x: -172, z: 80, ry: -Math.PI / 2, col: 0x4a5a3a, hat: 0x5a4a2a, look: 'furcap', quest: true, lvl: 20,
     hello: 'Eighteen canyons cut into that sandstone, and every one has a waterfall in spring and a spider the size of a dog the rest of the year.' },
   { id: 'utc_ferry', n: 'Captain Lem Tolliver', t: 'Ferryman', x: -120, z: 162, ry: Math.PI, col: 0x2a3a4a, hat: 0x1a2a3a, look: 'cap', quest: true, lvl: 20,
     hello: 'I ran the ferry across the Illinois for twenty years. Then the river pirates took it. Now I watch them use it.' },
   { id: 'utc_smith', n: 'Gunnar Lindqvist', t: 'Smith, teaches Smithing', x: -150, z: 72, ry: Math.PI, col: 0x3a2a22, hat: null, lvl: 15, hello: 'Canal hooks and barge irons mostly. Want to learn the hammer?' },
-  { id: 'utc_tanner', n: 'Ruth Ellery', t: 'Tanner, teaches Leatherworking', x: -156, z: 88, ry: 0, col: 0x6a4a30, hat: null, look: 'bonnet', lvl: 15, hello: 'Harness for the canal mules, holsters for gentlemen like you. I\'ll teach you.' },
-  { id: 'utc_tailor', n: 'Minna Strauss', t: 'Seamstress, teaches Tailoring', x: -150, z: 88, ry: 0, col: 0x5a3a5a, hat: null, lvl: 15, hello: 'Sit. Thread the needle. No, the other end.' },
+  { id: 'utc_tanner', sex: 'f', n: 'Ruth Ellery', t: 'Tanner, teaches Leatherworking', x: -156, z: 88, ry: 0, col: 0x6a4a30, hat: null, look: 'bonnet', lvl: 15, hello: 'Harness for the canal mules, holsters for gentlemen like you. I\'ll teach you.' },
+  { id: 'utc_tailor', sex: 'f', n: 'Minna Strauss', t: 'Seamstress, teaches Tailoring', x: -150, z: 88, ry: 0, col: 0x5a3a5a, hat: null, lvl: 15, hello: 'Sit. Thread the needle. No, the other end.' },
   { id: 'utc_apoth', n: 'Doc Silas Merritt', t: 'Druggist, teaches Tonic Brewing', x: -144, z: 88, ry: 0, col: 0x2a3a2a, hat: 0x1a1a1a, look: 'tophat', lvl: 15, hello: 'Laudanum, quinine, snake oil. Two of those work. I\'ll teach you which.' },
   { id: 'utc_livery', n: 'Amos Pickett', t: 'Livery', x: -108, z: 72, ry: Math.PI, col: 0x5a4030, hat: 0x7a6040, lvl: 15, hello: 'Canal mules and prairie horses. The mules are smarter, the horses are faster.' },
   { id: 'utc_guard', n: 'Constable Ned Harkins', t: 'Utica', x: -102, z: 82, ry: Math.PI / 2, col: 0x4a3a2a, hat: 0x2a2018, look: 'star', lvl: 20, talk: 'West are the canyons and Starved Rock. Don\'t climb the Rock at night. People fall.' },
   // Joliet
-  { id: 'jol_katie', n: 'Mother Katie Rourke', t: 'Rourke\'s Boarding House', x: 160, z: 61, ry: Math.PI, col: 0x3a4a3a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 25,
+  { id: 'jol_katie', sex: 'f', n: 'Mother Katie Rourke', t: 'Rourke\'s Boarding House', x: 160, z: 61, ry: Math.PI, col: 0x3a4a3a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 25,
     hello: 'Half my boarders are guards at the prison and the other half got out of it. I don\'t mind which, as long as they wipe their boots.' },
   { id: 'jol_chaplain', n: 'Father Tobias Shea', t: 'Prison Chaplain', x: 200, z: 61, ry: Math.PI, col: 0x1e1e22, hat: 0x111114, quest: true, lvl: 25,
     hello: 'I minister to the men inside the walls. Lately some of them go out to the quarry at night, and they don\'t come back the same. Some of them don\'t come back alive.' },
@@ -133,7 +133,7 @@ const NPCS = [
 const TRAINERS = [
   { id: 'ott_mentor', n: 'Doc Ambrose Pettibone', t: 'Mentor of Every Calling', x: -10, z: 61, ry: Math.PI, col: 0x3a3048, hat: 0x1a1428, look: 'bowler', lvl: 25,
     hello: 'I taught at a college once. Then I taught cardsharps, gunmen and two governors. Every Calling, every lesson, no questions asked.' },
-  { id: 'utc_mentor', n: 'Jessamine Cole', t: 'Mentor of Every Calling', x: -118, z: 88, ry: 0, col: 0x3a3a2a, hat: 0x22221a, lvl: 25, hello: 'Sit down on the porch and I\'ll teach you something.' },
+  { id: 'utc_mentor', sex: 'f', n: 'Jessamine Cole', t: 'Mentor of Every Calling', x: -118, z: 88, ry: 0, col: 0x3a3a2a, hat: 0x22221a, lvl: 25, hello: 'Sit down on the porch and I\'ll teach you something.' },
   { id: 'jol_mentor', n: 'Brother Ignatius', t: 'Mentor of Every Calling', x: 184, z: 61, ry: Math.PI, col: 0x2a2a2a, hat: null, lvl: 25, hello: 'Twenty years inside the walls. I learned everything a man can learn in there. Now I teach it.' },
 ];
 
@@ -147,7 +147,7 @@ const MOBS = {
   sandspider: { n: 'Sandstone Spider', kind: 'spider', lvl: [5, 6], model: 'spider', col: 0x9a7048, speed: 0.95, atk: 2.0, social: 8, aggro: 9 },
   coiner: { n: 'Canyon Coiner', kind: 'human', lvl: [6, 7], model: 'human', col: 0x4a4434, hat: 0x3a3428, ranged: 22, speed: 1.0, atk: 2.2, social: 12, aggro: 12 },
   ilpirate: { n: 'Illinois River Pirate', kind: 'human', lvl: [6, 7], model: 'human', col: 0x3a3a44, hat: 0x2a2a2a, kerchief: 0x6a2a2a, speed: 1.0, atk: 2.2, social: 12, aggro: 12 },
-  nell: { n: 'Nell Malone, Queen of the Coiners', kind: 'human', lvl: [8, 8], model: 'human', col: 0x5a2a3a, hat: 0x2a1a20, kerchief: 0xd0a040, ranged: 22, elite: true, scale: 1.15, speed: 1.0, atk: 2.4, social: 16, aggro: 16, named: true },
+  nell: { sex: 'f', n: 'Nell Malone, Queen of the Coiners', kind: 'human', lvl: [8, 8], model: 'human', col: 0x5a2a3a, hat: 0x2a1a20, kerchief: 0xd0a040, ranged: 22, elite: true, scale: 1.15, speed: 1.0, atk: 2.4, social: 16, aggro: 16, named: true },
   convict: { n: 'Escaped Convict', kind: 'human', lvl: [7, 8], model: 'human', col: 0x8a8a7a, hat: 0x5a5a50, speed: 1.0, atk: 2.2, social: 12, aggro: 12 },
   prisonhound: { n: 'Penitentiary Hound', kind: 'beast', lvl: [8, 9], model: 'wolf', col: 0x4a4440, speed: 1.15, atk: 2.1, social: 10, aggro: 12 },
   quarryghoul: { n: 'Quarry Ghoul', kind: 'undead', lvl: [9, 10], model: 'human', col: 0xb8b4a4, hat: 0x8a8678, hunch: true, speed: 0.95, atk: 2.3, social: 12, aggro: 12 },
@@ -299,7 +299,7 @@ W.defineRegion({
 });
 if (D.addShop) {
   D.addShop('gun_utc', { npc: 'utc_gun', map: P, kind: 'gun', x: -172, z: 64, face: -1, wl: [5, 7, 9], al: [6, 8], n: 'Lars Bergstrom', t: 'Gunsmith', col: 0x3a2e26, hat: 0x2a2018 });
-  D.addShop('out_utc', { npc: 'utc_out', map: P, kind: 'outfit', x: -172, z: 96, face: -1, al: [5, 7, 9], n: 'Dorothea Quill', t: 'Outfitter', col: 0x5a3a4a, hat: 0x3a2a36 });
+  D.addShop('out_utc', { npc: 'utc_out', sex: 'f', map: P, kind: 'outfit', x: -172, z: 96, face: -1, al: [5, 7, 9], n: 'Dorothea Quill', t: 'Outfitter', col: 0x5a3a4a, hat: 0x3a2a36 });
 }
 if (D.ACH_BY) {
   const add = (a) => { const A = { id: a[0], cat: a[1], n: a[2], d: a[3], pts: a[4], need: a[5], how: a[6] }; D.ACH.push(A); D.ACH_BY[A.id] = A; D.ACH_TOTAL += A.pts; };

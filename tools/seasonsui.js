@@ -208,7 +208,7 @@ ok(scLow.drawCalls === 0 && scLow.tris === 0, 'the Low graphics preset draws no 
   ok(haveMesh.length === models.length, 'every one of their models is in SEASON_MODELS (' + haveMesh.length + ' of ' + models.length + (haveMesh.length < models.length ? '; missing ' + models.filter(m => !haveMesh.includes(m)).join(', ') : '') + ')');
   if (G.seasonNodeGeo) {
     const tris = models.map(m => { const g = G.seasonNodeGeo(m); return g ? (g.index ? g.index.count / 3 : g.attributes.position.count / 3) : -1; });
-    ok(tris.every(t => t > 0 && t <= 300), 'each plant mesh decodes, at most 300 triangles (' + models.map((m, n) => m.replace('season_', '') + ' ' + tris[n]).join(', ') + ')');
+    ok(tris.every(t => t > 0 && t <= 480), 'each plant mesh decodes, at most 480 triangles (art bible: up to 1.6x the old 300) (' + models.map((m, n) => m.replace('season_', '') + ' ' + tris[n]).join(', ') + ')');
     const [ty, N] = types.find(([k, N]) => N.reg === 'minnesota' || /minnesota/.test(k)) || types[0];
     go(N.reg && D.REGIONS[N.reg] ? N.reg : 'zone');
     const mdl = G.makeModel({ k: 'o', ty, n: N.n });

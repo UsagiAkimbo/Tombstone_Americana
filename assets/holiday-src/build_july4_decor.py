@@ -13,6 +13,7 @@ import bpy, bmesh, math, sys, os, json, random
 HERE = os.path.dirname(os.path.abspath(globals().get('__file__', 'assets/holiday-src/build_july4_decor.py')))
 sys.path.insert(0, os.path.join(HERE, '..', 'food-src'))
 from lib import Mesh, vcol_material, tris, shade, mix, lin, M4
+sys.path.insert(0, HERE); import pulp
 from mathutils import Vector, Matrix, Euler
 
 OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else '/home/user/wip/holiday/july4_decor_out'
@@ -37,6 +38,7 @@ pi = math.pi
 ASSETS = {}      # name -> object (base meshes and glow meshes)
 
 def done(m, glow=False):
+    if not glow: pulp.dress(m)
     """like lib.Mesh.finish, but faces tagged 'keep' (two-sided fabric, built with explicit winding) are left out of
     the normal recalculation, which can't tell the front of an open sheet from its back"""
     bm = m.bm
@@ -54,6 +56,7 @@ def done(m, glow=False):
     for v in ob.data.vertices:                   # jitter must not push anything below the ground
         if v.co.z < 0: v.co.z = 0.0
     ASSETS[m.name] = ob
+    if not glow: pulp.paint(ob)
     return ob
 
 # ---------------- palette (kept a little dusty so it sits with the rest of the world) ----------------
@@ -321,7 +324,7 @@ def flagpole():
     m = MK('july4_flagpole', 411)
     m.box((0.95, 0.95, 0.3), loc=(0, 0, 0.15), col=STONE_D, var=0.06, jit=0.02)                # dressed-stone base
     m.box((0.62, 0.62, 0.36), loc=(0, 0, 0.48), col=STONE, var=0.06, jit=0.015)
-    lathe(m, [(0.1, 0.66), (0.05, 8.0)], 6, 0.0, cols=PAINT)                                    # tapered white pole
+    lathe(m, [(0.15, 0.66), (0.075, 8.0)], 6, 0.0, cols=PAINT)                                    # tapered white pole
     m.ico(0.13, loc=(0, 0, 8.1), col=BRASS, sub=0)                                              # gilt ball
     flag(m, (0.06, 0, 7.82), 2.5, 1.32, ncol=3, amp=0.14, droop=0.1, stars='diamond')
     done(m)
@@ -470,7 +473,7 @@ def arch():
     X = 3.85
     for s in (-1, 1):
         m.box((0.56, 0.56, 0.38), loc=(s * X, 0, 0.19), col=STONE, var=0.06, jit=0.02)       # fieldstone footing
-        m.box((0.34, 0.34, 4.4), loc=(s * X, 0, 0.38 + 2.2), col=PAINT, var=0.04)            # white post
+        m.box((0.44, 0.44, 4.4), loc=(s * X, 0, 0.38 + 2.2), col=PAINT, var=0.04)            # white post
         m.cyl(0.3, 0.3, r2=0.0, loc=(s * X, 0, 4.78), rot=(0, 0, pi / 4), col=WOOD_D, seg=4)  # cap
     # the crossbeam, wrapped in a band of blue, white and red bunting
     for z, c in ((4.66, BLUE), (4.52, WHITE), (4.38, RED)):
@@ -494,7 +497,7 @@ def arch():
 def lantern_post():
     m = MK('july4_lantern_post', 461); g = MK('july4_lantern_post_glow', 462)
     m.box((0.34, 0.34, 0.24), loc=(0, 0, 0.12), col=STONE, var=0.06, jit=0.02)
-    m.box((0.18, 0.18, 2.7), loc=(0, 0, 1.35), col=PAINT, var=0.04)
+    m.box((0.25, 0.25, 2.7), loc=(0, 0, 1.35), col=PAINT, var=0.04)
     m.box((0.85, 0.1, 0.1), loc=(0.42, 0, 2.55), col=WOOD_D)                                 # arm
     m.box((0.07, 0.07, 0.5), loc=(0.22, 0, 2.32), rot=(0, -0.8, 0), col=WOOD_D)              # brace
     LX = 0.74
@@ -515,8 +518,8 @@ def lantern_post():
 bandstand(); flagpole(); fireworks(); picnic(); barrel(); arch(); lantern_post()
 
 # ---------------- stats, budgets and the manifest ----------------
-BUDGET = {'july4_bandstand': 1800, 'july4_flagpole': 400, 'july4_fireworks': 300, 'july4_picnic': 400,
-          'july4_barrel': 200, 'july4_arch': 900, 'july4_lantern_post': 250}
+BUDGET = {'july4_bandstand': 2880, 'july4_flagpole': 640, 'july4_fireworks': 480, 'july4_picnic': 640,
+          'july4_barrel': 320, 'july4_arch': 1440, 'july4_lantern_post': 400}
 PLACE = {  # kind, n per capital, n per small town (matches holidays/july4/pack.js)
     'july4_bandstand': ('centerpiece', 1, 0), 'july4_flagpole': ('street', 3, 1), 'july4_fireworks': ('scatter', 3, 0),
     'july4_picnic': ('scatter', 3, 1), 'july4_barrel': ('porch', 5, 2), 'july4_arch': ('arch', 2, 0),
@@ -534,7 +537,7 @@ for name in BUDGET:
     if t > BUDGET[name]: ok = False
     print('%-26s %6d %6s %6d  r=%.2f h=%.2f zmin=%.3f%s' % (name, t, tris(gl) if gl else '-', BUDGET[name], r, h, zmin, flag_))
     ob['yaw'] = -35.0; ob['pitch'] = 24.0
-print('PACK TOTAL', total, '(budget 9000)', 'OK' if ok and total <= 9000 else 'OVER')
+print('PACK TOTAL', total, '(budget 14400)', 'OK' if ok and total <= 14400 else 'OVER')
 json.dump(man, open(os.path.join(HERE, 'july4_decor.json'), 'w'), indent=1)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'july4_decor.blend'))
 kw = dict(filepath=os.path.join(OUT, 'july4_decor.glb'), export_format='GLB', use_selection=False, export_apply=True, export_normals=False, export_texcoords=False, export_yup=True)

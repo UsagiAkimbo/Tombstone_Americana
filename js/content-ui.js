@@ -176,22 +176,130 @@ U.onMe = function (old, me) { baseOnMe(old, me); };
 // models for ground objects
 const baseAnim = GFX.animate;
 GFX.animate = function (m, st, dt) { if (m.userData.obj) { m.rotation.y += dt * 0.5 * (m.userData.spin || 0); return; } baseAnim(m, st, dt); };
+// ---------- 0.73 prop kit: chunky painted props built in code ----------
+// Parts are merged into one geometry per material, with the paint baked into vertex colours: darker and violet toward
+// the ground and on undersides, warm on top. Shared by the ore, herbs, mailbox, pickups and doors.
+function propKit() {
+  const T = THREE, pos = [], col = [];
+  const hash = (x, y, z, k) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + k * 19.3) * 43758.5453; return s - Math.floor(s) - 0.5; };
+  const kit = {
+    // geo, colour, position, rotation, scale, jitter
+    add(geo, c, p, r, s, j) {
+      const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, C = new T.Color(c), v = new T.Vector3();
+      const sc = s == null ? [1, 1, 1] : typeof s === 'number' ? [s, s, s] : s;
+      const M = new T.Matrix4().compose(new T.Vector3(...(p || [0, 0, 0])), new T.Quaternion().setFromEuler(new T.Euler(...(r || [0, 0, 0]))), new T.Vector3(...sc));
+      for (let i = 0; i < P.count; i++) {
+        v.fromBufferAttribute(P, i);
+        if (j) { const x = v.x, y = v.y, z = v.z; v.x += hash(x, y, z, 1) * j; v.y += hash(x, y, z, 2) * j; v.z += hash(x, y, z, 3) * j; }
+        v.applyMatrix4(M); pos.push(v.x, v.y, v.z); col.push(C.r, C.g, C.b);
+      }
+      if (g !== geo) g.dispose(); geo.dispose();
+      return kit;
+    },
+    box(c, w, h, d, p, r, j) { return kit.add(new T.BoxGeometry(w, h, d), c, p, r, null, j); },
+    cyl(c, rt, rb, h, seg, p, r, open) { return kit.add(new T.CylinderGeometry(rt, rb, h, seg, 1, !!open), c, p, r); },
+    nug(c, rad, p, r, s) { return kit.add(new T.OctahedronGeometry(rad, 0), c, p, r, s); },
+    rock(c, rad, p, s, j, ry) { return kit.add(new T.DodecahedronGeometry(rad, 0), c, p, [0, ry || 0, 0], s, j); },
+    // a tapered stick from a to b
+    stick(c, a, b, r0, r1, seg) {
+      const A = new T.Vector3(...a), d = new T.Vector3(...b).sub(A), L = d.length(); d.normalize();
+      const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d), e = new T.Euler().setFromQuaternion(q);
+      const g = new T.CylinderGeometry(r1, r0, L, seg || 4, 1, true); g.translate(0, L / 2, 0);
+      return kit.add(g, c, a, [e.x, e.y, e.z]);
+    },
+    geometry(o) {
+      o = o || {};
+      let y0 = 1e9, y1 = -1e9; for (let i = 1; i < pos.length; i += 3) { y0 = Math.min(y0, pos[i]); y1 = Math.max(y1, pos[i]); }
+      const out = new Float32Array(col.length), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), n = new T.Vector3();
+      const violet = new T.Color(0x2a1a3a), warm = new T.Color(0xffd890), C = new T.Color();
+      const grad = o.grad == null ? 0.55 : o.grad;
+      for (let i = 0; i < pos.length; i += 9) {
+        a.fromArray(pos, i); b.fromArray(pos, i + 3); c.fromArray(pos, i + 6);
+        n.subVectors(c, b).cross(a.sub(b)).normalize();
+        for (let k = 0; k < 3; k++) {
+          const j = i + k * 3, h = (pos[j + 1] - y0) / Math.max(1e-6, y1 - y0);
+          C.setRGB(col[j], col[j + 1], col[j + 2]);
+          C.multiplyScalar(1 - grad * 0.55 + grad * h);
+          if (n.y > 0) C.lerp(warm, n.y * 0.1); else C.lerp(violet, -n.y * 0.45);
+          C.lerp(violet, Math.max(0, 0.3 - h) * grad);
+          if (o.facet) C.multiplyScalar(0.82 + 0.28 * Math.max(0, n.x * 0.35 + n.y * 0.75 + n.z * 0.55));
+          out[j] = C.r; out[j + 1] = C.g; out[j + 2] = C.b;
+        }
+      }
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(out, 3));
+      g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox();
+      return g;
+    }
+  };
+  return kit;
+}
+GFX.propKit = propKit;
+const mats = {};
+// shared materials for kit geometry: 'lit', 'glow' (unlit), or a lit one that gives off a little of its own colour
+GFX.propMat = function (kind) {
+  const T = THREE; if (mats[kind]) return mats[kind];
+  return (mats[kind] = kind === 'glow' ? new T.MeshBasicMaterial({ vertexColors: true }) : kind === 'halo' ? null : new T.MeshLambertMaterial(kind === 'lit' ? { vertexColors: true, flatShading: true } : { vertexColors: true, flatShading: true, emissive: new T.Color(kind).multiplyScalar(0.22) }));
+};
+GFX.propMesh = function (geo, mat, shadow) { const m = new THREE.Mesh(geo, GFX.propMat(mat || 'lit')); m.castShadow = shadow !== false; m.receiveShadow = true; return m; };
+
+// ---------- pickups and doors ----------
+const geos = {};
+function halo(color, r, opacity, y) {
+  const T = THREE, key = 'halo' + color;
+  if (!geos[key]) geos[key] = { g: new T.IcosahedronGeometry(1, 1), m: new T.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, blending: T.AdditiveBlending }) };
+  const h = new T.Mesh(geos[key].g, geos[key].m); h.scale.setScalar(r); h.position.y = y; return h;
+}
+function spikeGeo() {   // a forged rail spike lying in the dirt, with gold glints over it
+  const T = THREE, k = propKit(), gl = propKit();
+  k.cyl(0x7a7078, 0.075, 0.035, 0.66, 4, [0.02, 0.17, 0], [0, 0, 1.36]);
+  k.cyl(0x5a5058, 0.001, 0.036, 0.16, 4, [0.42, 0.09, 0], [0, 0, -1.78]);
+  k.box(0x8a8088, 0.11, 0.24, 0.19, [-0.33, 0.25, 0], [0, 0, -0.21]);
+  k.box(0xb0683c, 0.05, 0.13, 0.13, [-0.39, 0.3, 0], [0, 0, -0.21]);
+  k.box(0xa45a30, 0.16, 0.03, 0.08, [0.05, 0.215, 0.03], [0, 0, -0.21]);
+  for (const [x, z, s] of [[0.3, 0.2, 0.07], [-0.2, -0.22, 0.05], [-0.05, 0.25, 0.04]]) k.rock(0x8a7258, s, [x, s * 0.5, z]);
+  for (const [x, y, z, s] of [[-0.3, 0.52, 0.02, 0.09], [0.24, 0.42, 0.1, 0.06], [0.05, 0.64, -0.08, 0.045]]) { gl.nug(0xffe890, s, [x, y, z], null, [0.28, 1, 0.28]); gl.nug(0xffe890, s, [x, y, z], null, [0.9, 0.24, 0.24]); }
+  return { body: k.geometry({ grad: 0.3 }), glint: gl.geometry({ grad: 0 }) };
+}
+function frameGeo(exit) {   // a mine-timber doorway: posts, braces, a slung sign and a lantern
+  const k = propKit(), gl = propKit();
+  const wood = exit ? 0x7a684a : 0x9a7040, dark = exit ? 0x54442e : 0x6a4626, iron = 0x3c3a44, brass = 0xd0a048;
+  for (const s of [-1, 1]) {
+    k.box(wood, 0.32, 3.15, 0.32, [s * 1.6, 1.6, 0], [0, 0, s * 0.012], 0.03);
+    k.box(dark, 0.42, 0.14, 0.42, [s * 1.6, 2.95, 0]); k.box(dark, 0.4, 0.12, 0.4, [s * 1.6, 0.55, 0]);
+    k.stick(dark, [s * 1.55, 2.35, 0], [s * 0.85, 3.1, 0], 0.09, 0.09, 4);
+    for (const [dx, r, z] of [[-0.04, 0.2, 0.18], [0.04, 0.14, -0.14], [-0.22, 0.14, -0.1]]) k.rock(0x8a7a66, r, [s * (1.6 + dx), r * 0.55, z], [1, 0.8, 1], 0.08, dx * 9);
+    for (const y of [0.55, 2.95]) k.nug(brass, 0.05, [s * 1.6, y, 0.22]);
+  }
+  k.box(wood, 3.6, 0.34, 0.38, [0, 3.2, 0], [0, 0, 0], 0.04);
+  k.box(dark, 3.3, 0.09, 0.44, [0, 3.41, 0]);
+  for (const s of [-1, 1]) { k.box(dark, 0.1, 0.4, 0.42, [s * 1.74, 3.2, 0]); k.box(iron, 0.035, 0.26, 0.035, [s * 0.55, 2.93, 0.12]); }
+  k.box(exit ? 0xb89c6c : 0xc89858, 1.4, 0.46, 0.1, [0, 2.62, 0.12], [0, 0, exit ? -0.03 : 0.04]);
+  k.box(dark, 1.48, 0.06, 0.13, [0, 2.86, 0.12]); k.box(dark, 1.48, 0.06, 0.13, [0, 2.39, 0.12]);
+  if (exit) {                                  // a painted arrow: the way out
+    k.box(0xb03020, 0.6, 0.09, 0.03, [-0.09, 2.62, 0.19]);
+    k.add(new THREE.ConeGeometry(0.15, 0.3, 3), 0xb03020, [0.34, 2.62, 0.19], [0, 0, -Math.PI / 2], [1, 1, 0.2]);
+  } else {                                     // a longhorn skull
+    const bone = 0xf0e4c4;
+    k.rock(bone, 0.17, [0, 2.68, 0.21], [1, 0.9, 0.55]); k.cyl(bone, 0.09, 0.045, 0.26, 5, [0, 2.49, 0.22]);
+    for (const s of [-1, 1]) { k.stick(bone, [s * 0.12, 2.72, 0.2], [s * 0.4, 2.73, 0.21], 0.05, 0.035, 4); k.stick(0xe0d0a8, [s * 0.4, 2.73, 0.21], [s * 0.6, 2.9, 0.22], 0.035, 0.004, 4); k.nug(0x1c1410, 0.035, [s * 0.065, 2.68, 0.31]); }
+  }
+  // the lantern under the left brace
+  k.box(iron, 0.02, 0.3, 0.02, [-1.05, 2.9, 0.24]); k.cyl(brass, 0.03, 0.15, 0.1, 6, [-1.05, 2.73, 0.24]); k.cyl(brass, 0.13, 0.13, 0.05, 6, [-1.05, 2.42, 0.24]);
+  for (const s of [-1, 1]) k.box(iron, 0.02, 0.27, 0.02, [-1.05 + s * 0.1, 2.57, 0.24]);
+  gl.cyl(exit ? 0xa8ecff : 0xffd060, 0.085, 0.085, 0.24, 6, [-1.05, 2.57, 0.24]);
+  return { body: k.geometry({ grad: 0.45 }), glint: gl.geometry({ grad: 0 }) };
+}
+
 const baseModel = GFX.makeModel;
 GFX.makeModel = function (info) {
   if (info.k !== 'o') return baseModel(info);
   const T = THREE, g = new T.Group();
-  if (info.ty === 'spike') {
-    const m = new T.Mesh(new T.CylinderGeometry(0.07, 0.04, 0.9, 5), GFX.mat ? GFX.mat(0x6a6058) : new T.MeshLambertMaterial({ color: 0x6a6058 }));
-    m.rotation.z = 1.2; m.position.y = 0.15; g.add(m);
-    const glow = new T.Mesh(new T.SphereGeometry(0.35, 8, 6), new T.MeshBasicMaterial({ color: 0xffe080, transparent: true, opacity: 0.25, depthWrite: false }));
-    glow.position.y = 0.3; g.add(glow); g.userData.h = 0.8; g.userData.spin = 1;
-  } else {
-    const col = info.ty === 'door' ? 0x8a6a3a : 0x6a5a40;
-    const fr = new T.Mesh(new T.BoxGeometry(3.4, 0.3, 0.3), new T.MeshLambertMaterial({ color: col })); fr.position.y = 3.2; g.add(fr);
-    for (const s of [-1.6, 1.6]) { const p = new T.Mesh(new T.BoxGeometry(0.3, 3.3, 0.3), new T.MeshLambertMaterial({ color: col })); p.position.set(s, 1.6, 0); g.add(p); }
-    const l = new T.Mesh(new T.SphereGeometry(0.18, 8, 6), new T.MeshBasicMaterial({ color: 0x9fe8ff })); l.position.set(0, 2.9, 0.3); g.add(l);
-    g.userData.h = 3.4;
-  }
+  const kind = info.ty === 'spike' ? 'spike' : info.ty === 'door' ? 'door' : 'exit';
+  const G = geos[kind] || (geos[kind] = kind === 'spike' ? spikeGeo() : frameGeo(kind === 'exit'));
+  g.add(GFX.propMesh(G.body, 'lit', false), GFX.propMesh(G.glint, 'glow', false));
+  if (kind === 'spike') { g.add(halo(0x6a5420, 0.34, 0.2, 0.3)); g.userData.h = 0.8; g.userData.spin = 1; }
+  else { const h = halo(kind === 'door' ? 0x805018 : 0x205868, 0.27, 0.45, 2.57); h.position.x = -1.05; h.position.z = 0.24; g.add(h); g.userData.h = 3.4; }
   g.userData.obj = true;
   return g;
 };

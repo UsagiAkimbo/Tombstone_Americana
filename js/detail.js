@@ -86,6 +86,12 @@ const FS = `
     w.a = max(0.0, 1.0 - w.r - w.g - w.b);
     w /= (w.r + w.g + w.b + w.a + 1e-4);
     float d = dot(tx, w);
+    #ifdef DET_TREE
+    // 0.73 trees: leaf masses get painted dabs (the cell pattern, small), bark gets long deep furrows (the grain, stretched up)
+    vec2 lp = vec2(dp.x + dp.z * 0.8, dp.y - dp.z * 0.45);
+    d = mix(d, texture2D(uDet, lp * 1.6).g, w.a * 0.7);
+    d = mix(d, texture2D(uDet, vec2((dp.x + dp.z) * 1.4, dp.y * 0.35)).r, w.r * 0.6);
+    #endif
     float fade = 1.0 - smoothstep(25.0, 70.0, vDetDepth);
     diffuseColor.rgb *= mix(1.0, 0.62 + d * 0.76, uDetAmt * fade * DET_STRENGTH);
   }`;
@@ -95,7 +101,7 @@ function patch(mat, opts) {
   if (!mat || mat.userData.det || mat.map || mat.isShaderMaterial || mat.isRawShaderMaterial || mat.transparent || !(mat.isMeshLambertMaterial || mat.isMeshStandardMaterial || mat.isMeshPhongMaterial)) return false;
   if (mat.emissive && mat.emissive.getHex() && (mat.emissiveIntensity || 0) > 0.3 && !(opts && opts.glowOk)) return false;
   mat.userData.det = 1;
-  const scale = (opts && opts.scale) || 0.55, strength = (opts && opts.strength) || 1;
+  const scale = (opts && opts.scale) || 0.55, strength = (opts && opts.strength) || 1, tree = !!(opts && opts.tree);
   const prevC = mat.onBeforeCompile, prevK = mat.customProgramCacheKey;
   mat.onBeforeCompile = function (sh, r) {
     if (prevC) prevC.call(this, sh, r);
@@ -103,10 +109,10 @@ function patch(mat, opts) {
     sh.vertexShader = 'varying vec3 vDetP;\nvarying vec3 vDetN;\nvarying float vDetDepth;\n' + sh.vertexShader
       .replace('#include <skinning_vertex>', '#include <skinning_vertex>' + VS)
       .replace('#include <project_vertex>', '#include <project_vertex>\n  vDetDepth = -mvPosition.z;');
-    sh.fragmentShader = 'uniform sampler2D uDet;\nuniform float uDetAmt;\nvarying vec3 vDetP;\nvarying vec3 vDetN;\nvarying float vDetDepth;\n#define DET_SCALE ' + scale.toFixed(3) + '\n#define DET_STRENGTH ' + strength.toFixed(3) + '\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform sampler2D uDet;\nuniform float uDetAmt;\nvarying vec3 vDetP;\nvarying vec3 vDetN;\nvarying float vDetDepth;\n#define DET_SCALE ' + scale.toFixed(3) + '\n#define DET_STRENGTH ' + strength.toFixed(3) + (tree ? '\n#define DET_TREE' : '') + '\n' + sh.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>' + FS);
   };
-  mat.customProgramCacheKey = function () { return (prevK ? prevK.call(this) : '') + '|det060' + scale + strength; };
+  mat.customProgramCacheKey = function () { return (prevK ? prevK.call(this) : '') + '|det060' + scale + strength + (tree ? 't' : ''); };
   mat.needsUpdate = true;
   return true;
 }
@@ -114,7 +120,7 @@ G.detailPatch = patch;
 // what a surface is: beasts get a finer fur scale; trees take finer bark; everything else is building-sized
 function optsFor(o) {
   if (o.isSkinnedMesh || o.userData.beast || (o.parent && o.parent.userData && o.parent.userData.beast)) return { scale: 3.2, strength: 0.8 };
-  if (o.userData.tree) return { scale: 1.1, strength: 0.85 };
+  if (o.userData.tree) return { scale: 1.1, strength: 0.85, tree: true };
   return null;
 }
 let lastScan = -1e9, scanned = 0;

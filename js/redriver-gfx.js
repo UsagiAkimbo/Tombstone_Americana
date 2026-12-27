@@ -11,6 +11,7 @@ if (!G || !G.rx || !G.rx.east || !G.rx.south || !G.rx.georgia || !G.rx.north) re
 const T = THREE, { placer, instancer } = G.rx;
 const E = G.rx.east, Sx = G.rx.south, GA = G.rx.georgia, NO = G.rx.north, { lamps, rails, ribbon, IRON } = E;
 const sat = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
+const K3 = G.rx.pulp;
 const TX = G.TEXSETS; if (TX) TX.redriver = ['grass', 'mud', 'leaf', 'road', 'granite'];
 
 const inField = (x, z, m) => W.RR_FIELDS.some(f => x > f[0] - (m || 0) && x < f[2] + (m || 0) && z > f[1] - (m || 0) && z < f[3] + (m || 0));
@@ -49,25 +50,25 @@ function buildRedRiver(group, R) {
     for (const k of [-12, 0, 12]) b.box(x0 + k, WY - 1, RZ, 3, 3, 6, 0x8a8278); }
   // bonanza wheat: shocks standing in the stubble, reapers left in the rows; the east field chewed to the ground by locusts
   const shocks = []; for (const f of W.RR_FIELDS) if (f[0] < 0) for (let x = f[0] + 6; x < f[2] - 4; x += 9) for (let z = f[1] + 6; z < f[3] - 4; z += 9) if (r() < 0.75 && !W.blocked(x, z, 2, map) && roadD(x, z) > 4) shocks.push([x + (r() - 0.5) * 3, z + (r() - 0.5) * 3]);
-  for (const [x, z, a] of [[-240, 10, 0.2], [-200, 110, 1.4], [-100, 0, -0.3]]) { const y = hf(x, z); b.box(x, y + 1.0, z, 2.4, 0.4, 1.6, 0x8a2a20, a); for (const s of [-1, 1]) b.cyl(x + Math.cos(a) * s * 1.4, y + 0.9, z - Math.sin(a) * s * 1.4, 0.9, 0.12, 0x3a3a3a, 10); b.box(x + Math.sin(a) * 1.8, y + 1.6, z + Math.cos(a) * 1.8, 3.4, 0.9, 0.9, 0xc8a040, a); }
+  for (const [x, z, a] of [[-240, 10, 0.2], [-200, 110, 1.4], [-100, 0, -0.3]]) { const y = hf(x, z); b.box(x, y + 1.0, z, 2.4, 0.4, 1.6, 0x8a2a20, a); K3.place(b, x, y, z, a, (l) => { for (const s of [-1, 1]) K3.wheel(l, s * 1.4, 0.9, 0, 0.9, 0, 0x8a3020); for (let k = 0; k < 6; k++) { const t = k * 1.047, yy = 1.55 + Math.sin(t) * 0.75, zz = 1.9 + Math.cos(t) * 0.75; l.box(0, yy, zz, 3.4, 0.1, 0.16, 0xd8b050); for (const s of [-1, 1]) K3.beam(l, s * 1.6, 1.55, 1.9, s * 1.6, yy, zz, 0.09, 0x8a6a40); } l.box(0, 0.45, 2.1, 3.6, 0.14, 1.2, 0x8a3020); for (let k = -5; k <= 5; k++) K3.beam(l, k * 0.34, 0.45, 2.65, k * 0.34, 0.4, 3.05, 0.08, 0x9a9aa0); K3.beam(l, 0.4, 1.2, -0.6, 0.4, 2.0, -1.0, 0.12, 0x3a3a3a); l.box(0.4, 2.05, -1.05, 0.55, 0.12, 0.45, 0x2a2420); }); }
   // the steam thresher at the bonanza farm, belted to its engine
-  { const x = -170, z = 52, y = hf(x, z); b.box(x, y + 1.6, z, 2.6, 2.4, 6, 0x8a3a22); b.box(x + 9, y + 1.4, z, 2.0, 2.0, 4.4, 0x2a2a2e); b.cyl(x + 9, y + 3.4, z - 1.6, 0.3, 2.2, 0x1e1e22, 8); b.box(x + 4.5, y + 2.4, z, 9, 0.06, 0.3, 0x3a2a1a); b.geo(NO.northGeos().stack, x - 4, y, z + 3, 2.4, 1.8, 2.4, 0xc8a860); }
+  { const x = -170, z = 52, y = hf(x, z); b.box(x, y + 1.6, z, 2.6, 2.4, 6, 0x8a3a22); b.geo(new T.CylinderGeometry(0.95, 0.95, 3.6, 12).rotateX(Math.PI / 2), x + 9, y + 1.9, z - 0.2, 1, 1, 1, 0x34303a); for (const u of [-1.6, -0.4, 0.8]) b.geo(new T.CylinderGeometry(1.0, 1.0, 0.12, 12).rotateX(Math.PI / 2), x + 9, y + 1.9, z + u, 1, 1, 1, 0xd0a040); b.box(x + 9, y + 1.6, z + 2.1, 2.0, 1.8, 1.2, 0x8a2418); K3.stack(b, x + 9, y + 2.6, z - 1.6, 0.3, 2.4, 0x2a2628); for (const s of [-1, 1]) { K3.wheel(b, x + 9 + s * 1.15, y + 1.0, z + 1.2, 1.0, 0, 0x8a3020); K3.wheel(b, x + 9 + s * 1.05, y + 0.65, z - 1.4, 0.65, 0, 0x8a3020); K3.wheel(b, x + s * 1.45, y + 0.8, z - 2.2, 0.8, 0); K3.wheel(b, x + s * 1.45, y + 0.8, z + 2.2, 0.8, 0); } b.box(x + 4.5, y + 2.4, z, 9, 0.06, 0.3, 0x3a2a1a); b.geo(NO.northGeos().stack, x - 4, y, z + 3, 2.4, 1.8, 2.4, 0xc8a860); }
   // a train of Red River carts on the Pembina trail, and the cart wright's wheels
   const tr = W.RR_TRAIL; for (let i = 0; i < 6; i++) { const t = 0.55 + i * 0.05, seg = Math.floor(t * (tr.length - 1)), u = t * (tr.length - 1) - seg, [x0, z0] = tr[seg], [x1, z1] = tr[seg + 1], x = x0 + (x1 - x0) * u + 3, z = z0 + (z1 - z0) * u, a = Math.atan2(x1 - x0, z1 - z0), y = hf(x, z);
-    b.box(x, y + 1.3, z, 1.6, 0.6, 2.6, 0x8a7a5a, a); b.box(x, y + 1.9, z, 1.6, 0.8, 2.0, 0xb8a888, a); for (const s of [-1, 1]) { const wx = x + Math.cos(a) * s * 1.0, wz = z - Math.sin(a) * s * 1.0; b.cyl(wx, y + 1.3, wz, 1.3, 0.12, 0x6a5a40, 12); }
-    b.box(x + Math.sin(a) * 2.6, y + 0.9, z + Math.cos(a) * 2.6, 0.08, 0.08, 2.6, 0x6a5a40, a); b.box(x + Math.sin(a) * 4.4, y + 0.9, z + Math.cos(a) * 4.4, 0.9, 1.1, 2.0, 0x5a4030, a); }
-  for (let k = 0; k < 4; k++) b.cyl(-116 + k * 0.3, hf(-116, -212) + 1.3, -212, 1.3, 0.12, 0x6a5a40, 12);
+    K3.place(b, x, y, z, a, (l) => { l.box(0, 1.2, 0, 1.6, 0.14, 2.6, 0x8a6a48); for (const s of [-1, 1]) { l.box(s * 0.8, 1.9, 0, 0.1, 0.12, 2.7, 0x8a7a5a); for (let k = -2; k <= 2; k++) l.box(s * 0.8, 1.55, k * 0.6, 0.09, 0.7, 0.09, 0x6a5a40); K3.wheel(l, s * 1.05, 1.3, -0.1, 1.3, 0, 0x8a6a40); K3.beam(l, s * 0.62, 1.2, 1.2, s * 0.5, 1.1, 4.2, 0.12, 0x6a5a40); } l.box(0, 1.3, -0.1, 2.3, 0.16, 0.16, 0x4a3a28); for (let k = 0; k < 4; k++) l.box((k % 2 - 0.5) * 0.7, 1.55 + Math.floor(k / 2) * 0.45, (k % 2) * 0.5 - 0.5, 0.8, 0.45, 1.1, k % 2 ? 0xb8a888 : 0x8a6440, k * 0.2); l.box(0, 2.35, -0.2, 1.0, 0.3, 1.2, 0xc8b890, 0.3); }); K3.mule(b, x + Math.sin(a) * 3.6, y, z + Math.cos(a) * 3.6, a, i % 2 ? 0x5a3a26 : 0x8a6a48); }
+  for (let k = 0; k < 4; k++) K3.wheel(b, -116 + k * 0.45, hf(-116, -212) + 1.3, -212 + k * 0.1, 1.3, k * 0.08, 0x8a6a40);
   // the professor's camp on the beach ridge
-  { const x = -276, z = -118; GA.tent(b, hf, x, z, 0.3, 0xe0d8c0); b.box(x + 6, hf(x + 6, z) - 0.4, z + 4, 3, 1, 3, 0x3a3428); b.box(x + 4, hf(x + 4, z) + 0.4, z - 3, 1.6, 0.8, 0.8, 0x5a4430); }
+  { const x = -276, z = -118; K3.tent(b, hf, x, z, 0.3, 0xe0d8c0); b.box(x + 6, hf(x + 6, z) - 0.4, z + 4, 3, 1, 3, 0x3a3428); b.box(x + 4, hf(x + 4, z) + 0.4, z - 3, 1.6, 0.8, 0.8, 0x5a4430); }
   // the whiskey traders' tents and kegs, Whiskey Jack's sod fort on the line, and the iron posts of the border survey
-  for (const [x, z, a] of [[-56, -296, 0.3], [-70, -306, -0.5], [-44, -310, 1.0]]) GA.tent(b, hf, x, z, a, 0xb8b098);
-  for (let i = 0; i < 10; i++) { const x = -52 + (i % 5) * 1.0, z = -290 + Math.floor(i / 5) * 1.0, y = hf(x, z); b.cyl(x, y + 0.4, z, 0.38, 0.8, 0x6a4a2a, 8); }
-  { const x = -80, z = -318, y = hf(x, z); for (const [dx, dz, w, d] of [[0, -7, 14, 1.6], [0, 7, 14, 1.6], [-7, 0, 1.6, 14], [7, 0, 1.6, 6]]) b.box(x + dx, y + 0.9, z + dz, w, 1.8, d, 0x5a4a30); b.box(x - 2, y + 1.2, z - 2, 6, 2.4, 5, 0x4a3a28); b.box(x - 2, y + 2.5, z - 2, 6.4, 0.3, 5.4, 0x5a5a3a); }
+  for (const [x, z, a] of [[-56, -296, 0.3], [-70, -306, -0.5], [-44, -310, 1.0]]) K3.tent(b, hf, x, z, a, 0xb8b098);
+  for (let i = 0; i < 10; i++) { const x = -52 + (i % 5) * 1.0, z = -290 + Math.floor(i / 5) * 1.0, y = hf(x, z); K3.barrel(b, x, y, z, 0.38, 0.8); }
+  { const x = -80, z = -318, y = hf(x, z); for (const [dx, dz, w, d] of [[0, -7, 14, 1.6], [0, 7, 14, 1.6], [-7, 0, 1.6, 14], [7, 0, 1.6, 6]]) { b.box(x + dx, y + 0.9, z + dz, w, 1.8, d, 0x5a4a30); for (let k = 0; k < Math.max(w, d) / 1.6; k++) b.box(x + dx + (w > d ? -w / 2 + 0.8 + k * 1.6 : 0), y + 1.95, z + dz + (w > d ? 0 : -d / 2 + 0.8 + k * 1.6), w > d ? 1.45 : d > w ? w + 0.15 : 1.4, 0.34, w > d ? d + 0.15 : 1.45, k % 2 ? 0x6a6a36 : 0x5a4a30); } b.box(x - 2, y + 1.2, z - 2, 6, 2.4, 5, 0x4a3a28); b.box(x - 2, y + 2.5, z - 2, 6.4, 0.3, 5.4, 0x5a5a3a); }
   for (let x = -320; x <= 320; x += 40) { const z = -334, y = hf(x, z); b.box(x, y + 1.0, z, 0.4, 2.0, 0.4, 0x3a3a3e); b.box(x, y + 2.1, z, 0.5, 0.2, 0.5, 0x3a3a3e); }
   // the horse thieves' brush corral in the river woods
-  { const x = -66, z = 272; GA.fenceLine(b, hf, x - 8, z - 6, x + 8, z - 6); GA.fenceLine(b, hf, x - 8, z + 6, x + 8, z + 6); GA.fenceLine(b, hf, x - 8, z - 6, x - 8, z + 6); }
+  { const x = -66, z = 272; for (const [x0, z0, x1, z1] of [[-8, -6, 8, -6], [-8, 6, 8, 6], [-8, -6, -8, 6]]) K3.fence(b, hf, x + x0, z + z0, x + x1, z + z1, null, { split: true, h: 1.4, bay: 2.6 }); for (let k = 0; k < 3; k++) K3.mule(b, x - 4 + k * 3, hf(x - 4 + k * 3, z), z + (k % 2) * 2 - 1, k * 1.9, [0x5a3a26, 0x2a2420, 0x9a7a54][k]); }
   // the egg beds: pitted, bare ground
   for (let i = 0; i < 40; i++) { const a = r() * 6.28, d = r() * 30, x = -200 + Math.cos(a) * d, z = -260 + Math.sin(a) * d, y = hf(x, z); b.box(x, y + 0.02, z, 0.6, 0.05, 0.6, 0x1e1a14, a); }
+  K3.paint(b, hf);
   const m = b.mesh(); m.castShadow = true; m.receiveShadow = true; group.add(m);
   group.add(glow.mesh(G.glowMat));
   const inst = instancer(group), sg = Sx.southGeos(), ng = NO.northGeos();

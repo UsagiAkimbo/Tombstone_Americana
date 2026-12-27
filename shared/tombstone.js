@@ -109,13 +109,13 @@ const OBST = ROCKS.map(k => ({ x0: k[0] - k[2] / 2, x1: k[0] + k[2] / 2, z0: k[1
 // ================= people =================
 const front = (z, face) => z + (face === 's' ? 8.5 : -8.5);
 const NPCS = [
-  { id: 'tb_station', n: 'Station Agent Nell Brannigan', t: 'Tombstone Spur', x: -80, z: front(-44, 's'), ry: 0, col: 0x2d3e5a, hat: 0x1a2436, look: 'cap', quest: true, lvl: 45,
+  { id: 'tb_station', sex: 'f', n: 'Station Agent Nell Brannigan', t: 'Tombstone Spur', x: -80, z: front(-44, 's'), ry: 0, col: 0x2d3e5a, hat: 0x1a2436, look: 'cap', quest: true, lvl: 45,
     hello: 'Every capital runs a car out here now, since the sun went out. Half the folks who get off want silver and half want answers. The other half want a drink.' },
   { id: 'tb_editor', n: 'Editor Horace Whitlock', t: 'Tombstone Epitaph', x: 14, z: front(-14, 's'), ry: 0, col: 0x2a2a2a, hat: 0x141414, look: 'bowler', quest: true, lvl: 45,
     hello: 'Every tombstone needs its epitaph, and this town needs its newspaper. I printed the headline myself: SUN GOES BLACK AT NOON. Nobody believed it who was not here.' },
   { id: 'tb_marshal', n: 'Marshal Gideon Teague', t: 'City Marshal', x: -22, z: front(-44, 's'), ry: 0, col: 0x2a2a30, hat: 0x141418, look: 'star', quest: true, lvl: 45,
     hello: 'The ordinance says no guns north of Allen Street. The Cowboys say otherwise. Something out in the Dragoons says otherwise louder.' },
-  { id: 'tb_store', n: 'Mrs. Abigail Sorrell', t: 'Tombstone Mercantile', x: 14, z: front(14, 'n'), ry: Math.PI, col: 0x4a3a4a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 45,
+  { id: 'tb_store', sex: 'f', n: 'Mrs. Abigail Sorrell', t: 'Tombstone Mercantile', x: 14, z: front(14, 'n'), ry: Math.PI, col: 0x4a3a4a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 45,
     hello: 'Flour, coffee, cartridges and lamp oil, and every one of them costs twice what it does in Tucson. Blame the freighters, not me.' },
   { id: 'tb_inn', n: 'Mr. Elias Fairweather', t: 'Grand Hotel', x: -12, z: front(-14, 's'), ry: 0, col: 0x3a2a2a, hat: null, vendor: true, lvl: 45,
     hello: 'Brussels carpet, gas lamps and a cook from New Orleans. We are not a mining camp anymore, whatever the Cowboys think.' },
@@ -123,22 +123,22 @@ const NPCS = [
     hello: 'The Museo Nacional sent me north the morning after the sun went out. My people have known the feathered serpent a long time, señor. He is the morning star. He does not go dark on his own.' },
   { id: 'tb_sexton', n: 'Sexton Amos Pike', t: 'Boothill', x: BOOT[0] + 4, z: BOOT[1] + 10, ry: Math.PI, col: 0x2a2420, hat: 0x141210, quest: true, lvl: 45,
     hello: 'Murdered. Hanged by mistake. Shot in a card game. I have buried every kind there is up here. I never had to bury one twice before this month.' },
-  { id: 'tb_super', n: 'Superintendent Lydia Haskell', t: 'Toughnut Mine', x: MINES[0][0] - 12, z: MINES[0][1] - 14, ry: 0, col: 0x3a3a3a, hat: 0x2a2a2a, look: 'bowler', quest: true, lvl: 45,
+  { id: 'tb_super', sex: 'f', n: 'Superintendent Lydia Haskell', t: 'Toughnut Mine', x: MINES[0][0] - 12, z: MINES[0][1] - 14, ry: 0, col: 0x3a3a3a, hat: 0x2a2a2a, look: 'bowler', quest: true, lvl: 45,
     hello: 'At noon that day the four-hundred-foot level broke into a cave nobody knew was there. The men came up white. The ones who came up.' },
   { id: 'tb_smith', n: 'Rufus Calderón', t: 'Smithy', x: 8, z: front(-44, 's'), ry: 0, col: 0x3a2a22, hat: null, vendor: true, lvl: 45, hello: 'Shoes for horses, irons for the mines, and I fix whatever the Cowboys shoot holes in.' },
-  { id: 'tb_post', n: 'Miss Henrietta Bell', t: 'Wells, Fargo & Co.', x: 38, z: front(-14, 's'), ry: 0, col: 0x4a3a4a, hat: null, look: 'bonnet', lvl: 45, talk: 'Bullion out on the Benson stage, letters in. The stage has not been robbed this week. That is news.' },
+  { id: 'tb_post', sex: 'f', n: 'Miss Henrietta Bell', t: 'Wells, Fargo & Co.', x: 38, z: front(-14, 's'), ry: 0, col: 0x4a3a4a, hat: null, look: 'bonnet', lvl: 45, talk: 'Bullion out on the Benson stage, letters in. The stage has not been robbed this week. That is news.' },
   { id: 'tb_millboss', n: 'Mill Boss Conrad Voss', t: 'Charleston Stamp Mill', x: CHARLESTON[0] - 12, z: CHARLESTON[1] - 3.5, ry: 0, col: 0x4a3a2a, hat: 0x2a2018, look: 'bowler', quest: true, lvl: 45,
     hello: 'Forty stamps, day and night, crushing Tombstone ore down to silver. Lately the night shift will not stay. Something walks the mill floor and it is not a man.' },
   { id: 'tb_csmith', n: 'Pedro Ybarra', t: 'Charleston Store', x: CHARLESTON[0] + 14, z: CHARLESTON[1] + 3.5, ry: Math.PI, col: 0x3a2a22, hat: 0x6a5a40, look: 'straw', vendor: true, lvl: 45,
     hello: 'Charleston is the roughest town on the river, and I sell to all of it. I mend gear too. No questions.' },
-  { id: 'tb_ranger', n: 'Deputy Sheriff Ana Villaseñor', t: 'Cochise County', x: CHARLESTON[0] + 14, z: CHARLESTON[1] - 3.5, ry: 0, col: 0x3a3a2a, hat: 0x2a2018, look: 'star', quest: true, lvl: 45,
+  { id: 'tb_ranger', sex: 'f', n: 'Deputy Sheriff Ana Villaseñor', t: 'Cochise County', x: CHARLESTON[0] + 14, z: CHARLESTON[1] - 3.5, ry: 0, col: 0x3a3a2a, hat: 0x2a2018, look: 'star', quest: true, lvl: 45,
     hello: 'The sheriff stays in Tombstone and counts the taxes. I ride the county. The Cowboys have something new to sell, and they are not selling it here.' },
-  { id: 'tb_contkeep', n: 'Mrs. Winifred Oakes', t: 'Contention Hotel', x: CONTENTION[0] + 14, z: CONTENTION[1] + 0.5, ry: 0, col: 0x4a3a3a, hat: null, look: 'bonnet', quest: true, lvl: 45,
+  { id: 'tb_contkeep', sex: 'f', n: 'Mrs. Winifred Oakes', t: 'Contention Hotel', x: CONTENTION[0] + 14, z: CONTENTION[1] + 0.5, ry: 0, col: 0x4a3a3a, hat: null, look: 'bonnet', quest: true, lvl: 45,
     hello: 'Blue patrols in the morning, gray ones in the afternoon, and I serve them both supper as long as they leave the shooting outside. Mostly they do.' },
-  { id: 'tb_campcook', n: 'Doña Celestina Ruiz', t: 'Arriaga\'s Camp', x: CAMP[0] + 3, z: CAMP[1] + 3, ry: Math.PI, col: 0x5a3a3a, hat: null, look: 'bonnet', quest: true, lvl: 45,
+  { id: 'tb_campcook', sex: 'f', n: 'Doña Celestina Ruiz', t: 'Arriaga\'s Camp', x: CAMP[0] + 3, z: CAMP[1] + 3, ry: Math.PI, col: 0x5a3a3a, hat: null, look: 'bonnet', quest: true, lvl: 45,
     hello: 'I cook for the profesor and I keep the fire lit all night. You do not let a fire go out here. Not since the noon went black.' },
 ];
-const TRAINERS = [{ id: 'tb_mentor', n: 'Captain Josephine Ambrose', t: 'Mentor of Every Calling', x: -38, z: front(-14, 's'), ry: 0, col: 0x3a2a2a, hat: 0x1a1414, lvl: 45,
+const TRAINERS = [{ id: 'tb_mentor', sex: 'f', n: 'Captain Josephine Ambrose', t: 'Mentor of Every Calling', x: -38, z: front(-14, 's'), ry: 0, col: 0x3a2a2a, hat: 0x1a1414, lvl: 45,
   hello: 'I scouted for the army out of Fort Huachuca until the army ran out of things it understood. I can teach any Calling. Out here you will need all of it.' }];
 
 // ================= creatures =================

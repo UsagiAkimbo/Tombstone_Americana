@@ -78,36 +78,36 @@ const NPCS = [
   // St. Cloud
   { id: 'stc_agent', n: 'Nils Bergstrom', t: 'Land Office', x: -8, z: -140, ry: 0, col: 0x3a3a4a, hat: 0x22222a, look: 'straw', quest: true, lvl: 20,
     hello: 'Welcome to St. Cloud, and to Minnesota. A hundred and sixty acres is yours if you live on it five years and keep it. Most of the work is keeping it. Let me show you.' },
-  { id: 'stc_store', n: 'Ingrid Lindgren', t: 'Lindgren Mercantile', x: -8, z: -158, ry: Math.PI, col: 0x5a3a4a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 15,
+  { id: 'stc_store', sex: 'f', n: 'Ingrid Lindgren', t: 'Lindgren Mercantile', x: -8, z: -158, ry: Math.PI, col: 0x5a3a4a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 15,
     hello: 'Flour, salt, coffee, cartridges and good wool socks. I buy pelts and whatever else you bring in, and I don\'t cheat newcomers. Much.' },
-  { id: 'stc_widow', n: 'Kari Halvorsen', t: 'Halvorsen Claim', x: -70, z: -125, ry: 0, col: 0x4a3a2a, hat: null, look: 'bonnet', quest: true, lvl: 15,
+  { id: 'stc_widow', sex: 'f', n: 'Kari Halvorsen', t: 'Halvorsen Claim', x: -70, z: -125, ry: 0, col: 0x4a3a2a, hat: null, look: 'bonnet', quest: true, lvl: 15,
     hello: 'My husband went for seed grain in the fall and the claim jumpers took the wagon and him with it. I still have the claim. I mean to keep it.' },
   { id: 'stc_pastor', n: 'Pastor Lars Ekberg', t: 'St. Mary\'s', x: -50, z: -158, ry: Math.PI, col: 0x1e1e22, hat: 0x111114, quest: true, lvl: 15,
     hello: 'The winters here are long, and some who died in the last one did not stay in the ground. They come out of the frozen pond west of town on still nights.' },
-  { id: 'stc_post', n: 'Agnes Wold', t: 'Postmistress', x: -14, z: -140, ry: 0, col: 0x3a3a4a, hat: null, lvl: 15, talk: 'Letters go down the river by boat in summer and by sleigh in winter. The box is by the door.' },
+  { id: 'stc_post', sex: 'f', n: 'Agnes Wold', t: 'Postmistress', x: -14, z: -140, ry: 0, col: 0x3a3a4a, hat: null, lvl: 15, talk: 'Letters go down the river by boat in summer and by sleigh in winter. The box is by the door.' },
   { id: 'stc_sheriff', n: 'Sheriff Gustav Brandt', t: 'Stearns County', x: -42, z: -150, ry: Math.PI / 2, col: 0x4a3a2a, hat: 0x2a2018, look: 'star', lvl: 20,
     talk: 'West are the claims and the claim jumpers. North is the quarry. East is the river, and it\'s deeper than it looks.' },
   // Anoka
-  { id: 'ano_hotel', n: 'Brita Olson', t: 'Jackson Hotel', x: -8, z: 121, ry: Math.PI, col: 0x5a2a2a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 20,
+  { id: 'ano_hotel', sex: 'f', n: 'Brita Olson', t: 'Jackson Hotel', x: -8, z: 121, ry: Math.PI, col: 0x5a2a2a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 20,
     hello: 'Bergstrom sent you down? Sit. Eat. Anoka cuts more lumber than any town on the river, and every man who cuts it eats here.' },
   { id: 'ano_boss', n: 'Halvor Strand', t: 'Anoka Sawmill', x: 14, z: 122, ry: Math.PI, col: 0x4a3a2a, hat: 0x3a2a1a, quest: true, lvl: 20,
     hello: 'Every log on the Rum comes through my saws. Or it did, until the river pigs started stealing them and stamping their own marks on the ends.' },
   { id: 'ano_station', n: 'Olaf Lunde', t: 'Stationmaster', x: -80, z: 130, ry: -Math.PI / 2, col: 0x2d3e5a, hat: 0x1a2436, quest: true, lvl: 20,
     hello: 'The St. Paul and Pacific. Minneapolis in an hour, and from there anywhere the rails go.' },
   { id: 'ano_smith', n: 'Johan Ekdahl', t: 'Smith, teaches Smithing', x: -50, z: 121, ry: Math.PI, col: 0x3a2a22, hat: null, lvl: 15, hello: 'Saw blades, peaveys and axe heads. Want to learn the hammer?' },
-  { id: 'ano_tanner', n: 'Signe Nyberg', t: 'Tanner, teaches Leatherworking', x: -56, z: 139, ry: 0, col: 0x6a4a30, hat: null, look: 'bonnet', lvl: 15, hello: 'Boots for the river men, mittens for the winter. I\'ll teach you.' },
-  { id: 'ano_tailor', n: 'Greta Lindahl', t: 'Seamstress, teaches Tailoring', x: -50, z: 139, ry: 0, col: 0x5a3a5a, hat: null, lvl: 15, hello: 'Wool and flannel. Nothing else matters out here.' },
+  { id: 'ano_tanner', sex: 'f', n: 'Signe Nyberg', t: 'Tanner, teaches Leatherworking', x: -56, z: 139, ry: 0, col: 0x6a4a30, hat: null, look: 'bonnet', lvl: 15, hello: 'Boots for the river men, mittens for the winter. I\'ll teach you.' },
+  { id: 'ano_tailor', sex: 'f', n: 'Greta Lindahl', t: 'Seamstress, teaches Tailoring', x: -50, z: 139, ry: 0, col: 0x5a3a5a, hat: null, lvl: 15, hello: 'Wool and flannel. Nothing else matters out here.' },
   { id: 'ano_apoth', n: 'Doc Erling Moe', t: 'Druggist, teaches Tonic Brewing', x: -44, z: 139, ry: 0, col: 0x2a3a2a, hat: 0x1a1a1a, look: 'tophat', lvl: 15, hello: 'Liniment for the river men, cough syrup for everyone else. I\'ll teach you both.' },
   { id: 'ano_livery', n: 'Peder Holm', t: 'Livery', x: -8, z: 139, ry: 0, col: 0x5a4030, hat: 0x7a6040, lvl: 15, hello: 'Norwegian fjord horses. Small, strong, and they like snow better than I do.' },
   { id: 'ano_guard', n: 'Constable Einar Dahl', t: 'Anoka', x: 12, z: 130, ry: Math.PI / 2, col: 0x4a3a2a, hat: 0x2a2018, look: 'star', lvl: 20, talk: 'North is the Rum River. West, the tote road goes out to Camp Seven in the pines.' },
   // Camp Seven
   { id: 'woo_boss', n: 'Hans Torvald', t: 'Camp Push, Camp Seven', x: -210, z: -4, ry: Math.PI, col: 0x7a2a22, hat: 0x2a2a2a, look: 'furcap', quest: true, lvl: 20,
     hello: 'Forty men, ten teams and a quarter million feet of white pine before the spring drive. Things in these woods have been taking my men, one at a time, and they never take the same way twice.' },
-  { id: 'woo_cook', n: 'Gudrun the Cookee', t: 'Cook Shack', x: -186, z: 7, ry: 0, col: 0x5a4a3a, hat: 0xd8d0c0, look: 'bonnet', vendor: true, quest: true, lvl: 20,
+  { id: 'woo_cook', sex: 'f', n: 'Gudrun the Cookee', t: 'Cook Shack', x: -186, z: 7, ry: 0, col: 0x5a4a3a, hat: 0xd8d0c0, look: 'bonnet', vendor: true, quest: true, lvl: 20,
     hello: 'Flapjacks, beans, salt pork and coffee strong enough to float an axe. Eat or get out of my shack.' },
 ];
 const TRAINERS = [
-  { id: 'stc_mentor', n: 'Mother Sigrid Aas', t: 'Mentor of Every Calling', x: -30, z: -140, ry: 0, col: 0x3a3048, hat: null, look: 'bonnet', lvl: 25,
+  { id: 'stc_mentor', sex: 'f', n: 'Mother Sigrid Aas', t: 'Mentor of Every Calling', x: -30, z: -140, ry: 0, col: 0x3a3048, hat: null, look: 'bonnet', lvl: 25,
     hello: 'I crossed the ocean with six children and a rifle. I\'ll teach you every Calling, and you\'ll thank me in January.' },
   { id: 'ano_mentor', n: 'Old Torvald Rask', t: 'Mentor of Every Calling', x: -30, z: 121, ry: Math.PI, col: 0x3a3a2a, hat: 0x22221a, lvl: 25, hello: 'Sit on the porch and I\'ll teach you something.' },
   { id: 'woo_mentor', n: 'Brother Matthias', t: 'Mentor of Every Calling', x: -230, z: 9, ry: 0, col: 0x2a2a2a, hat: null, lvl: 25, hello: 'The camp needs a preacher less than it needs a teacher. I do both.' },
@@ -262,7 +262,7 @@ W.defineRegion({
 });
 if (D.addShop) {
   D.addShop('gun_ano', { npc: 'ano_gun', map: M, kind: 'gun', x: 16, z: 140, face: -1, wl: [5, 7, 9], al: [6, 8], n: 'Knut Haldorsen', t: 'Gunsmith', col: 0x3a2e26, hat: 0x2a2018 });
-  D.addShop('out_ano', { npc: 'ano_out', map: M, kind: 'outfit', x: 30, z: 132, face: -1, al: [5, 7, 9], n: 'Solveig Brekke', t: 'Outfitter', col: 0x5a3a4a, hat: 0x3a2a36 });
+  D.addShop('out_ano', { npc: 'ano_out', sex: 'f', map: M, kind: 'outfit', x: 30, z: 132, face: -1, al: [5, 7, 9], n: 'Solveig Brekke', t: 'Outfitter', col: 0x5a3a4a, hat: 0x3a2a36 });
 }
 if (D.ACH_BY) {
   const add = (a) => { const A = { id: a[0], cat: a[1], n: a[2], d: a[3], pts: a[4], need: a[5], how: a[6] }; D.ACH.push(A); D.ACH_BY[A.id] = A; D.ACH_TOTAL += A.pts; };

@@ -77,7 +77,7 @@ Object.assign(D.ABILITIES, {
 D.skillCap = (lvl) => Math.min(100, 15 + lvl * 9);
 D.skillChance = (skill, req) => skill < req + 15 ? 1 : skill < req + 30 ? 0.6 : skill < req + 45 ? 0.25 : 0;
 W.NPCS.push(
-  { id: 'bess', n: 'Bess Ironside', t: 'Blacksmith', x: 24, z: 96, ry: -Math.PI / 2, col: 0x4a3a30, hat: 0x2a2018, hello: 'Iron, copper, silver if you\'re lucky. Bring me ore and I\'ll teach you to beat it into something useful.' },
+  { id: 'bess', sex: 'f', n: 'Bess Ironside', t: 'Blacksmith', x: 24, z: 96, ry: -Math.PI / 2, col: 0x4a3a30, hat: 0x2a2018, hello: 'Iron, copper, silver if you\'re lucky. Bring me ore and I\'ll teach you to beat it into something useful.' },
   { id: 'mabry', n: 'Doc Mabry', t: 'Apothecary', x: 2, z: 114, ry: Math.PI, col: 0x3a4a4a, hat: 0x202a2a, hello: 'Sage settles the blood, ghostbloom wakes it. Don\'t drink anything that glows unless I brewed it.' },
   { id: 'crane', n: 'Wendell Crane', t: 'Tanner and Saddler', x: -22, z: 114, ry: Math.PI, col: 0x6a4a2a, hat: 0x3a2a1a, hello: 'A good hide and a stout saddlebag. That\'s all a rider needs. Well, that and a gun.' },
   { id: 'fenn', n: 'Augustus Fenn', t: 'Saltlick Savings & Trust', x: 20, z: 112, ry: Math.PI, col: 0x2a2a3a, hat: 0x101018, hello: 'Your valuables are safe in our vault. Safer than under your hat, anyhow.' },

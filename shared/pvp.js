@@ -16,7 +16,7 @@ D.BG = {
   bound: { x0: 85, x1: 230, z0: -175, z1: -35 },
 };
 D.BOUNTY_GOODS = [[60, 'trinket', 'Marshal\'s Star'], [90, 'chest', 'Regulator\'s Duster'], [120, 'weapon', 'Peacemaker\'s']];
-W.NPCS.push({ id: 'bounty', n: 'Tilly Voss', t: 'Bounty Office', x: 44, z: 104, ry: -Math.PI / 2, col: 0x3a2a2a, hat: 0x1a1010, hello: 'The Flats out in the Scorch are where folks settle things with lead. Bring back bounty marks and I\'ll kit you out.' });
+W.NPCS.push({ id: 'bounty', sex: 'f', n: 'Tilly Voss', t: 'Bounty Office', x: 44, z: 104, ry: -Math.PI / 2, col: 0x3a2a2a, hat: 0x1a1010, hello: 'The Flats out in the Scorch are where folks settle things with lead. Bring back bounty marks and I\'ll kit you out.' });
 
 // ---------------- who may hurt whom ----------------
 const pvp = (a, b) => !!(a && b && a !== b && a.kind === 'player' && b.kind === 'player' &&

@@ -25,8 +25,8 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m);
 ok(!errors.length, 'all scripts load' + (errors.length ? ': ' + errors.join(' | ') : ''));
 const D = w.eval('WWD'), G = w.eval('GFX'), T = w.eval('THREE'), L = D.LOOK;
 const html2 = fs.readFileSync(base + '/index.html', 'utf8');
-ok(/js\/human\.js/.test(html2) && /js\/human-paint\.js/.test(html2) && !/js\/human\/human_[mf]\.js/.test(html2), 'the people load on demand, not with the page');
-for (const f of ['js/human/human_m.js', 'js/human/human_f.js', 'js/human/gear.js']) ok(fs.existsSync(base + '/' + f) && fs.statSync(base + '/' + f).size < 420000, f + ' exists and is under 420 KB');
+ok(/js\/human\.js/.test(html2) && /js\/human-paint\.js/.test(html2) && !/js\/human\/human_[mfc]\.js/.test(html2), 'the people load on demand, not with the page');
+for (const f of ['js/human/human_m.js', 'js/human/human_f.js', 'js/human/human_c.js', 'js/human/gear.js']) ok(fs.existsSync(base + '/' + f) && fs.statSync(base + '/' + f).size < 840000, f + ' exists and is under 840 KB');
 ok(!G.humanReady('m'), 'before the files arrive nobody is ready');
 G.humanLoad('m');
 ok([...w.document.querySelectorAll('script[src]')].some(s => /human_m\.js/.test(s.getAttribute('src'))), 'asking for the man fetches js/human/human_m.js');
@@ -55,7 +55,7 @@ const mA = G.humanModel({}, A); builds.push(['gunslinger', A, mA]);
 ok(mA && mA.userData.human, 'a player is built from the Blender man');
 const skA = meshes(mA).filter(m => m.isSkinnedMesh);
 ok(skA.length === 1 && meshes(mA).length === 1, 'one skinned mesh, one draw call (' + meshes(mA).length + ')');
-ok(triOf(mA) < 7000, 'a fully dressed rider is ' + triOf(mA) + ' triangles (budget 7000)');
+ok(triOf(mA) <= 9000, 'a fully dressed rider is ' + triOf(mA) + ' triangles (budget 9000)');
 const gA = skA[0].geometry, si = gA.attributes.skinIndex, sk = skA[0].skeleton;
 const boneIdx = (n) => sk.bones.findIndex(b => b.name === n);
 const onBone = (n) => { const j = boneIdx(n); let c = 0; for (let i = 0; i < si.count; i++) if (si.getX(i) === j && gA.attributes.skinWeight.getX(i) > 0.99) c++; return c; };
@@ -90,7 +90,7 @@ ok(mB && gB.attributes.sway && [...gB.attributes.sway.array].filter(v => v > 0.3
 const C2 = rider('m', 2, 'warden', { head: { base: 'Iron Helm', at: 'iron' }, chest: { base: 'Boiler Plate', at: 'iron' }, shoulders: { base: 'Iron Pauldrons', at: 'iron' }, hands: { base: 'Plate Gauntlets', at: 'iron' },
   legs: { base: 'Iron Greaves', at: 'iron' }, feet: { base: 'Iron Sabatons', at: 'iron' }, weapon: {}, offhand: { base: 'Iron Shield', shield: true } });
 const mC = G.humanModel({}, C2); builds.push(['warden', C2, mC]);
-ok(mC && triOf(mC) < 7000, 'a Warden in iron with a shield builds (' + triOf(mC) + ' tris)');
+ok(mC && triOf(mC) <= 9000, 'a Warden in iron with a shield builds (' + triOf(mC) + ' tris)');
 const E = rider('f', 1, 'usoldier', { head: { base: 'Forage Cap', at: 'cloth' }, chest: { base: 'Cartridge Vest', at: 'studded' }, back: { base: 'Cavalry Greatcoat' }, weapon: {}, feet: { base: 'Cavalry Boots', at: 'leather' }, legs: { base: 'Cavalry Trousers', at: 'studded' } });
 builds.push(['usoldier', E, G.humanModel({}, E)]);
 const F2 = rider('m', 4, 'madsci', { head: { base: 'Top Hat', at: 'cloth' }, chest: { base: 'Frock Coat', at: 'cloth' }, weapon: {}, legs: { base: 'Striped Trousers', at: 'cloth' }, neck: { base: 'Bolo Tie' }, hands: { base: 'Silk Gloves', at: 'cloth' } });
@@ -110,6 +110,24 @@ const hdMob = Object.keys(D.MOBS).find(k => D.MOBS[k].headless);
 const hl = hdMob && G.humanModel({ col: 0x101010 }, { k: 'm', ty: hdMob, i: 6 });
 ok(!hdMob || (hl && hl.userData.human.spec.headless && triOf(hl) < triOf(ud)), 'the headless Horseman has no head');
 builds.push(['townswoman', null, nm], ['outlaw', null, out], ['undead', null, ud]);
+
+// ---- the child: its own small body, loaded only when asked for ----
+ok(!w.HUMAN.c, 'the child is not loaded until somebody needs one');
+G.humanLoad('c'); run('js/human/human_c.js');
+for (const sex of ['m', 'f']) {
+  const lk = D.defaultLook(sex, 1); lk[6] = sex === 'm' ? 3 : 0;
+  const m = G.humanBuild({ sex, child: true, look: lk, gv: {}, size: 64 });
+  ok(m && m.userData.h < 1.8 && triOf(m) <= 6000, 'a ' + (sex === 'm' ? 'boy' : 'girl') + ' is built small, in ' + (m && triOf(m)) + ' tris (budget 6000)');
+}
+ok(G.humanSpecFromOld({ child: true, seed: 2 }, { k: 'n', ty: 'newsboy', i: 9 }).child === true && !G.humanSpecFromOld({ seed: 2 }, { k: 'n', ty: 'clerk', i: 9 }).child, 'only a child is drawn as a child');
+// every hair on every body under the heaviest outfit stays in budget
+let heavy = 0;
+for (const sex of ['m', 'f']) for (let h = 0; h < L.hair[sex].length; h++) {
+  const lk = D.defaultLook(sex, 0); lk[4] = h; if (sex === 'm') lk[6] = L.beards.m.length - 1;
+  const gv = JSON.parse(JSON.stringify(A.gv)); delete gv.head;
+  const m = G.humanBuild({ sex, look: lk, gv, size: 64 }); heavy = Math.max(heavy, triOf(m));
+}
+ok(heavy <= 9000, 'bare-headed in a duster with any hair and the longest beard: ' + heavy + ' tris');
 
 // ---- animation: two layers, stand-in limbs ----
 const H = mA.userData.human, st = { moving: true };

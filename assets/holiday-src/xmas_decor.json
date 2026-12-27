@@ -4,7 +4,7 @@
   "kind": "centerpiece",
   "r": 2.39,
   "h": 7.04,
-  "tris": 1734,
+  "tris": 2533,
   "glow": true,
   "n": 1,
   "nTown": 0
@@ -12,9 +12,9 @@
  {
   "name": "xmas_tree_small",
   "kind": "porch",
-  "r": 0.93,
+  "r": 0.97,
   "h": 2.66,
-  "tris": 352,
+  "tris": 470,
   "glow": false,
   "n": 3,
   "nTown": 1
@@ -22,9 +22,9 @@
  {
   "name": "xmas_arch",
   "kind": "arch",
-  "r": 4.18,
-  "h": 5.51,
-  "tris": 888,
+  "r": 4.25,
+  "h": 5.54,
+  "tris": 1436,
   "glow": false,
   "n": 2,
   "nTown": 0
@@ -34,7 +34,7 @@
   "kind": "street",
   "r": 1.15,
   "h": 1.23,
-  "tris": 244,
+  "tris": 476,
   "glow": false,
   "n": 4,
   "nTown": 1
@@ -42,9 +42,9 @@
  {
   "name": "xmas_gifts",
   "kind": "scatter",
-  "r": 0.88,
+  "r": 0.92,
   "h": 0.86,
-  "tris": 228,
+  "tris": 367,
   "glow": false,
   "n": 3,
   "nTown": 1
@@ -54,7 +54,7 @@
   "kind": "street",
   "r": 2.01,
   "h": 1.74,
-  "tris": 508,
+  "tris": 918,
   "glow": false,
   "n": 1,
   "nTown": 0
@@ -64,7 +64,7 @@
   "kind": "scatter",
   "r": 0.86,
   "h": 2.09,
-  "tris": 276,
+  "tris": 384,
   "glow": false,
   "n": 2,
   "nTown": 0
@@ -72,9 +72,9 @@
  {
   "name": "xmas_candycanes",
   "kind": "scatter",
-  "r": 0.74,
-  "h": 1.38,
-  "tris": 200,
+  "r": 0.76,
+  "h": 1.4,
+  "tris": 296,
   "glow": false,
   "n": 4,
   "nTown": 0
@@ -84,7 +84,7 @@
   "kind": "street",
   "r": 0.89,
   "h": 2.75,
-  "tris": 204,
+  "tris": 314,
   "glow": true,
   "n": 6,
   "nTown": 2
@@ -94,7 +94,7 @@
   "kind": "porch",
   "r": 0.56,
   "h": 0.98,
-  "tris": 240,
+  "tris": 278,
   "glow": false,
   "n": 4,
   "nTown": 1

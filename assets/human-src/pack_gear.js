@@ -11,7 +11,8 @@ for (const k in G) {
   // weld corners that share position, normal, UV, shade and glow (Blender gives every face its own corners)
   const m = { bone: m0.bone, anchor: m0.anchor, v: [], n: [], uv: [], c: [], e: [], f: [] }, seen = new Map(), remap = [];
   m0.v.forEach((v, i) => {
-    const key = [...v.map(x => Math.round(x * 2e4)), ...m0.n[i].map(x => Math.round(x * 60)), ...m0.uv[i].map(x => Math.round(x * 4e3)), Math.round(m0.c[i] * 100), Math.round(m0.e[i] * 100)].join(',');
+    // (0.73 the welding is a little coarser: a swatch is only 64 px, so UVs to a quarter pixel and shade to 1/24 are plenty)
+    const key = [...v.map(x => Math.round(x * 2e4)), ...m0.n[i].map(x => Math.round(x * 8)), ...m0.uv[i].map(x => Math.round(x * 128)), Math.round(m0.c[i] * 12), Math.round(m0.e[i] * 10)].join(',');
     let j = seen.get(key);
     if (j == null) { j = m.v.length; seen.set(key, j); m.v.push(v); m.n.push(m0.n[i]); m.uv.push(m0.uv[i]); m.c.push(m0.c[i]); m.e.push(m0.e[i]); }
     remap[i] = j;

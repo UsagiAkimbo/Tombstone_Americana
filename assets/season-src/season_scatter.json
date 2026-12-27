@@ -19,14 +19,14 @@
  },
  {
   "name": "season_puddle",
-  "tris": 21,
+  "tris": 27,
   "h": 0.022,
   "r": 0.87
  },
  {
   "name": "season_tumbleweed",
   "tris": 120,
-  "h": 0.821,
+  "h": 0.904,
   "r": 0.48
  },
  {

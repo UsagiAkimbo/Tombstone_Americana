@@ -62,12 +62,12 @@ W.STARTS = { zone: W.START };
 
 // ---- NPCs ----
 W.NPCS = [
-  { id: 'sheriff', n: 'Sheriff Ada Holloway', t: 'Sheriff of Saltlick', x: -8, z: 90, ry: 0, col: 0x6b5a3a, hat: 0x3a2c1c, quest: true },
+  { id: 'sheriff', sex: 'f', n: 'Sheriff Ada Holloway', t: 'Sheriff of Saltlick', x: -8, z: 90, ry: 0, col: 0x6b5a3a, hat: 0x3a2c1c, quest: true },
   { id: 'preacher', n: 'Preacher Ezekiel Thorn', t: 'Church of the Long Dawn', x: -35, z: 112, ry: Math.PI, col: 0x1e1e22, hat: 0x111114, quest: true },
-  { id: 'cora', n: 'Cora Vance', t: 'Coldvein Mining Co.', x: 32, z: 90, ry: 0, col: 0x5a2f3e, hat: 0x2a1a20, quest: true },
+  { id: 'cora', sex: 'f', n: 'Cora Vance', t: 'Coldvein Mining Co.', x: 32, z: 90, ry: 0, col: 0x5a2f3e, hat: 0x2a1a20, quest: true },
   { id: 'hob', n: 'Hob Pettigrew', t: 'Mercantile', x: 12, z: 90, ry: 0, col: 0x4a5a3a, hat: 0x6b5a3a, vendor: true },
-  { id: 'marisol', n: 'Marisol Reyes', t: 'Stationmaster', x: 36, z: 119, ry: Math.PI, col: 0x2d3e5a, hat: 0x1a2436, quest: true },
-  { id: 'lou', n: 'Lantern Lou', t: 'Barkeep', x: -30, z: 89, ry: 0, col: 0x7a6a4a, hat: 0x3a3226, talk: 'Whiskey\'s warm, beds are cold, and the dead don\'t pay their tab. Mind the badlands after sundown.' },
+  { id: 'marisol', sex: 'f', n: 'Marisol Reyes', t: 'Stationmaster', x: 36, z: 119, ry: Math.PI, col: 0x2d3e5a, hat: 0x1a2436, quest: true },
+  { id: 'lou', sex: 'f', n: 'Lantern Lou', t: 'Barkeep', x: -30, z: 89, ry: 0, col: 0x7a6a4a, hat: 0x3a3226, talk: 'Whiskey\'s warm, beds are cold, and the dead don\'t pay their tab. Mind the badlands after sundown.' },
   { id: 'warden_tr', n: 'Old Kettle', t: 'Retired Marshal', x: -14, z: 112, ry: Math.PI, col: 0x5a4a3a, hat: 0x2b2018, talk: 'Need a posse? Talk to folks at the mine door: Find Group gathers riders for the Hollow Deep, and if nobody answers, hired guns ride along.' },
 ];
 

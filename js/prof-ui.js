@@ -124,56 +124,101 @@ U.frame = function (dt) {
 };
 U.npcMarkExtra = (e) => (D.isBanker ? D.isBanker(e.info.ty) : e.info.ty === 'fenn') ? '$' : Object.keys(D.PROFS).some(k => D.PROFS[k].trainer === e.info.ty || D.PROFS[k].expert === e.info.ty) ? '✦' : '';
 
-// gather node models: shared geometry and materials (one set for all nodes)
-const T = THREE, G = {};
-function shared() {
-  if (G.rock) return G;
-  G.rock = new T.DodecahedronGeometry(0.9, 0); G.fleck = new T.OctahedronGeometry(0.22, 0); G.bush = new T.IcosahedronGeometry(0.55, 0); G.stem = new T.CylinderGeometry(0.03, 0.04, 0.7, 4); G.bloom = new T.SphereGeometry(0.16, 6, 4);
-  G.mRock = new T.MeshLambertMaterial({ color: 0x5a4c40, flatShading: true });
-  G.mCopper = new T.MeshLambertMaterial({ color: 0xd08a4a, emissive: 0x3a1a00 }); G.mSilver = new T.MeshLambertMaterial({ color: 0xd8e4f0, emissive: 0x202830 });
-  G.mSage = new T.MeshLambertMaterial({ color: 0x8aa870, flatShading: true }); G.mStem = new T.MeshLambertMaterial({ color: 0x4a6a40 });
-  G.mGhost = new T.MeshBasicMaterial({ color: 0x9fe8ff });
-  return G;
+// gather node models (0.73): chunky painted veins and herbs; one set of geometry per node type, shared by its nodes
+const T = THREE, built = {};
+const seeded = (name) => { let h = 2166136261; for (const c of String(name)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822519) + 374761393 | 0) >>> 0) / 4294967296; };
+const tone = (col, k, to) => { const c = new T.Color(col); if (to != null) c.lerp(new T.Color(to), k); else c.multiplyScalar(k); return c.getHex(); };
+// a vein: a knot of boulders split by seams, with the ore standing out of it in its own colour
+function veinGeo(col, seed, rockCol, big) {
+  const k = GFX.propKit(), ores = [0, 1, 2, 3].map(() => GFX.propKit()), r = seeded(seed), W = big || 1;
+  // the ore is painted in light and shade only: each cluster's material carries the ore's own colour
+  const pale = () => tone(0xffffff, 0.72 + r() * 0.28);
+  k.rock(rockCol, 0.82, [0, 0.42, 0], [1.2 * W, 0.82, 1.0 * W], 0.22, r() * 6);
+  k.rock(tone(rockCol, 1.25), 0.5, [-0.55 * W, 0.34, 0.34], [1, 0.95, 1], 0.16, r() * 6);
+  k.rock(tone(rockCol, 0.85), 0.46, [0.6 * W, 0.28, -0.3], [1.05, 0.8, 1], 0.16, r() * 6);
+  for (let i = 0; i < 5; i++) { const a = i * 1.35 + r(), s = 0.09 + r() * 0.1; k.rock(tone(rockCol, 1.1 + r() * 0.3), s, [Math.cos(a) * 1.05 * W, s * 0.5, Math.sin(a) * 0.9 * W], null, 0.05, a); }
+  const spikes = r() < 0.55;
+  const spots = [[0.5, 0.82, 0.34], [-0.34, 1.0, 0.24], [0.1, 1.05, -0.3], [-0.72, 0.6, -0.12], [0.34, 0.5, 0.72], [0.78, 0.46, -0.28], [-0.5, 0.5, 0.66], [-0.1, 0.72, -0.72]];
+  spots.forEach((p, i) => {
+    const o = ores[i % 4];
+    const out = new T.Vector3(p[0], p[1] - 0.25, p[2]).normalize(), at = new T.Vector3(p[0] * W, p[1], p[2] * W);
+    for (let n = 0; n < (i < 3 ? 3 : 2); n++) {
+      const d = out.clone().add(new T.Vector3(r() - 0.5, r() * 0.5, r() - 0.5).multiplyScalar(n ? 1.1 : 0.2)).normalize();
+      const L = (n ? 0.17 : 0.3) + r() * 0.12, w = L * (spikes ? 0.27 : 0.46);
+      const c = pale(), c2 = n % 2 ? 0xffffff : 0xd8d8d8;
+      if (spikes) {                              // prism with a point
+        const tip = at.clone().addScaledVector(d, L), end = at.clone().addScaledVector(d, L + w * 1.7);
+        o.stick(n % 2 ? c2 : c, at.toArray(), tip.toArray(), w, w * 0.92, 5);
+        o.stick(c2, tip.toArray(), end.toArray(), w * 0.92, 0.004, 5);
+      } else o.nug(n ? c : c2, w * 1.25, at.clone().addScaledVector(d, L * 0.45).toArray(), [r() * 3, r() * 3, r() * 3], [1, 0.85, 1.1]);
+    }
+    k.nug(tone(col, 0.75), 0.09, [p[0] * 0.93 * W, p[1] * 0.78, p[2] * 1.05 * W], [r() * 3, r(), r() * 3], [1.7, 0.3, 0.6]);   // seam
+  });
+  return { rock: k.geometry({ grad: 0.6 }).scale(0.87, 0.87, 0.87), ores: ores.map(o => o.geometry({ grad: 0.25, facet: true }).scale(0.87, 0.87, 0.87)) };
+}
+const oreMats = {};
+GFX.veinModel = function (key, col, rockCol, big) {
+  const G = built[key] || (built[key] = veinGeo(col, key, rockCol || 0x7a6250, big)), hot = key === 'brimiron';
+  const mat = oreMats[key] || (oreMats[key] = hot ? new T.MeshBasicMaterial({ color: col, vertexColors: true }) : new T.MeshLambertMaterial({ color: col, vertexColors: true, flatShading: true, emissive: new T.Color(col).multiplyScalar(0.22) }));
+  const g = new T.Group(); g.add(GFX.propMesh(G.rock, 'lit', false));
+  for (const geo of G.ores) { const m = new T.Mesh(geo, mat); m.castShadow = false; g.add(m); }
+  g.userData.h = 1.4; g.userData.obj = true; g.userData.spin = 0; return g;
+};
+// a leaf or petal: a flattened diamond from a point, toward yaw, raised by pitch
+function blade(kit, col, at, yaw, pitch, len, wide) {
+  const d = [Math.cos(pitch) * Math.cos(yaw), Math.sin(pitch), Math.cos(pitch) * Math.sin(yaw)];
+  kit.add(new T.OctahedronGeometry(1, 0), col, [at[0] + d[0] * len / 2, at[1] + d[1] * len / 2, at[2] + d[2] * len / 2], [0, -yaw, pitch, 'YZX'], [len / 2, wide * 0.3, wide / 2]);
+}
+// a bush herb: woody stems, a mound of leaves and pale flower spikes
+function bushGeo(col, seed) {
+  const k = GFX.propKit(), leaf = GFX.propKit(), tip = GFX.propKit(), r = seeded(seed);
+  for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28 + r(); k.stick(0x7a5a38, [Math.cos(a) * 0.1, 0, Math.sin(a) * 0.1], [Math.cos(a) * 0.42, 0.36 + r() * 0.2, Math.sin(a) * 0.42], 0.055, 0.02, 4); }
+  for (let i = 0; i < 4; i++) { const a = i * 1.7 + r(); k.rock(0x8a745a, 0.1 + r() * 0.07, [Math.cos(a) * 0.62, 0.04, Math.sin(a) * 0.62], [1, 0.7, 1], 0.05, a); }
+  const clumps = [[0, 0.56, 0, 0.3], [0.36, 0.38, 0.1, 0.25], [-0.28, 0.4, 0.28, 0.25], [-0.2, 0.36, -0.36, 0.24], [0.2, 0.34, -0.34, 0.22]];
+  for (const [x, y, z, s] of clumps) {
+    leaf.add(new T.IcosahedronGeometry(s * 0.68, 0), tone(col, 0.55), [x, y - 0.04, z], null, [1, 0.8, 1]);
+    for (let i = 0; i < 9; i++) { const a = i * 2.4 + r(), p = -0.15 + r() * 1.2; blade(leaf, tone(col, i % 3 ? 0.85 + r() * 0.3 : 0.35, i % 3 ? null : 0xf0ffd0), [x + Math.cos(a) * s * 0.3, y + Math.sin(p) * s * 0.3, z + Math.sin(a) * s * 0.3], a, p, s * (0.9 + r() * 0.35), s * 0.45); }
+  }
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.9 + r(), d = i ? 0.2 + r() * 0.3 : 0, x = Math.cos(a) * d, z = Math.sin(a) * d, y = 0.92 - d * 0.55 + r() * 0.1;
+    k.stick(0x8a9a60, [x * 0.7, y - 0.28, z * 0.7], [x, y, z], 0.018, 0.012, 3);
+    for (let n = 0; n < 3; n++) tip.nug(tone(col, 0.55, 0xfff4c8), 0.055 - n * 0.012, [x, y + n * 0.06, z], [0, a + n, 0], [1, 1.25, 1]);
+  }
+  return [k.geometry(), leaf.geometry({ grad: 0.6 }), tip.geometry({ grad: 0.1, facet: true })].map(x => x.scale(1, 0.87, 1));
+}
+// a stand of blooms: bent stems, six-petalled heads that glow, a rosette of leaves at the foot
+function bloomGeo(col, seed) {
+  // ten meshes, as before: a stem and a head for each of the five blooms
+  const stems = [0, 1, 2, 3, 4].map(() => GFX.propKit()), heads = [0, 1, 2, 3, 4].map(() => GFX.propKit()), r = seeded(seed);
+  const k = stems[0];
+  for (let i = 0; i < 12; i++) { const a = i * 0.53 + r() * 0.4; blade(stems[i % 5], tone(0x5a8a48, 0.8 + r() * 0.45), [Math.cos(a) * 0.08, 0.04 + (i % 3) * 0.03, Math.sin(a) * 0.08], a, 0.2 + (i % 3) * 0.22, 0.34 + r() * 0.14, 0.16); }
+  for (let i = 0; i < 3; i++) { const a = i * 2.3; k.rock(0x7a685a, 0.08 + r() * 0.05, [Math.cos(a) * 0.36, 0.03, Math.sin(a) * 0.36], [1, 0.7, 1], 0.04, a); }
+  for (let i = 0; i < 5; i++) {
+    const leaf = stems[i], bl = heads[i];
+    const a = i / 5 * 6.28, h = 0.62 + (i % 3) * 0.1, mid = [Math.cos(a) * 0.14, h * 0.55, Math.sin(a) * 0.14], top = [Math.cos(a) * 0.29, h, Math.sin(a) * 0.29];
+    leaf.stick(0x4a7a3a, [Math.cos(a) * 0.08, 0, Math.sin(a) * 0.08], mid, 0.032, 0.026, 4); leaf.stick(0x6a9a48, mid, top, 0.026, 0.018, 4);
+    blade(leaf, 0x78a850, mid, a + 1.6, 0.5, 0.2, 0.09);
+    for (let n = 0; n < 6; n++) { const b = n / 6 * 6.28 + i; blade(bl, tone(col, n % 2 ? 0.0 : 0.45, 0xffffff), top, b, 0.3, 0.19, 0.1); }
+    bl.nug(tone(col, 0.7, 0xffc830), 0.055, [top[0], top[1] + 0.04, top[2]]);
+    bl.nug(tone(col, 0.5, 0xffffff), 0.022, [top[0] * 1.3, top[1] + 0.16 + r() * 0.1, top[2] * 1.3]);   // drifting mote
+  }
+  return [...stems.map(x => x.geometry()), ...heads.map(x => x.geometry({ grad: 0.1, facet: true }))].map(x => x.scale(0.82, 0.84, 0.82));
 }
 const baseModel = GFX.makeModel;
 // 0.58: every region's veins and herbs: a vein is a rock flecked with its ore's colour, an herb a low bush (plain
 // herbs) or a stand of bright blooms (the rare ones), in that herb's colour
-const tinted = {};
-const tint = (col, basic) => { const k = col + (basic ? 'b' : ''); return tinted[k] || (tinted[k] = basic ? new T.MeshBasicMaterial({ color: col }) : new T.MeshLambertMaterial({ color: col, flatShading: true, emissive: new T.Color(col).multiplyScalar(0.18) })); };
 GFX.makeModel = function (info) {
   if (info.k !== 'o' || !D.NODE_TYPES[info.ty]) return baseModel(info);
-  const g = new T.Group(), s = shared(), N = D.NODE_TYPES[info.ty], M = D.MATS[N.mat] || {}, kind = M.as || info.ty;
-  if (N.reg) {
-    const col = M.col || '#c0a070';
-    if (N.prof === 'prospecting') {
-      const r = new T.Mesh(s.rock, s.mRock); r.scale.set(1.2, 0.8, 1); r.position.y = 0.4; g.add(r);
-      const fm = tint(col);
-      for (const p of [[0.6, 0.7, 0.3], [-0.4, 0.8, 0.5], [0.1, 1.05, -0.4], [-0.6, 0.5, -0.3], [0.3, 0.45, -0.6]]) { const f = new T.Mesh(s.fleck, fm); f.position.set(p[0], p[1], p[2]); g.add(f); }
-      g.userData.h = 1.4;
-    } else if (kind === 'sage') {
-      for (let i = 0; i < 3; i++) { const a = i / 3 * 6.28, b = new T.Mesh(s.bush, tint(col)); b.position.set(Math.cos(a) * 0.35, 0.35, Math.sin(a) * 0.35); b.scale.setScalar(0.8 + (i % 2) * 0.3); g.add(b); }
-      g.userData.h = 1.0;
-    } else {
-      for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28, st = new T.Mesh(s.stem, s.mStem); st.position.set(Math.cos(a) * 0.25, 0.35, Math.sin(a) * 0.25); g.add(st); const bl = new T.Mesh(s.bloom, tint(col, true)); bl.position.set(Math.cos(a) * 0.25, 0.72, Math.sin(a) * 0.25); g.add(bl); }
-      g.userData.h = 1.0;
-    }
-    g.userData.obj = true; g.userData.spin = 0; return g;
-  }
-  if (info.ty === 'copper' || info.ty === 'silver') {
-    const r = new T.Mesh(s.rock, s.mRock); r.scale.set(1.2, 0.8, 1); r.position.y = 0.4; g.add(r);
-    const fm = info.ty === 'copper' ? s.mCopper : s.mSilver;
-    for (const p of [[0.6, 0.7, 0.3], [-0.4, 0.8, 0.5], [0.1, 1.05, -0.4], [-0.6, 0.5, -0.3]]) { const f = new T.Mesh(s.fleck, fm); f.position.set(p[0], p[1], p[2]); g.add(f); }
-    g.userData.h = 1.4;
-  } else {
-    const n = info.ty === 'ghost' ? 5 : 3;
-    for (let i = 0; i < n; i++) {
-      const a = i / n * 6.28;
-      if (info.ty === 'sage') { const b = new T.Mesh(s.bush, s.mSage); b.position.set(Math.cos(a) * 0.35, 0.35, Math.sin(a) * 0.35); b.scale.setScalar(0.8 + (i % 2) * 0.3); g.add(b); }
-      else { const st = new T.Mesh(s.stem, s.mStem); st.position.set(Math.cos(a) * 0.25, 0.35, Math.sin(a) * 0.25); g.add(st); const bl = new T.Mesh(s.bloom, s.mGhost); bl.position.set(Math.cos(a) * 0.25, 0.72, Math.sin(a) * 0.25); g.add(bl); }
-    }
-    g.userData.h = 1.0;
-  }
-  g.userData.obj = true; g.userData.spin = 0;
+  const N = D.NODE_TYPES[info.ty], M = D.MATS[N.mat] || {}, kind = M.as || info.ty;
+  const vein = N.reg ? N.prof === 'prospecting' : info.ty === 'copper' || info.ty === 'silver';
+  const bush = N.reg ? kind === 'sage' : info.ty === 'sage';
+  const col = N.reg ? M.col || '#c0a070' : { copper: '#e08a40', silver: '#cfe0f4', sage: '#8cac74', ghost: '#9fe8ff' }[info.ty] || M.col || '#9fe8ff';
+  if (vein) return GFX.veinModel(info.ty, col);
+  const G = built[info.ty] || (built[info.ty] = (bush ? bushGeo : bloomGeo)(col, info.ty));
+  const g = new T.Group(); 
+  if (bush) g.add(GFX.propMesh(G[0], 'lit', false), GFX.propMesh(G[1], N.reg ? col : 'lit', false), GFX.propMesh(G[2], col, false));
+  else G.forEach((geo, i) => g.add(GFX.propMesh(geo, i === 0 ? 'lit' : i < 5 ? col : 'glow', false)));
+  g.userData.h = 1.0; g.userData.obj = true; g.userData.spin = 0;
   return g;
 };
 })();

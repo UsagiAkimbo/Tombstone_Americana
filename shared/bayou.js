@@ -75,39 +75,39 @@ const NPCS = [
     hello: 'A new deputy. Good. The Teche runs a hundred miles and every mile of it has somebody on it who thinks the law stops at the water. It doesn\'t.' },
   { id: 'smv_priest', n: 'Père Antoine Leblanc', t: 'St. Martin de Tours', x: 80, z: 137.5, ry: Math.PI, col: 0x1e1e22, hat: 0x111114, quest: true, lvl: 20,
     hello: 'This church was built in 1765, for the Acadians who came here with nothing. Lately there are lights in the old cemetery across the bayou. I do not like lights.' },
-  { id: 'smv_store', n: 'Mme. Céleste Champagne', t: 'General Store', x: 44, z: 163, ry: 0, col: 0x6a3a3a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 15,
+  { id: 'smv_store', sex: 'f', n: 'Mme. Céleste Champagne', t: 'General Store', x: 44, z: 163, ry: 0, col: 0x6a3a3a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 15,
     hello: 'Coffee, boudin, gunpowder and good advice, cher. I buy pelts too, and anything else you drag out of the swamp that doesn\'t bite.' },
   { id: 'smv_fisher', n: 'Ti-Paul Arceneaux', t: 'Fisherman', x: 33, z: 150, ry: -Math.PI / 2, col: 0x5a5a3a, hat: 0xc8b080, look: 'straw', quest: true, lvl: 15,
     hello: 'Crawfish, catfish, gaspergou. Lately the gators eat better than me, and the smugglers steal my traps.' },
   { id: 'smv_station', n: 'Octave Guidry', t: 'Stationmaster', x: 104, z: 156, ry: Math.PI / 2, col: 0x2d3e5a, hat: 0x1a2436, quest: true, lvl: 20,
     hello: 'The New Orleans, Opelousas and Great Western, cher. New Orleans in a day, and from there anywhere the rails go.' },
-  { id: 'smv_post', n: 'Aurélie Broussard', t: 'Postmistress', x: 80, z: 165, ry: 0, col: 0x4a3a4a, hat: null, lvl: 15, talk: 'Letters go down on the train. The box is out front.' },
+  { id: 'smv_post', sex: 'f', n: 'Aurélie Broussard', t: 'Postmistress', x: 80, z: 165, ry: 0, col: 0x4a3a4a, hat: null, lvl: 15, talk: 'Letters go down on the train. The box is out front.' },
   { id: 'smv_deputy', n: 'Deputy Ursin Comeaux', t: 'St. Martin Parish', x: 32, z: 160, ry: -Math.PI / 2, col: 0x4a3a2a, hat: 0x2a2018, look: 'star', lvl: 20, talk: 'Across the bayou is the old cemetery. South is the smugglers\' camp. I\'d rather you went than me.' },
-  { id: 'smv_storyteller', n: 'Grand-mère Fontenot', t: 'Under the Evangeline Oak', x: 32, z: 118, ry: Math.PI / 2, col: 0x3a2a3a, hat: null, look: 'rebozo', amb: 1, lvl: 3,
+  { id: 'smv_storyteller', sex: 'f', n: 'Grand-mère Fontenot', t: 'Under the Evangeline Oak', x: 32, z: 118, ry: Math.PI / 2, col: 0x3a2a3a, hat: null, look: 'rebozo', amb: 1, lvl: 3,
     talk: 'Under this oak Emmeline waited for her Louis, the one the poem calls Evangeline. She waited too long. Don\'t you wait for anything, child.' },
   { id: 'smv_fiddler', n: 'Nonc Alcide', t: 'Fiddler', x: 70, z: 158, ry: Math.PI, col: 0x6a5a3a, hat: 0x3a2a1a, amb: 1, lvl: 3, talk: 'Jolie blonde, regardez donc quoi t\'as fait. That one always makes the old women cry.' },
   // Breaux Bridge
-  { id: 'brx_cafe', n: 'Mère Hébert', t: 'Café Hébert', x: 8, z: -167.5, ry: 0, col: 0x6a3a3a, hat: 0xd8d0c0, look: 'bonnet', vendor: true, quest: true, lvl: 20,
+  { id: 'brx_cafe', sex: 'f', n: 'Mère Hébert', t: 'Café Hébert', x: 8, z: -167.5, ry: 0, col: 0x6a3a3a, hat: 0xd8d0c0, look: 'bonnet', vendor: true, quest: true, lvl: 20,
     hello: 'Sit, cher, eat. Étouffée today, crawfish bisque tomorrow, and coffee strong enough to float a pirogue.' },
   { id: 'brx_guide', n: 'Lucien Savoie', t: 'Swamp Guide', x: 34, z: -160, ry: Math.PI / 2, col: 0x4a5a3a, hat: 0x5a4a2a, look: 'furcap', quest: true, lvl: 20,
     hello: 'I pole folks out to Lake Martin to see the birds. These days I bring a shotgun for the moonshiners and a bigger one for Pépère.' },
   { id: 'brx_smith', n: 'Hippolyte Melançon', t: 'Smith, teaches Smithing', x: -12, z: -152.5, ry: Math.PI, col: 0x3a2a22, hat: null, lvl: 15, hello: 'Hooks, hinges and horseshoes, and a good knife when I\'m asked. Want to learn the hammer?' },
-  { id: 'brx_tanner', n: 'Delphine Robichaux', t: 'Tanner, teaches Leatherworking', x: 2, z: -152.5, ry: Math.PI, col: 0x6a4a30, hat: null, look: 'bonnet', lvl: 15, hello: 'Gator hide makes boots that last a lifetime. I\'ll teach you how.' },
-  { id: 'brx_tailor', n: 'Marguerite Landry', t: 'Seamstress, teaches Tailoring', x: 14, z: -152.5, ry: Math.PI, col: 0x5a3a5a, hat: null, lvl: 15, hello: 'Cotton from the parish, a little lace from the city. Sit and learn.' },
-  { id: 'brx_traiteur', n: 'Mémère Doucet', t: 'Traiteur, teaches Tonic Brewing', x: -22, z: -166, ry: Math.PI / 2, col: 0x3a3a2a, hat: null, look: 'rebozo', lvl: 15, hello: 'A traiteur heals with prayers and plants. The prayers I keep. The plants I\'ll teach you.' },
+  { id: 'brx_tanner', sex: 'f', n: 'Delphine Robichaux', t: 'Tanner, teaches Leatherworking', x: 2, z: -152.5, ry: Math.PI, col: 0x6a4a30, hat: null, look: 'bonnet', lvl: 15, hello: 'Gator hide makes boots that last a lifetime. I\'ll teach you how.' },
+  { id: 'brx_tailor', sex: 'f', n: 'Marguerite Landry', t: 'Seamstress, teaches Tailoring', x: 14, z: -152.5, ry: Math.PI, col: 0x5a3a5a, hat: null, lvl: 15, hello: 'Cotton from the parish, a little lace from the city. Sit and learn.' },
+  { id: 'brx_traiteur', sex: 'f', n: 'Mémère Doucet', t: 'Traiteur, teaches Tonic Brewing', x: -22, z: -166, ry: Math.PI / 2, col: 0x3a3a2a, hat: null, look: 'rebozo', lvl: 15, hello: 'A traiteur heals with prayers and plants. The prayers I keep. The plants I\'ll teach you.' },
   { id: 'brx_livery', n: 'Jean-Baptiste Hulin', t: 'Livery', x: 28, z: -152.5, ry: Math.PI, col: 0x5a4030, hat: 0x7a6040, lvl: 15, hello: 'Cajun ponies, small and tough, they don\'t mind the mud. And one big mare that does.' },
   { id: 'brx_guard', n: 'Constable Placide Vincent', t: 'Breaux Bridge', x: -26, z: -160, ry: -Math.PI / 2, col: 0x4a3a2a, hat: 0x2a2018, look: 'star', lvl: 20, talk: 'East is Lake Martin. West, past the bridge, the track goes out to Catahoula and the big swamp.' },
   // Catahoula
-  { id: 'cah_odile', n: 'Tante Odile Latiolais', t: 'Traiteuse', x: -186, z: 0, ry: 0, col: 0x3a2a3a, hat: 0xd8d0c0, look: 'bonnet', quest: true, lvl: 20,
+  { id: 'cah_odile', sex: 'f', n: 'Tante Odile Latiolais', t: 'Traiteuse', x: -186, z: 0, ry: 0, col: 0x3a2a3a, hat: 0xd8d0c0, look: 'bonnet', quest: true, lvl: 20,
     hello: 'You came out to the edge of the world, cher. The Atchafalaya starts here. Something walks out there that was a man once. You know what we call it.' },
   { id: 'cah_levee', n: 'Captain Narcisse Bergeron', t: 'Levee Board', x: -170, z: 16, ry: Math.PI, col: 0x3a4a5a, hat: 0x2a2a2a, quest: true, lvl: 20,
     hello: 'I keep the levee. The river keeps trying to take it back, and lately the dead help.' },
 ];
 const TRAINERS = [
-  { id: 'smv_mentor', n: 'Marshal Josephine Delahoussaye', t: 'Mentor of Every Calling', x: 66, z: 141, ry: Math.PI, col: 0x3a3048, hat: 0x1a1428, look: 'star', lvl: 25,
+  { id: 'smv_mentor', sex: 'f', n: 'Marshal Josephine Delahoussaye', t: 'Mentor of Every Calling', x: 66, z: 141, ry: Math.PI, col: 0x3a3048, hat: 0x1a1428, look: 'star', lvl: 25,
     hello: 'I rode with the Rangers before I came home to the Teche. Every Calling, every lesson. Let\'s see what you\'ve got, deputy.' },
   { id: 'brx_mentor', n: 'Old Man Guilbeau', t: 'Mentor of Every Calling', x: -4, z: -168, ry: 0, col: 0x3a3a2a, hat: 0x22221a, lvl: 25, hello: 'Sit on the porch with me and I\'ll teach you something.' },
-  { id: 'cah_mentor', n: 'Sister Marie-Thérèse', t: 'Mentor of Every Calling', x: -178, z: 6, ry: Math.PI / 2, col: 0x1e1e2a, hat: null, look: 'bonnet', lvl: 25, hello: 'The Ursulines taught me letters. The swamp taught me the rest.' },
+  { id: 'cah_mentor', sex: 'f', n: 'Sister Marie-Thérèse', t: 'Mentor of Every Calling', x: -178, z: 6, ry: Math.PI / 2, col: 0x1e1e2a, hat: null, look: 'bonnet', lvl: 25, hello: 'The Ursulines taught me letters. The swamp taught me the rest.' },
 ];
 
 // ---------------- monsters ----------------
@@ -261,7 +261,7 @@ W.defineRegion({
 });
 if (D.addShop) {
   D.addShop('gun_brx', { npc: 'brx_gun', map: B, kind: 'gun', x: -6, z: -122, face: -1, wl: [5, 7, 9], al: [6, 8], n: 'Achille Fusilier', t: 'Gunsmith', col: 0x3a2e26, hat: 0x2a2018 });
-  D.addShop('out_brx', { npc: 'brx_out', map: B, kind: 'outfit', x: 24, z: -122, face: -1, al: [5, 7, 9], n: 'Eulalie Mouton', t: 'Outfitter', col: 0x5a3a4a, hat: 0x3a2a36 });
+  D.addShop('out_brx', { npc: 'brx_out', sex: 'f', map: B, kind: 'outfit', x: 24, z: -122, face: -1, al: [5, 7, 9], n: 'Eulalie Mouton', t: 'Outfitter', col: 0x5a3a4a, hat: 0x3a2a36 });
 }
 if (D.ACH_BY) {
   const add = (a) => { const A = { id: a[0], cat: a[1], n: a[2], d: a[3], pts: a[4], need: a[5], how: a[6] }; D.ACH.push(A); D.ACH_BY[A.id] = A; D.ACH_TOTAL += A.pts; };

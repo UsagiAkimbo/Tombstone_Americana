@@ -52,6 +52,139 @@ class Builder {
   }
 }
 const BOX = new T.BoxGeometry(1, 1, 1);
+// ================= 0.73 scenery kit: painted vertex colour and chunky pulp shapes =================
+// Pen is a Builder that paints as it adds: a light-to-dark wash up each piece, sunlit tops, violet undersides and a
+// little grain, so merged scenery reads hand-painted with no new materials or draw calls.
+const V = (x, y, z) => new T.Vector3(x, y, z);
+const hash = (x, y, z) => { const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return s - Math.floor(s); };
+const UP = V(0, 1, 0);
+class Pen extends Builder {
+  add(geo, m, col, flat) {   // flat: no wash up the piece (patchwork panels would band)
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    if (!g.boundingBox) g.computeBoundingBox();
+    const p = g.attributes.position, n = g.attributes.normal, c = new T.Color(col);
+    const y0 = g.boundingBox.min.y, dy = g.boundingBox.max.y - y0 || 1;
+    const v = new T.Vector3(), nm = new T.Matrix3().getNormalMatrix(m), nv = new T.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      const t = flat ? 0.65 : (p.getY(i) - y0) / dy;
+      v.fromBufferAttribute(p, i).applyMatrix4(m); this.pos.push(v.x, v.y, v.z);
+      nv.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); this.nor.push(nv.x, nv.y, nv.z);
+      const k = (0.74 + 0.4 * t) * (0.91 + 0.18 * hash(v.x, v.y, v.z)) * (nv.y > 0.6 ? 1.16 : nv.y < -0.6 ? 0.68 : 1);
+      const cool = (1 - t) * 0.1;                                    // shadowed feet lean violet, tops warm
+      this.col.push(c.r * k * (1 - cool * 0.3), c.g * k * (1 - cool), c.b * k * (1 + cool * 0.5) * (1 - t * 0.06));
+    }
+    return this;
+  }
+  // loose triangles with flat normals; corners wound anticlockwise seen from outside
+  tris(list, col, wash) {
+    const g = new T.BufferGeometry(), a = new Float32Array(list.length * 3);
+    list.forEach((q, i) => { a[i * 3] = q[0]; a[i * 3 + 1] = q[1]; a[i * 3 + 2] = q[2]; });
+    g.setAttribute('position', new T.BufferAttribute(a, 3)); g.computeVertexNormals();
+    return this.add(g, new T.Matrix4(), col, !wash);
+  }
+  quad(a, b, c, d, col) { return this.tris([a, b, c, a, c, d], col); }
+  // a box without its underside (10 triangles): planks, floors, things that sit on the ground
+  slab(x, y, z, w, h, d, col, ry, rx, rz) {
+    const m = new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx || 0, ry || 0, rz || 0)), V(w, h, d));
+    return this.add(SLAB, m, col);
+  }
+  // a square timber from a to b
+  beam(a, b, w, col, d) {
+    const A = V(...a), B = V(...b), dir = B.clone().sub(A), len = dir.length();
+    const q = new T.Quaternion().setFromUnitVectors(UP, dir.normalize());
+    return this.add(BOX, new T.Matrix4().compose(A.add(B).multiplyScalar(0.5), q, V(w, len, d || w)), col);
+  }
+  // a round, tapered limb from a to b, open ended (2 * seg triangles)
+  tube(a, b, r0, r1, col, seg, capped) {
+    const A = V(...a), B = V(...b), dir = B.clone().sub(A), len = dir.length();
+    const q = new T.Quaternion().setFromUnitVectors(UP, dir.normalize());
+    return this.add(new T.CylinderGeometry(r1, r0, len, seg || 6, 1, !capped), new T.Matrix4().compose(A.add(B).multiplyScalar(0.5), q, V(1, 1, 1)), col);
+  }
+  // a turned shape: rings [radius, height] from the bottom up, faceted; jag roughens it
+  lathe(x, y, z, rings, seg, col, o) {
+    o = o || {}; const jag = o.jag || 0, rot = o.rot || 0, L = [];
+    const P = rings.map(([r, h], j) => { const a = []; for (let i = 0; i < seg; i++) { const g = rot + i / seg * Math.PI * 2, k = 1 + jag * (hash(x + i, z + j, y + 3) - 0.5) * 2; a.push([x + Math.cos(g) * r * k * (o.sx || 1), y + h + (j && jag ? (hash(z + i, j, x) - 0.5) * jag * 0.8 : 0), z + Math.sin(g) * r * k * (o.sz || 1)]); } return a; });
+    for (let j = 0; j < P.length - 1; j++) for (let i = 0; i < seg; i++) {
+      const a = P[j][i], b = P[j][(i + 1) % seg], c = P[j + 1][(i + 1) % seg], d = P[j + 1][i];
+      if (rings[j + 1][0] > 0) L.push(a, d, c);
+      if (rings[j][0] > 0) L.push(a, c, b);
+    }
+    const T0 = P[P.length - 1];
+    if (!o.open && rings[rings.length - 1][0] > 0) for (let i = 1; i < seg - 1; i++) L.push(T0[0], T0[i + 1], T0[i]);
+    return this.tris(L, col, true);
+  }
+  boulder(x, y, z, r, h, col, seg) { return this.lathe(x, y, z, [[r * 0.82, 0], [r, h * 0.42], [r * 0.55, h]], seg || 6, col, { jag: 0.3, rot: hash(x, y, z) * 6 }); }
+  barrel(x, y, z, r, h, col, hoop) {
+    this.lathe(x, y - h / 2, z, [[r * 0.82, 0], [r * 1.04, h * 0.3], [r * 1.04, h * 0.7], [r * 0.82, h]], 8, col);
+    for (const k of [0.17, 0.83]) this.lathe(x, y - h / 2 + h * k - 0.04, z, [[r * 1.0, 0], [r * 1.0, 0.09]], 8, hoop || 0x3a3230, { open: true });
+    return this;
+  }
+  // a spoked wheel standing in the plane across the axis ry (0: faces +z)
+  wheel(x, y, z, r, col, ry, spokes, tire) {
+    const q = new T.Quaternion().setFromAxisAngle(UP, ry || 0), O = V(x, y, z);
+    this.add(new T.TorusGeometry(r * 0.9, r * 0.11, 4, 10), new T.Matrix4().compose(O, q, V(1, 1, 1.3)), tire || 0x2e2622);
+    const n = spokes || 4;
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI + 0.3, u = V(Math.cos(a) * r * 0.85, Math.sin(a) * r * 0.85, 0).applyQuaternion(q); this.beam([x - u.x, y - u.y, z - u.z], [x + u.x, y + u.y, z + u.z], r * 0.1, col, r * 0.08); }
+    this.add(new T.CylinderGeometry(r * 0.17, r * 0.17, r * 0.4, 6).rotateX(Math.PI / 2), new T.Matrix4().compose(O, q, V(1, 1, 1)), 0x6a5a40);
+    return this;
+  }
+  // a longhorn skull facing +z, turned by ry
+  skull(x, y, z, s, ry) {
+    const c = Math.cos(ry || 0), n = Math.sin(ry || 0), P = (a, b, d) => [x + (a * c + d * n) * s, y + b * s, z + (d * c - a * n) * s], bone = 0xd8ccae;
+    this.tube(P(0, -0.42, 0.14), P(0, 0.12, 0), 0.08 * s, 0.24 * s, bone, 6, true); this.tube(P(0, 0.1, 0), P(0, 0.3, -0.04), 0.24 * s, 0.14 * s, bone, 6, true);
+    for (const k of [-1, 1]) {
+      this.beam(P(k * 0.11, 0.05, 0.14), P(k * 0.11, -0.03, 0.2), 0.09 * s, 0x1a1210);
+      this.tube(P(k * 0.18, 0.18, 0), P(k * 0.62, 0.2, 0), 0.09 * s, 0.06 * s, 0xb8a480, 5); this.tube(P(k * 0.62, 0.2, 0), P(k * 0.86, 0.52, 0.04), 0.06 * s, 0.008, 0x5a4a34, 5);
+    }
+    return this;
+  }
+  // a hanging lantern: iron frame here, the flame goes into the glow builder
+  lantern(glow, x, y, z, s, flame) {
+    this.lathe(x, y + 0.22 * s, z, [[0.2 * s, 0], [0.04 * s, 0.16 * s]], 5, 0x2a2624); this.slab(x, y - 0.22 * s, z, 0.26 * s, 0.07 * s, 0.26 * s, 0x2a2624);
+    this.beam([x, y + 0.36 * s, z], [x, y + 0.55 * s, z], 0.03 * s, 0x2a2624);
+    glow.lathe(x, y - 0.18 * s, z, [[0.1 * s, 0], [0.15 * s, 0.2 * s], [0.09 * s, 0.4 * s]], 5, flame || 0xffc060);
+    return this;
+  }
+  // a headstone with a rounded shoulder, leaning
+  headstone(x, y, z, w, h, col, ry, lean) {
+    const c = Math.cos(ry || 0), n = Math.sin(ry || 0), t = 0.13, P = (a, b, d) => [x + a * c + d * n + (lean || 0) * b, y + b, z + d * c - a * n];
+    const o = [[-w / 2, 0], [w / 2, 0], [w / 2, h * 0.7], [w * 0.3, h * 0.92], [0, h], [-w * 0.3, h * 0.92], [-w / 2, h * 0.7]];
+    for (let i = 1; i < o.length - 1; i++) { this.tris([P(o[0][0], o[0][1], t), P(o[i][0], o[i][1], t), P(o[i + 1][0], o[i + 1][1], t)], col); this.tris([P(o[0][0], o[0][1], -t), P(o[i + 1][0], o[i + 1][1], -t), P(o[i][0], o[i][1], -t)], col); }
+    for (let i = 1; i < o.length; i++) { const a = o[i], b = o[(i + 1) % o.length]; this.quad(P(a[0], a[1], t), P(a[0], a[1], -t), P(b[0], b[1], -t), P(b[0], b[1], t), col); }
+    this.beam(P(0, h * 0.42, t + 0.015), P(0, h * 0.8, t + 0.015), 0.07, 0x3a3432, 0.02); this.beam(P(-w * 0.2, h * 0.67, t + 0.015), P(w * 0.2, h * 0.67, t + 0.015), 0.07, 0x3a3432, 0.02);
+    return this;
+  }
+  // a weathered plank cross, crooked
+  cross(x, y, z, h, col, ry, tilt) {
+    const c = Math.cos(ry || 0), n = Math.sin(ry || 0), k = tilt || 0;
+    this.beam([x, y, z], [x + k * h * c, y + h, z - k * h * n], 0.17, col, 0.12);
+    const bx = x + k * h * 0.72 * c, bz = z - k * h * 0.72 * n, by = y + h * 0.72, w = h * 0.27;
+    this.beam([bx - w * c, by - k * w, bz + w * n], [bx + w * c, by + k * w, bz - w * n], 0.15, col, 0.1);
+    return this;
+  }
+  // a jagged slab of cavern wall: inner face towards (-nx, -nz), 14 triangles
+  crag(x, z, nx, nz, w, depth, h, col, r) {
+    const ux = -nz, uz = nx, hw = w / 2, hd = depth / 2;       // u runs along the wall
+    const P = (a, b, y) => [x + ux * a - nx * b, y, z + uz * a - nz * b];   // b is positive into the room
+    const j = () => (r() - 0.5) * 0.9, lv = [-0.5, h * (0.3 + r() * 0.3), h];
+    const L = lv.map((y, i) => { const b = hd + (i === 1 ? j() : i === 2 ? -r() * 0.5 : r() * 0.3); return [P(-hw, -hd, y), P(-hw + (i ? j() * 0.4 : 0), b + j() * 0.4, y + (i === 2 ? j() * 2 : j())), P(hw + (i ? j() * 0.4 : 0), b + j() * 0.4, y + (i === 2 ? j() * 2 : j())), P(hw, -hd, y)]; });
+    for (let i = 0; i < 2; i++) for (let s = 0; s < 3; s++) this.quad(L[i][s], L[i][s + 1], L[i + 1][s + 1], L[i + 1][s], col);
+    return this.quad(L[2][0], L[2][1], L[2][2], L[2][3], col);
+  }
+  // a cluster of pointed crystals
+  crystals(x, y, z, s, col, r, seg) {
+    for (let k = 0; k < 3; k++) {
+      const a = r() * 6.28, lean = k ? 0.7 : 0.2, len = s * (k ? 0.7 + r() * 0.4 : 1.4), dx = Math.cos(a) * lean, dz = Math.sin(a) * lean, w = s * (k ? 0.16 : 0.24);
+      const mid = [x + dx * len * 0.7, y + len * 0.7, z + dz * len * 0.7];
+      this.tube([x, y, z], mid, w * 0.7, w, col, seg || 4); this.tube(mid, [x + dx * len, y + len, z + dz * len], w, 0.005, col, seg || 4);
+    }
+    return this;
+  }
+}
+const SLAB = (() => { const g = BOX.toNonIndexed(), P = g.attributes.position.array, N = g.attributes.normal.array, p = [], n = [];
+  for (let i = 0; i < P.length; i += 9) if (N[i + 1] > -0.5) for (let k = 0; k < 9; k++) { p.push(P[i + k]); n.push(N[i + k]); }
+  const s = new T.BufferGeometry(); s.setAttribute('position', new T.Float32BufferAttribute(p, 3)); s.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); return s; })();
+Builder.Pen = Pen;   // on the class, so whoever holds G.Builder holds the kit too
 G.Builder = Builder;
 // 0.33: the region builder (js/regions-gfx.js) uses these
 G.buildTerrainFor = (...a) => buildTerrain(...a); G.windMatFor = (c) => windMat(c); G.groundMatFor = (s) => groundMat(s); Object.defineProperty(G, 'TEXSETS', { get: () => TEXSETS });
@@ -306,10 +439,142 @@ function buildTerrain(hf, colf, group, blds, railZ, map) {
   }
 }
 
+// ================= the code-built buildings: water tower, tents, wagons, headframes, ruins, the Scorch chapel =================
+function waterTower(b, x, y, z) {
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { b.beam([x + sx * 2.1, y, z + sz * 2.1], [x + sx * 1.6, y + 8.2, z + sz * 1.6], 0.42, 0x6a4a32); b.boulder(x + sx * 2.1, y, z + sz * 2.1, 0.5, 0.5, 0x8a7a6a, 5); }
+  for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const y0 = y + 0.8 + i * 3.6, a = 2.05 - i * 0.2, c = 1.85 - i * 0.2;
+    b.beam([x - a, y0, z + s * a], [x + c, y0 + 3.3, z + s * c], 0.18, 0x5a3c28); b.beam([x + a, y0, z + s * a], [x - c, y0 + 3.3, z + s * c], 0.18, 0x5a3c28);
+    b.beam([x + s * a, y0, z - a], [x + s * c, y0 + 3.3, z + c], 0.18, 0x5a3c28); b.beam([x + s * a, y0, z + a], [x + s * c, y0 + 3.3, z - c], 0.18, 0x5a3c28); }
+  b.slab(x, y + 8.15, z, 5.2, 0.35, 5.2, 0x7a5636);
+  for (let i = 0; i < 16; i++) {                                 // the staves, each its own brown
+    const a = i / 16 * 6.283, c = (i + 1) / 16 * 6.283, col = [0x8a5a34, 0x9a6a3e, 0x7a4e2e, 0xa87646][(i * 7) % 4];
+    const P = (g, r, h) => [x + Math.cos(g) * r, y + h, z + Math.sin(g) * r];
+    b.quad(P(a, 2.7, 8.3), P(a, 2.5, 12.1), P(c, 2.5, 12.1), P(c, 2.7, 8.3), col);
+  }
+  for (const [h, r] of [[8.7, 2.74], [10.1, 2.68], [11.6, 2.6]]) b.lathe(x, y + h, z, [[r, 0], [r, 0.18]], 16, 0x3a302c, { open: true });
+  b.lathe(x, y + 12.05, z, [[3.15, 0], [1.6, 0.9], [0.15, 2.0]], 10, 0x8a3a2a); b.lathe(x, y + 12.0, z, [[2.5, 0], [3.15, 0.06]], 10, 0x4a2a20, { open: true });
+  b.beam([x, y + 13.9, z], [x, y + 15.2, z], 0.1, 0x2a2420); b.beam([x - 0.7, y + 14.7, z], [x + 0.7, y + 14.7, z], 0.07, 0x2a2420); b.skull(x, y + 10.4, z + 2.75, 1.3);
+  b.tube([x + 2.5, y + 8.7, z], [x + 4.2, y + 7.4, z], 0.22, 0.16, 0x5a5250, 6, true); b.beam([x + 4.1, y + 7.4, z], [x + 4.1, y + 5.6, z], 0.05, 0x2a2420);
+  for (const s of [-0.35, 0.35]) b.beam([x - 2.2 + s, y, z + 2.45], [x - 1.7 + s, y + 8.2, z + 2.2], 0.09, 0x8a6a46);
+  for (let i = 1; i < 14; i++) { const t = i / 14; b.beam([x - 2.55 + t * 0.5, y + t * 8.2, z + 2.45 - t * 0.25], [x - 1.85 + t * 0.5, y + t * 8.2, z + 2.45 - t * 0.25], 0.07, 0x8a6a46); }
+}
+function tent(b, x, y, z, w, d) {
+  const hl = w * 0.36, hw = d * 0.48, H = 3.0, cv = [0xd8c49a, 0xd0ba8e, 0xdecaa0, 0xd4c094];
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {          // sagging, patched canvas in three bays
+    const x0 = x - hl + i * hl * 2 / 3, x1 = x0 + hl * 2 / 3, xm = (x0 + x1) / 2;
+    const top = (a) => [a, y + H - (a === xm ? 0.14 : 0), z], mid = (a) => [a, y + H * 0.45 - (a === xm ? 0.08 : 0), z + s * hw * (a === xm ? 0.51 : 0.56)], low = (a) => [a, y + 0.05, z + s * hw];
+    for (const [a, c] of [[x0, xm], [xm, x1]]) for (const [u, l, k] of [[top, mid, 0], [mid, low, 1]]) {
+      const col = i === 1 && k === 1 && s < 0 ? 0x9a6a4a : cv[(i + k * 2) % 4];   // one red-brown patch
+      s > 0 ? b.quad(l(a), l(c), u(c), u(a), col) : b.quad(l(c), l(a), u(a), u(c), col);
+    }
+  }
+  for (const e of [-1, 1]) {
+    const X = x + e * hl, A = [X, y + H, z], L = [X, y, z - hw], R = [X, y, z + hw], Q = (p, q, o) => e > 0 ? b.tris([p, o, q], 0xbca47a) : b.tris([p, q, o], 0xbca47a);
+    if (e < 0) Q(L, R, A);
+    else {                                                        // the front: dark inside, two flaps tied back
+      b.tris([[X - 0.3, y, z - hw * 0.8], [X - 0.3, y + H * 0.85, z], [X - 0.3, y, z + hw * 0.8]].reverse(), 0x2a1c14);
+      for (const s of [-1, 1]) { const t = [[X, y + H, z], [X + 0.35, y + 0.9, z + s * hw * 0.72], [X, y, z + s * hw]]; b.tris(s > 0 ? [t[0], t[2], t[1]] : t, 0xe4d4ae); }
+    }
+    b.beam([X + e * 0.06, y, z], [X + e * 0.06, y + H + 0.35, z], 0.16, 0x6a4a30);
+    for (const s of [-1, 1]) { b.beam([X, y + H + 0.1, z], [X + e * 0.9, y, z + s * hw * 0.5], 0.035, 0x8a7a5a); b.beam([X + e * 0.9, y - 0.1, z + s * hw * 0.5], [X + e * 1.0, y + 0.3, z + s * hw * 0.55], 0.1, 0x5a4030); }
+  }
+  b.beam([x - hl - 0.2, y + H, z], [x + hl + 0.2, y + H, z], 0.14, 0x6a4a30);
+  b.slab(x + hl + 0.6, y + 0.45, z - hw * 0.65, 0.8, 0.8, 0.8, 0x8a6236, 0.4); b.tube([x + hl + 0.45, y + 0.4, z + hw * 0.4], [x + hl + 0.55, y + 0.4, z + hw * 0.95], 0.26, 0.26, 0x8a3a2a, 7, true);
+}
+function wagon(b, glow, x, y, z, w, d) {
+  const hl = w * 0.46, hw = d * 0.4;
+  b.box(x, y + 1.05, z, hl * 2, 0.2, hw * 2, 0x5a3a26);
+  for (const s of [-1, 1]) {
+    b.box(x, y + 1.42, z + s * hw, hl * 2 + 0.2, 0.32, 0.14, 0x8a5a34); b.box(x, y + 1.78, z + s * (hw + 0.06), hl * 2 + 0.45, 0.3, 0.14, 0x9a6a3c);
+    for (const k of [-0.9, -0.3, 0.3, 0.9]) b.box(x + k * hl, y + 1.55, z + s * (hw + 0.13), 0.14, 0.9, 0.08, 0x3a2c24);
+    b.wheel(x - hl * 0.68, y + 0.95, z + s * (hw + 0.38), 0.98, 0x9a7040, 0, 5); b.wheel(x + hl * 0.68, y + 0.78, z + s * (hw + 0.38), 0.8, 0x9a7040, 0, 5);
+  }
+  for (const k of [-0.68, 0.68]) b.tube([x + k * hl, y + (k < 0 ? 0.95 : 0.78), z - hw - 0.45], [x + k * hl, y + (k < 0 ? 0.95 : 0.78), z + hw + 0.45], 0.09, 0.09, 0x3a2c24, 5);
+  const N = 8, L = hl * 1.04, at = (i, a, sag) => { const g = i / N * Math.PI; return [x + a * (1 + 0.1 * Math.sin(g)), y + 1.9 + Math.sin(g) * (1.7 - sag), z - Math.cos(g) * (hw + 0.1 - sag * 0.3)]; };
+  const ribs = [-L, -L / 2, 0, L / 2, L];
+  for (let k = 0; k < 4; k++) for (let i = 0; i < N; i++) {
+    const a = ribs[k], c = ribs[k + 1], m = (a + c) / 2, col = [0xe8dab4, 0xdcc89c, 0xefe4c4, 0xd2bc90][(k + (i > 3 ? 1 : 0)) % 4];
+    for (const [p, q, sp, sq] of [[a, m, 0, 0.14], [m, c, 0.14, 0]]) b.quad(at(i, p, sp), at(i + 1, p, sp), at(i + 1, q, sq), at(i, q, sq), col);
+  }
+  for (const a of ribs) for (let i = 0; i < N; i++) b.beam(at(i, a, -0.03), at(i + 1, a, -0.03), 0.07, 0x8a6a46);
+  for (const e of [-1, 1]) for (let i = 0; i < N; i++) { const t = [[x + e * L * 0.93, y + 1.9, z], at(i, e * L * 0.93, 0.1), at(i + 1, e * L * 0.93, 0.1)]; b.tris(e < 0 ? t : [t[0], t[2], t[1]], 0x3a281c); }
+  b.beam([x + hl, y + 0.85, z], [x + hl + 1.9, y + 0.2, z], 0.18, 0x6a4a30); b.beam([x + hl + 1.6, y + 0.3, z - 0.7], [x + hl + 1.6, y + 0.3, z + 0.7], 0.12, 0x6a4a30);
+  b.barrel(x - 0.3, y + 1.35, z + hw + 0.45, 0.32, 0.8, 0x7a5232); b.lantern(glow, x + hl + 0.25, y + 2.0, z + hw, 0.9);
+}
+function headframe(b, x, y, z, h) {
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { b.beam([x + sx * 2.7, y, z + sz * 2.2], [x + sx * 0.95, y + h, z + sz * 0.8], 0.5, 0x5a3e2a); b.boulder(x + sx * 2.7, y, z + sz * 2.2, 0.6, 0.6, 0x7a6a5a, 5); }
+  const at = (t, sx, sz) => [x + sx * (2.7 - 1.75 * t), y + h * t, z + sz * (2.2 - 1.4 * t)];
+  for (let i = 0; i < 4; i++) { const t = i / 4, u = (i + 1) / 4;
+    for (const s of [-1, 1]) { b.beam(at(u, -1, s), at(u, 1, s), 0.24, 0x6a4a30); b.beam(at(u, s, -1), at(u, s, 1), 0.24, 0x6a4a30);
+      b.beam(at(t, -1, s), at(u, 1, s), 0.14, 0x4a3222); b.beam(at(t, 1, s), at(u, -1, s), 0.14, 0x4a3222); b.beam(at(t, s, i % 2 ? 1 : -1), at(u, s, i % 2 ? -1 : 1), 0.14, 0x4a3222); } }
+  b.slab(x, y + h + 0.15, z, 2.6, 0.35, 2.2, 0x6a4a30);
+  for (const s of [-1, 1]) { b.beam([x + s * 0.55, y + h + 0.2, z - 0.7], [x + s * 0.55, y + h + 1.5, z], 0.2, 0x3a2e28); b.beam([x + s * 0.55, y + h + 0.2, z + 0.7], [x + s * 0.55, y + h + 1.5, z], 0.2, 0x3a2e28); }
+  b.wheel(x, y + h + 1.5, z, 1.35, 0x8a4a2a, Math.PI / 2, 6, 0x4a3a34);
+  b.beam([x, y + h + 1.5, z + 1.25], [x, y + 3.0, z + 1.25], 0.07, 0x2a2624); b.beam([x, y + h + 1.5, z - 1.25], [x, y + 0.2, z - 2.8], 0.07, 0x2a2624);
+  b.barrel(x, y + 2.3, z + 1.25, 0.62, 1.2, 0x6a4430, 0x2a2624); b.beam([x - 0.6, y + 2.9, z + 1.25], [x, y + 3.5, z + 1.25], 0.07, 0x2a2624); b.beam([x + 0.6, y + 2.9, z + 1.25], [x, y + 3.5, z + 1.25], 0.07, 0x2a2624);
+}
+function ruin(b, x, y, z, w, d, h) {
+  const brick = [0x7e5e4c, 0x88685a, 0x765a4c, 0x8c6c58];
+  const wall = (x0, z0, x1, z1, H, seed) => {
+    const len = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(len / 1.1), ry = -Math.atan2(z1 - z0, x1 - x0);
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n, a = x0 + (x1 - x0) * t, c = z0 + (z1 - z0) * t, k = hash(seed, i, x);
+      const hh = H * Math.max(0.18, 1 - t * 0.6 + (k - 0.5) * 0.7), col = brick[(i + seed) % 4];
+      if (i % 4 === 2 && hh > 2) { b.slab(a, y + 0.5, c, len / n + 0.02, 1.0, 0.6, col, ry); b.slab(a, y + (hh + 2.0) / 2, c, len / n + 0.02, Math.max(0.3, hh - 2.0), 0.6, col, ry); b.slab(a, y + 1.04, c, len / n + 0.1, 0.12, 0.78, 0x4a3426, ry); }
+      else { b.slab(a, y + hh / 2, c, len / n + 0.02, hh, 0.6, col, ry); for (const m of [0.55, 1.45, 2.35]) if (m < hh - 0.2) b.slab(a, y + m, c, len / n + 0.03, 0.07, 0.64, 0x4a3830, ry);   // mortar courses
+        b.slab(a + (k - 0.5) * 0.3, y + hh + 0.14, c, len / n * 0.55, 0.3, 0.62, brick[(i + seed + 1) % 4], ry); }
+    }
+  };
+  wall(x - w / 2 + 0.3, z - d / 2, x - w / 2 + 0.3, z + d / 2, h * 0.95, 1); wall(x - w / 2 + 0.6, z - d / 2 + 0.3, x + w / 2, z - d / 2 + 0.3, h * 0.75, 2);
+  b.slab(x - w / 2 + 0.6, y + h * 0.5, z - d / 2 + 0.6, 1.1, h, 1.1, 0x6a4a3e); b.slab(x - w / 2 + 0.6, y + h + 0.1, z - d / 2 + 0.6, 1.35, 0.3, 1.35, 0x4a3430);
+  b.beam([x - w / 2 + 0.5, y + h * 0.6, z + 0.3], [x + w * 0.28, y + 0.1, z + 1.4], 0.3, 0x32241c); b.beam([x - w * 0.1, y + h * 0.55, z - d / 2 + 0.4], [x + w * 0.05, y + 0.1, z + d * 0.3], 0.26, 0x3a2a20);
+  b.beam([x, y + 0.2, z - 1], [x + w * 0.42, y + 0.5, z - 0.4], 0.22, 0x2a1e18);
+  for (let i = 0; i < 9; i++) { const k = hash(x, i, z), j = hash(z, i, x); b.boulder(x + (k - 0.5) * w * 0.8, y, z + (j - 0.5) * d * 0.8, 0.3 + k * 0.45, 0.3 + j * 0.5, brick[i % 4], 5); }
+  b.skull(x + w * 0.2, y + 1.0, z + 1, 0.8, 0.6); b.boulder(x + w * 0.2, y, z + 1, 0.9, 0.75, 0x5a504a);
+}
+function chapel(b, glow, x, y, z, w, d, h, face) {
+  const wood = [0x625c58, 0x726a64, 0x545050], fz = z + (d / 2) * face, F = (q) => fz + q * face;
+  b.box(x, y + h / 2, z, w - 0.1, h, d - 0.1, 0x4a4644);
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 13; i++) b.slab(x + s * w / 2, y + h / 2 + (hash(i, s, 1) - 0.5) * 0.2, z - d / 2 + (i + 0.5) * d / 13, 0.14, h + 0.1, d / 13 - 0.14, wood[(i * 2 + (s > 0 ? 1 : 0)) % 3]);
+    for (let i = 0; i < 10; i++) { b.slab(x - w / 2 + (i + 0.5) * w / 10, y + h / 2, z + s * d / 2, w / 10 - 0.14, h + (hash(i, s, 2) - 0.5) * 0.3, 0.14, wood[(i * 2) % 3]); }
+    for (const k of [-0.34, 0, 0.34]) { const bz = z + k * d * 1.3; b.beam([x + s * (w / 2 + 0.55), y, bz], [x + s * (w / 2 + 0.05), y + h * 0.78, bz], 0.42, 0x3a3432); }
+    for (let i = -2; i <= 2; i += 2) { const wz = z + i * d / 6 + d / 12 - 0.4, wx = x + s * (w / 2 + 0.1);   // lancet windows
+      glow.box(wx, y + h * 0.5, wz, 0.1, 2.2, 0.9, 0x60ffb0); const t = [[wx + s * 0.05, y + h * 0.5 + 1.1, wz + 0.45], [wx + s * 0.05, y + h * 0.5 + 1.9, wz], [wx + s * 0.05, y + h * 0.5 + 1.1, wz - 0.45]]; glow.tris(s > 0 ? t : t.reverse(), 0x60ffb0);
+      b.box(wx + s * 0.03, y + h * 0.5, wz, 0.08, 2.3, 0.1, 0x241e1c); b.box(wx + s * 0.08, y + h * 0.5 - 1.2, wz, 0.3, 0.18, 1.3, 0x8a8078); }
+  }
+  // steep shingled roof in rows, some torn off
+  const rh = 4.6, ex = w / 2 + 0.6, ez = d / 2 + 0.45;
+  for (const s of [-1, 1]) for (let j = 0; j < 6; j++) {
+    const P = (t, zz, lift) => [x + s * ex * (1 - t), y + h - 0.15 + rh * t + lift, zz];
+    for (let i = 0; i < 6; i++) { if (hash(i, j, s) > 0.93) continue; const z0 = z - ez + i * ez / 3, z1 = z0 + ez / 3 + 0.02, t0 = j / 6, t1 = (j + 1) / 6, drop = hash(j, i, s) * 0.02;
+      const col = [0x3e3432, 0x4a3c36, 0x342c2e, 0x564238][(i + j * 3) % 4];
+      s > 0 ? b.quad(P(t0 - drop, z1, 0.14), P(t0 - drop, z0, 0.14), P(t1, z0, 0), P(t1, z1, 0), col) : b.quad(P(t0 - drop, z0, 0.14), P(t0 - drop, z1, 0.14), P(t1, z1, 0), P(t1, z0, 0), col); }
+    b.beam(P(0, z - ez, 0.1), P(1, z - ez, 0.1), 0.22, 0x2a2220); b.beam(P(0, z + ez, 0.1), P(1, z + ez, 0.1), 0.22, 0x2a2220);
+  }
+  for (const s of [-1, 1]) { const zz = z + s * (d / 2 - 0.02), t = [[x - w / 2, y + h, zz], [x + w / 2, y + h, zz], [x, y + h + rh - 0.3, zz]]; b.tris(s > 0 ? t : t.reverse(), 0x5a524e); }
+  b.beam([x, y + h + rh - 0.1, z - ez], [x, y + h + rh - 0.1, z + ez], 0.3, 0x241e1c);
+  // bell tower: open belfry, bell, needle spire and a cross knocked askew
+  const sz = z + (d / 2 - 1.9) * face, ty = y + h + 5.4;
+  b.box(x, y + h + 2.6, sz, 3.0, 5.6, 3.0, 0x565050);
+  for (const sx of [-1, 1]) for (const s of [-1, 1]) { b.box(x + sx * 1.3, ty + 0.9, sz + s * 1.3, 0.4, 1.9, 0.4, 0x3a3432); b.beam([x + sx * 1.5, y + h + 1.5, sz + s * 1.5], [x + sx * 1.5, ty, sz + s * 1.5], 0.24, 0x2e2826); }
+  b.box(x, ty + 1.95, sz, 3.5, 0.3, 3.5, 0x2e2826); b.box(x, ty, sz, 3.4, 0.22, 3.4, 0x2e2826);
+  b.lathe(x, ty + 0.4, sz, [[0.75, 0], [0.55, 0.35], [0.4, 0.9], [0.1, 1.15]], 8, 0x8a7440);
+  b.lathe(x, ty + 2.1, sz, [[2.4, 0], [1.2, 1.5], [0.06, 6.0]], 4, 0x34303a, { rot: Math.PI / 4 });
+  b.cross(x, ty + 7.9, sz, 2.4, 0x241e1c, 0, 0.16);
+  // the door, its iron straps, the Black Noon over it and a skull
+  b.box(x, y + 1.6, F(0.1), 2.2, 3.2, 0.16, 0x241812); b.tris(face > 0 ? [[x - 1.1, y + 3.2, F(0.18)], [x + 1.1, y + 3.2, F(0.18)], [x, y + 4.3, F(0.18)]] : [[x + 1.1, y + 3.2, F(0.18)], [x - 1.1, y + 3.2, F(0.18)], [x, y + 4.3, F(0.18)]], 0x241812);
+  for (const s of [-1, 1]) { b.beam([x + s * 1.3, y, F(0.2)], [x + s * 1.3, y + 3.3, F(0.2)], 0.28, 0x6a5a50); b.beam([x + s * 1.3, y + 3.3, F(0.2)], [x, y + 4.7, F(0.2)], 0.26, 0x6a5a50); b.box(x, y + 1.7 + s * 0.8, F(0.2), 2.0, 0.12, 0.05, 0x6a5040); }
+  const oy = y + h - 0.9;
+  b.add(new T.CylinderGeometry(0.85, 0.85, 0.12, 12).rotateX(Math.PI / 2), new T.Matrix4().makeTranslation(x, oy, F(0.14)), 0x0c0a0c);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, r1 = i % 2 ? 1.25 : 1.6; glow.beam([x + Math.cos(a) * 0.9, oy + Math.sin(a) * 0.9, F(0.16)], [x + Math.cos(a) * r1, oy + Math.sin(a) * r1, F(0.16)], 0.1, 0x60ffb0, 0.05); }
+  b.skull(x, y + 5.1, F(0.35), 0.9, face > 0 ? 0 : Math.PI);
+}
+
 // ================= Saltlick and the other buildings =================
 const WOOD = [0x8a6a48, 0x7a5a3a, 0x9a7a52, 0x6e5034, 0xa08060], ROOF = [0x5a3a28, 0x4a3a30, 0x6a4a30, 0x3e3a36];
 function buildTown() {
-  const b = new Builder(), glow = new Builder(); const r = D.rng(99);
+  const b = new Pen(), glow = new Pen(); const r = D.rng(99);
   G.townLights = []; G.labels = [];
   buildings(W.BUILDINGS, b, glow, G.zone, W.zoneHeight, 100, r, 4, 'zone');
   buildTownExtras(b, glow, r);
@@ -329,27 +594,12 @@ function buildings(list, b, glow, group, hf, streetZ, r, maxLights, map) {
       if (label) G.labels.push({ x, z: z + (d / 2 + 0.5) * face, y: y + h + 1.6, t: label });
       return;
     }
-    if (kind === 'tower') {
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(x + sx * 1.8, y + 4, z + sz * 1.8, 0.35, 8, 0.35, 0x6a5038);
-      b.cyl(x, y + 10, z, 2.6, 4, 0x7a5a3a, 12); b.cyl(x, y + 12.6, z, 0.2, 1.4, 0x4a3a2a, 8, 2.9);
-      return;
-    }
-    if (kind === 'tent') { const g = new T.ConeGeometry(1, 1, 4); b.geo(g, x, y + 1.5, z, w * 0.55, 3, d * 0.75, 0xc8b89a, Math.PI / 4); return; }
-    if (kind === 'wagon') {
-      b.box(x, y + 1.2, z, w, 0.7, d, 0x6a4a30); b.box(x, y + 2.2, z, w * 0.9, 1.6, d * 0.9, 0xe8dcc0);
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.geo(new T.CylinderGeometry(0.8, 0.8, 0.15, 10).rotateX(Math.PI / 2), x + sx * w * 0.35, y + 0.8, z + sz * (d / 2 + 0.1), 1, 1, 1, 0x3a2a1a);
-      return;
-    }
-    if (kind === 'headframe') {
-      b.box(x - 2, y + h / 2, z, 0.5, h, 0.5, 0x4a3a2a, 0, 0, 0.12); b.box(x + 2, y + h / 2, z, 0.5, h, 0.5, 0x4a3a2a, 0, 0, -0.12);
-      b.box(x, y + h, z, 2.2, 0.5, 2, 0x4a3a2a); b.cyl(x, y + h + 0.6, z, 1.2, 0.3, 0x2a2420, 14);
-      for (let i = 1; i < 4; i++) b.box(x, y + i * h / 4, z, 4.4 - i * 0.6, 0.3, 0.3, 0x4a3a2a);
-      return;
-    }
-    if (kind === 'ruin') {
-      b.box(x - w / 2 + 0.3, y + h * 0.4, z, 0.6, h * 0.8, d, 0x5a524a); b.box(x, y + h * 0.25, z - d / 2 + 0.3, w, h * 0.5, 0.6, 0x5a524a);
-      b.box(x + w * 0.2, y + 0.4, z + 1, 1.4, 0.8, 1.2, 0x4a4440, 0.4); return;
-    }
+    if (kind === 'tower') { waterTower(b, x, y, z); return; }
+    if (kind === 'tent') { tent(b, x, y, z, w, d); return; }
+    if (kind === 'wagon') { wagon(b, glow, x, y, z, w, d); return; }
+    if (kind === 'headframe') { headframe(b, x, y, z, h); return; }
+    if (kind === 'ruin') { ruin(b, x, y, z, w, d, h); return; }
+    if (kind === 'chapel') { chapel(b, glow, x, y, z, w, d, h, face); if (label) G.labels.push({ x, z: z + (d / 2 + 0.5) * face, y: y + h + 1.6, t: label }); return; }
     // walls
     const wall = kind === 'church' || kind === 'chapel' ? (kind === 'chapel' ? 0x6a6660 : 0xe8e2d4) : kind === 'saloon' ? 0x9a6a42 : wc;
     b.box(x, y + h / 2, z, w, h, d, wall);
@@ -382,30 +632,77 @@ function buildings(list, b, glow, group, hf, streetZ, r, maxLights, map) {
     if (label) G.labels.push({ x, z: z + (d / 2 + 0.5) * face, y: y + h + 1.6, t: label });
   });
 }
+// rails on rough sleepers, and telegraph poles with their insulators and sagging wire
+function railLine(b, hf, rz, pz, wood, pole) {
+  for (let x = -330; x < 330; x += 2.2) { const k = hash(x, rz, 1); b.slab(x, hf(x, rz) + 0.12, rz + (k - 0.5) * 0.2, 0.55, 0.2, 3.1 + k * 0.4, k > 0.5 ? wood : 0x5a4030, (k - 0.5) * 0.14); }
+  for (const s of [-1, 1]) for (let x = -330; x < 330; x += 20) { const y0 = hf(x + 10, rz + s); b.box(x + 10, y0 + 0.3, rz + s, 20, 0.12, 0.09, 0x6a4a3c); b.box(x + 10, y0 + 0.4, rz + s, 20, 0.08, 0.17, 0x9a9aa4); }
+  for (let x = -300; x < 300; x += 26) {
+    const y0 = hf(x, pz), lean = (hash(x, pz, 2) - 0.5) * 0.35;
+    b.tube([x, y0 - 0.2, pz], [x + lean, y0 + 8.3, pz], 0.24, 0.13, pole, 6);
+    for (const [h, l] of [[7.7, 1.35], [7.05, 1.0]]) { b.box(x + lean, y0 + h, pz, 0.16, 0.18, l * 2, pole); for (const s of [-1, 1]) b.lathe(x + lean, y0 + h + 0.09, pz + s * (l - 0.12), [[0.09, 0], [0.04, 0.22]], 4, 0x60a0a0); }
+    b.beam([x + lean, y0 + 6.3, pz], [x + lean, y0 + 7.05, pz + 0.7], 0.08, pole);
+    if (x + 26 < 300) { const y1 = hf(x + 26, pz), mid = [x + 13, (y0 + y1) / 2 + 7.35, pz]; for (const s of [-1.23, 1.23]) { b.beam([x + lean, y0 + 8.0, pz + s], [mid[0], mid[1], pz + s], 0.035, 0x2a2624); b.beam([mid[0], mid[1], pz + s], [x + 26, y1 + 8.0, pz + s], 0.035, 0x2a2624); } }
+  }
+}
+function boardwalk(b, sz, len, y, col) {
+  for (let x = -len / 2, i = 0; x < len / 2 - 0.01; x += 0.8, i++) { const k = hash(x, sz, 3); b.slab(x + 0.4, y + (k - 0.5) * 0.03, sz, 0.76, 0.2, 2.5 + k * 0.2, [col, 0x7a5838, 0x5e442e, 0x84603c][(i * 3 + (k > 0.7 ? 1 : 0)) % 4]); }
+}
+// a mine or works portal: fat timbers, knee braces, rock shoulders, a skull and two lanterns
+function portal(b, glow, x, y, z, hw, h, wood, rock, flame) {
+  for (const s of [-1, 1]) {
+    b.tube([x + s * (hw + 0.2), y - 0.3, z], [x + s * hw, y + h, z], 0.55, 0.45, wood, 7);
+    b.beam([x + s * hw, y + h - 1.7, z + 0.1], [x + s * (hw - 1.5), y + h, z + 0.1], 0.32, wood);
+    for (const k of [0.25, 0.75]) b.box(x + s * (hw + 0.2 - 0.2 * k), y + h * k, z, 1.08, 0.18, 1.08, 0x3a3236);
+    for (let i = 0; i < 4; i++) b.boulder(x + s * (hw + 1.1 + hash(i, s, x) * 0.5), y + i * h * 0.27 - 0.4, z - 1.3, 1.2 - i * 0.13, h * 0.34, rock, 6);
+    b.lantern(glow, x + s * (hw - 0.75), y + h - 1.3, z + 0.35, 1.2, flame);
+  }
+  b.tube([x - hw - 1, y + h + 0.3, z], [x + hw + 1, y + h + 0.45, z], 0.46, 0.5, wood, 7, true); b.box(x, y + h + 1.0, z - 0.2, hw * 1.6, 0.3, 0.7, wood, 0, 0, 0.02);
+  for (let i = -3; i <= 3; i++) b.boulder(x + i * hw * 0.38, y + h + 0.9, z - 1.3, 0.9, 0.9 + hash(i, x, 2) * 0.8, rock, 6);
+  b.skull(x, y + h + 0.45, z + 0.65, 1.5);
+}
+function graveMound(b, x, y, z, col) { b.lathe(x, y - 0.05, z, [[0.52, 0], [0.32, 0.26]], 6, col, { sz: 1.7, jag: 0.15 }); }
 function buildTownExtras(b, glow, r) {
   // rails, sleepers and telegraph poles
-  for (let x = -330; x < 330; x += 2.2) b.box(x, W.zoneHeight(x, 140) + 0.12, 140, 0.5, 0.18, 3.2, 0x4a3a2c);
-  for (const rz of [139, 141]) for (let x = -330; x < 330; x += 20) { const y0 = W.zoneHeight(x + 10, rz); b.box(x + 10, y0 + 0.32, rz, 20, 0.16, 0.14, 0x5a5a60); }
-  for (let x = -300; x < 300; x += 26) { const y0 = W.zoneHeight(x, 146); b.box(x, y0 + 4, 146, 0.3, 8, 0.3, 0x5a4634); b.box(x, y0 + 7.5, 146, 2.4, 0.2, 0.2, 0x5a4634); }
-  // boardwalk along main street, hitching posts, barrels
-  for (const sz of [88, 113]) b.box(0, 0.44, sz, 100, 0.25, 2.6, 0x6a5038);
-  for (let i = 0; i < 18; i++) { const x = -45 + r() * 95, z = r() < 0.5 ? 92 + r() * 2 : 108 + r() * 2; b.cyl(x, 0.9, z, 0.45, 1.2, 0x6a4a30, 8); }
+  railLine(b, W.zoneHeight, 140, 146, 0x6a4c34, 0x6a5038);
+  // boardwalk along main street, barrels
+  for (const sz of [88, 113]) boardwalk(b, sz, 100, 0.46, 0x8a6640);
+  for (let i = 0; i < 18; i++) {
+    const x = -45 + r() * 95, z = r() < 0.5 ? 92 + r() * 2 : 108 + r() * 2;
+    if (i % 5 === 3) { b.slab(x, 0.82, z, 0.85, 1.0, 0.85, 0x9a7040, i); b.box(x, 0.82, z, 0.9, 0.12, 0.9, 0x5a3c26, i); b.slab(x + 0.05, 1.55, z, 0.5, 0.48, 0.5, 0x8a6236, i + 0.7); }
+    else b.barrel(x, 0.92, z, 0.44, 1.2, i % 2 ? 0x8a5c36 : 0x6e4a2e);
+  }
   // the mine portal against the ridge
   const M = W.MINE_DOOR, my = W.zoneHeight(M.x, M.z);
-  b.box(M.x - 3, my + 3, M.z - 2, 0.8, 6, 0.8, 0x4a3a2a); b.box(M.x + 3, my + 3, M.z - 2, 0.8, 6, 0.8, 0x4a3a2a); b.box(M.x, my + 6.2, M.z - 2, 7.6, 0.9, 1, 0x4a3a2a);
   b.box(M.x, my + 3, M.z - 3.6, 5.4, 6, 2, 0x050403);
-  for (let k = 0; k < 2; k++) b.box(M.x + (k ? 1.6 : -1.6), my + 0.12, M.z + 6, 0.22, 0.12, 18, 0x5a5a60);
-  b.box(M.x + 2.5, my + 0.8, M.z + 8, 1.6, 1.2, 2.4, 0x5a4434);
+  portal(b, glow, M.x, my, M.z - 2, 3, 6, 0x6a4830, 0x8a4a34);
+  for (let k = 0; k < 2; k++) b.box(M.x + (k ? 1.0 : -1.0), my + 0.16, M.z + 6, 0.16, 0.12, 18, 0x8a8a92);
+  for (let i = 0; i < 20; i++) b.slab(M.x + (hash(i, 1, 1) - 0.5) * 0.2, my + 0.05, M.z - 2.5 + i * 0.9, 2.8, 0.12, 0.36, 0x5a4030, (hash(i, 2, 1) - 0.5) * 0.15);
+  { const cx = M.x + 2.5, cz = M.z + 8;                          // an ore cart left off the line, heaped with silver
+    b.lathe(cx, my + 0.55, cz, [[0.75, 0], [1.1, 0.95]], 4, 0x7a4a30, { rot: Math.PI / 4, sz: 1.5, open: true }); b.slab(cx, my + 0.62, cz, 1.0, 0.1, 1.5, 0x3a2820);
+    b.lathe(cx, my + 1.45, cz, [[1.15, 0], [1.15, 0.12]], 4, 0x3a3236, { rot: Math.PI / 4, sz: 1.5, open: true });
+    for (let i = 0; i < 7; i++) b.boulder(cx + (hash(i, 3, 1) - 0.5) * 0.9, my + 1.25, cz + (hash(i, 4, 1) - 0.5) * 1.5, 0.3, 0.45, i % 3 ? 0x6a625c : 0xc8c8d8, 5);
+    for (const s of [-1, 1]) for (const k of [-0.7, 0.7]) b.wheel(cx + s * 0.85, my + 0.42, cz + k, 0.42, 0x6a5a50, Math.PI / 2, 2, 0x3a3236); }
   // the Scorch cemetery: crosses and stones
   for (let i = 0; i < 70; i++) {
     const x = 182 + r() * 40, z = -18 + r() * 40; if (W.blocked(x, z, 1)) continue; const y = W.zoneHeight(x, z);
-    if (r() < 0.6) { b.box(x, y + 0.8, z, 0.18, 1.6, 0.18, 0x4a4038, r() * 0.3); b.box(x, y + 1.2, z, 0.8, 0.16, 0.16, 0x4a4038, r() * 0.3); }
-    else b.box(x, y + 0.5, z, 0.9, 1.0, 0.3, 0x6a6662, r() * 0.4);
-    b.box(x, y + 0.08, z + 0.9, 0.9, 0.16, 1.7, 0x4a4036);
+    if (r() < 0.6) { const a = r() * 0.3, t = r() * 0.3; b.cross(x, y - 0.1, z, 1.7, i % 2 ? 0x5a4c40 : 0x46382e, a, t - 0.15); }
+    else b.headstone(x, y - 0.05, z, 0.95, 1.15, i % 2 ? 0x86807a : 0x6a6462, r() * 0.4 - 0.2, (hash(i, 5, 1) - 0.5) * 0.3);
+    graveMound(b, x, y, z + 1.0, 0x54463a);
+    if (i % 11 === 4) b.skull(x + 0.6, y + 0.25, z + 0.7, 0.55, i);
   }
-  for (let x = 180; x <= 225; x += 2.5) for (const zz of [-20, 24]) b.box(x, W.zoneHeight(x, zz) + 0.6, zz, 0.12, 1.2, 0.12, 0x3a3430);
+  for (const zz of [-20, 24]) for (let x = 180; x <= 225; x += 2.5) {
+    const k = hash(x, zz, 6), y = W.zoneHeight(x, zz), lx = (k - 0.5) * 0.35;
+    b.tube([x, y - 0.1, zz], [x + lx, y + 1.25 + k * 0.3, zz], 0.11, 0.02, 0x4a3c34, 4);
+    if (x < 224 && k < 0.82) { const y1 = W.zoneHeight(x + 2.5, zz); for (const h of [0.45, 0.95]) b.beam([x, y + h, zz], [x + 2.5, y1 + h - (k < 0.2 ? 0.5 : 0), zz], 0.09, 0x5a4a3e, 0.05); }
+  }
   // Saltlick's own graveyard
-  for (let i = 0; i < 14; i++) { const x = -70 + (i % 5) * 3.2, z = 98 + Math.floor(i / 5) * 4; b.box(x, 0.8, z, 0.18, 1.6, 0.18, 0x6a5a48); b.box(x, 1.2, z, 0.8, 0.16, 0.16, 0x6a5a48); }
+  for (let i = 0; i < 14; i++) {
+    const x = -70 + (i % 5) * 3.2, z = 98 + Math.floor(i / 5) * 4, k = hash(i, 7, 1), y = W.zoneHeight(x, z);
+    if (i % 3 === 1) b.headstone(x, y, z, 0.9, 1.25, 0xa8a094, 0, (k - 0.5) * 0.2); else b.cross(x, y, z, 1.65, 0x8a6e50, (k - 0.5) * 0.4, (k - 0.5) * 0.2);
+    graveMound(b, x, y, z + 1.1, 0x8a6040);
+    for (let j = 0; j < 3; j++) b.boulder(x - 0.3 + j * 0.3, y, z + 0.35 + hash(i, j, 8) * 0.2, 0.17, 0.22, 0xa89880, 5);
+    if (i === 6) b.skull(x, y + 1.75, z + 0.1, 0.7);
+  }
   const town = b.mesh(); town.castShadow = true; town.receiveShadow = true; G.zone.add(town);
   G.glowMat = new T.MeshLambertMaterial({ vertexColors: true, emissive: 0xffb060, emissiveIntensity: 0.4 });
   G.glowMats = [G.glowMat];
@@ -429,6 +726,34 @@ function windMat(col) {
   return m;
 }
 G.windT = { value: 0 };
+// instanced prop shapes; their vertex colours are a grey wash the instance colour tints
+function sageGeo(n) {
+  const pos = [], col = [];
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4 + hash(i, 1, 9), out = i < 3 ? 0.3 : 0.75 + hash(i, 2, 9) * 0.35, h = i < 3 ? 1.5 + hash(i, 3, 9) * 0.3 : 0.75 + hash(i, 4, 9) * 0.55;
+    const tip = [Math.cos(a) * out, h, Math.sin(a) * out], base = [0, 1, 2].map((k) => { const g = a + k * 2.094; return [Math.cos(g) * 0.27 + tip[0] * 0.18, 0.12, Math.sin(g) * 0.27 + tip[2] * 0.18]; });
+    for (let k = 0; k < 3; k++) { pos.push(...base[(k + 1) % 3], ...base[k], ...tip); col.push(0.45, 0.45, 0.47, 0.45, 0.45, 0.47, 1.22, 1.18, 1.0); }
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+  const N = g.attributes.normal; for (let i = 0; i < N.count; i++) { const v = V(N.getX(i), N.getY(i) + 1.2, N.getZ(i)).normalize(); N.setXYZ(i, v.x, v.y, v.z); }   // lit like a clump, not like shards
+  return g;
+}
+function sageMat() { const m = windMat(0xffffff); m.vertexColors = true; m.side = T.DoubleSide; return m; }
+function rockGeo() {
+  const p = new Pen();
+  p.lathe(0, -0.75, 0, [[0.85, 0], [1.12, 0.55], [0.9, 0.72], [0.98, 1.0], [0.6, 1.55]], 7, 0xffffff, { jag: 0.2 });
+  const g = p.mesh().geometry, P = g.attributes.position, C = g.attributes.color;
+  for (let i = 0; i < P.count; i++) { const y = P.getY(i), k = y > 0.6 ? 1.18 : y > 0.14 ? 0.95 : y > -0.02 ? 0.7 : y > -0.4 ? 1.02 : 0.72; const w = k * (0.93 + 0.14 * hash(P.getX(i), y, P.getZ(i))); C.setXYZ(i, w, w, w); }
+  return g;
+}
+function deadTreeGeo() {
+  const p = new Pen(), c = 0xffffff;
+  p.tube([0, 0, 0], [0.18, 1.7, 0.05], 0.42, 0.25, c, 5); p.tube([0.18, 1.7, 0.05], [-0.12, 3.1, -0.05], 0.25, 0.18, c, 5); p.tube([-0.12, 3.1, -0.05], [0.15, 4.6, -0.2], 0.18, 0.02, c, 5);
+  p.tube([0.15, 1.9, 0.05], [1.15, 2.7, 0.1], 0.17, 0.11, c, 4); p.tube([1.15, 2.7, 0.1], [1.25, 4.0, 0.35], 0.11, 0.01, c, 4); p.tube([0.95, 2.55, 0.1], [1.8, 2.8, -0.3], 0.08, 0.01, c, 3);
+  p.tube([-0.05, 2.7, 0], [-1.05, 3.4, 0.25], 0.14, 0.08, c, 4); p.tube([-1.05, 3.4, 0.25], [-1.25, 4.5, 0.05], 0.08, 0.01, c, 4); p.tube([-0.85, 3.25, 0.2], [-1.65, 3.2, 0.55], 0.06, 0.01, c, 3);
+  for (let i = 0; i < 4; i++) { const a = i * 1.6 + 0.4; p.tube([0, 0.45, 0], [Math.cos(a) * 0.95, -0.05, Math.sin(a) * 0.95], 0.2, 0.02, c, 3); }
+  return p.mesh().geometry;
+}
 function buildProps() {
   const r = D.rng(4242); G.vegMeshes = [];
   const place = (n, test) => { const out = []; let k = 0; while (out.length < n && k++ < n * 20) { const x = (r() - 0.5) * 580, z = (r() - 0.5) * 580; if (W.blocked(x, z, 2.5) || Math.hypot(x - W.TOWN.x, z - W.TOWN.z) < 55 || Math.abs(z - 140) < 5) continue; if (test && !test(x, z)) continue; out.push([x, z]); } return out; };
@@ -441,8 +766,8 @@ function buildProps() {
   };
   // saguaro cactus: one merged geometry
   const cb2 = new Builder();
-  cb2.cyl(0, 2.2, 0, 0.42, 4.4, 0xffffff, 8, 0.36); cb2.cyl(0.85, 2.2, 0, 0.26, 1.6, 0xffffff, 6, 0.24); cb2.box(0.45, 1.5, 0, 0.9, 0.42, 0.42, 0xffffff);
-  cb2.cyl(-0.8, 2.8, 0, 0.24, 1.4, 0xffffff, 6, 0.22); cb2.box(-0.42, 2.2, 0, 0.8, 0.38, 0.38, 0xffffff);
+  cb2.cyl(0, 2.2, 0, 0.5, 4.4, 0xffffff, 8, 0.42); cb2.geo(new T.ConeGeometry(0.42, 0.4, 8, 1, true), 0, 4.6, 0, 1, 1, 1, 0xffffff);
+  for (const [s, y0, y1] of [[1, 1.5, 3.0], [-1, 2.2, 3.6]]) { cb2.box(s * 0.55, y0, 0, 0.8, 0.45, 0.45, 0xffffff); cb2.cyl(s * 0.95, (y0 + y1) / 2, 0, 0.3, y1 - y0 + 0.45, 0xffffff, 6, 0.24); }
   const cactusGeo = cb2.mesh().geometry;
   const lm = new T.MeshLambertMaterial({ vertexColors: false, color: 0xffffff });
   // 0.60 the Blender saguaros, barrels, prickly pear, cholla and ocotillo at heroic scale (js/trees.js), the old shape as a fallback
@@ -453,23 +778,19 @@ function buildProps() {
   const desert = (kind, pts, fn) => { const stub = new T.BufferGeometry(); stub.userData.tree = kind; return G.treeSwap ? G.treeSwap(G.zone, stub, pts, fn) : null; };
   if (!desert('cactus', sagPts, sagFn)) inst(cactusGeo, lm, sagPts, sagFn, true);
   desert('desertscrub', place(520, (x, z) => W.scorch(x, z) < 0.6 && steep(x, z)), (o, p) => { o.position.set(p[0], W.zoneHeight(p[0], p[1]) - 0.05, p[1]); const s = 1.1 + r() * 0.6; o.scale.set(s, s * (0.85 + r() * 0.3), s); o.rotation.y = r() * 6.28; });
-  // scrub brush
-  const bush = new T.IcosahedronGeometry(1, 0); bush.translate(0, 0.6, 0);
-  inst(bush, windMat(0xffffff), place(1400, steep), (o, p, c) => {
+  // scrub brush: a clump of dry blades, pale at the tips
+  inst(sageGeo(10), sageMat(), place(1400, steep), (o, p, c) => {
     o.position.set(p[0], W.zoneHeight(p[0], p[1]) - 0.2, p[1]); const s = 0.4 + r() * 0.8; o.scale.set(s, s * 0.7, s); o.rotation.set(0, r() * 6.28, 0);
-    const sc = W.scorch(p[0], p[1]); c.setRGB(0.5 - sc * 0.2, 0.48 - sc * 0.15, 0.28 - sc * 0.05);
+    const sc = W.scorch(p[0], p[1]); c.setRGB(0.52 - sc * 0.22, 0.43 - sc * 0.16, 0.2 - sc * 0.04);
   });
-  // rocks
-  const rock = new T.DodecahedronGeometry(1, 0);
-  inst(rock, new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), place(700), (o, p, c) => {
-    o.position.set(p[0], W.zoneHeight(p[0], p[1]) - 0.3, p[1]); const s = 0.5 + r() * r() * 3; o.scale.set(s * (0.8 + r() * 0.6), s * 0.6, s); o.rotation.set(r(), r() * 6.28, r() * 0.4);
-    const v = 0.85 + r() * 0.3; c.setRGB(0.62 * v, 0.44 * v, 0.32 * v);
+  // rocks: flat-topped boulders banded with strata
+  inst(rockGeo(), new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true, vertexColors: true }), place(700), (o, p, c) => {
+    o.position.set(p[0], W.zoneHeight(p[0], p[1]) - 0.3, p[1]); const s = 0.5 + r() * r() * 3; o.scale.set(s * (0.8 + r() * 0.6), s * 0.6, s); const tx = r(); o.rotation.set((tx - 0.5) * 0.3, r() * 6.28, (r() * 2.5 - 0.5) * 0.3);
+    const v = 0.85 + r() * 0.3; c.setRGB(0.68 * v, 0.44 * v, 0.3 * v);
   }, true);
   // dead trees in the Scorch
-  const tb = new Builder();
-  tb.cyl(0, 2, 0, 0.3, 4, 0xffffff, 6, 0.18); tb.box(0.6, 3.4, 0, 0.16, 2, 0.16, 0xffffff, 0, 0, -0.8); tb.box(-0.5, 3.8, 0.2, 0.14, 1.6, 0.14, 0xffffff, 0, 0.3, 0.9); tb.box(0.1, 4.4, -0.4, 0.1, 1.2, 0.1, 0xffffff, 0, -0.6, 0.2);
-  inst(tb.mesh().geometry, new T.MeshLambertMaterial({ color: 0xffffff }), place(160, (x, z) => W.scorch(x, z) > 0.4 || (z < -120 && z > -180)), (o, p, c) => {
-    o.position.set(p[0], W.zoneHeight(p[0], p[1]) - 0.1, p[1]); const s = 0.8 + r() * 0.9; o.scale.set(s, s, s); o.rotation.set(0, r() * 6.28, 0); c.setRGB(0.24, 0.21, 0.19);
+  inst(deadTreeGeo(), new T.MeshLambertMaterial({ color: 0xffffff, vertexColors: true }), place(160, (x, z) => W.scorch(x, z) > 0.4 || (z < -120 && z > -180)), (o, p, c) => {
+    o.position.set(p[0], W.zoneHeight(p[0], p[1]) - 0.1, p[1]); const s = 0.8 + r() * 0.9; o.scale.set(s, s, s); o.rotation.set(0, r() * 6.28, 0); c.setRGB(0.27, 0.22, 0.2);
   }, true);
   // dust motes / ash in the air
   const N = 900, pos = new Float32Array(N * 3);
@@ -495,31 +816,65 @@ function buildBasin() {
   const hf = W.basinHeight, r = D.rng(1313);
   G.basin = new T.Group(); G.scene.add(G.basin);
   buildTerrain(hf, basinCol, G.basin, W.BASIN_BUILDINGS, 212, 'basin');
-  const b = new Builder(), glow = new Builder(), vent = new Builder();
+  const b = new Pen(), glow = new Pen(), vent = new Pen();
   buildings(W.BASIN_BUILDINGS, b, glow, G.basin, hf, 168, r, 3, 'basin');
   // rails and telegraph poles
-  for (let x = -330; x < 330; x += 2.2) b.box(x, hf(x, 212) + 0.12, 212, 0.5, 0.18, 3.2, 0x3a302a);
-  for (const rz of [211, 213]) for (let x = -330; x < 330; x += 20) { const y0 = hf(x + 10, rz); b.box(x + 10, y0 + 0.32, rz, 20, 0.16, 0.14, 0x55555a); }
-  for (let x = -300; x < 300; x += 26) { const y0 = hf(x, 218); b.box(x, y0 + 4, 218, 0.3, 8, 0.3, 0x4a3a2c); b.box(x, y0 + 7.5, 218, 2.4, 0.2, 0.2, 0x4a3a2c); }
-  for (const sz of [158, 177]) b.box(0, hf(0, sz) + 0.55, sz, 96, 0.25, 2.6, 0x5a4434);
+  railLine(b, hf, 212, 218, 0x4a3a30, 0x4a3a2c);
+  for (const sz of [158, 177]) boardwalk(b, sz, 96, hf(0, sz) + 0.56, 0x6a5040);
   // the Works door: a timber portal in the ridge
   const M = W.WORKS_DOOR, my = hf(M.x, M.z);
-  b.box(M.x - 3.5, my + 3.5, M.z - 2, 0.9, 7, 0.9, 0x3a2e24); b.box(M.x + 3.5, my + 3.5, M.z - 2, 0.9, 7, 0.9, 0x3a2e24); b.box(M.x, my + 7.2, M.z - 2, 8.6, 1, 1.1, 0x3a2e24);
-  b.box(M.x, my + 3.5, M.z - 3.6, 6.2, 7, 2, 0x050403); glow.box(M.x, my + 7.9, M.z - 1.3, 2.2, 0.6, 0.12, 0xff8030);
+  b.box(M.x, my + 3.5, M.z - 3.6, 6.2, 7, 2, 0x050403);
+  portal(b, glow, M.x, my, M.z - 2, 3.5, 7, 0x6e4c36, 0x6e463a, 0xff8030);
+  glow.box(M.x, my + 8.4, M.z - 1.4, 2.2, 0.3, 0.12, 0xff8030);
+  for (const s of [-1, 1]) for (let i = 0; i < 8; i++) b.box(M.x + s * (2.7 - i * 0.22), my + 6.4 - i * 0.2 - Math.sin(i / 7 * 3.14) * 0.6, M.z - 1.4, 0.2, i % 2 ? 0.1 : 0.26, i % 2 ? 0.26 : 0.1, 0x6a6460);
   // graveyard
   const Gv = W.GRAVES.basin;
-  for (let i = 0; i < 12; i++) { const x = Gv.x - 8 + (i % 4) * 3.4, z = Gv.z - 8 + Math.floor(i / 4) * 4, y = hf(x, z); b.box(x, y + 0.8, z, 0.18, 1.6, 0.18, 0x4a4038); b.box(x, y + 1.2, z, 0.8, 0.16, 0.16, 0x4a4038); }
+  for (let i = 0; i < 12; i++) {
+    const x = Gv.x - 8 + (i % 4) * 3.4, z = Gv.z - 8 + Math.floor(i / 4) * 4, y = hf(x, z), k = hash(i, 9, 1);
+    if (i % 4 === 2) b.headstone(x, y, z, 0.9, 1.2, 0x766c66, 0, (k - 0.5) * 0.2); else b.cross(x, y, z, 1.65, 0x6a5444, (k - 0.5) * 0.4, (k - 0.5) * 0.25);
+    graveMound(b, x, y, z + 1.1, 0x5a4438);
+  }
   // Ashfall camp: a fire pit and ash idols
-  for (let i = 0; i < 5; i++) { const a = i * 1.257, x = -172 + Math.cos(a) * 9, z = 40 + Math.sin(a) * 9, y = hf(x, z); b.box(x, y + 1.6, z, 0.9, 3.2, 0.9, 0x2a2420, a); glow.box(x, y + 3.0, z, 0.3, 0.3, 0.95, 0xff6020, a); }
-  vent.cyl(-172, hf(-172, 40) + 0.3, 40, 1.4, 0.6, 0xff7020, 10, 1.0);
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.257, x = -172 + Math.cos(a) * 9, z = 40 + Math.sin(a) * 9, y = hf(x, z), ry = -a - Math.PI / 2, fx = Math.sin(ry), fz = Math.cos(ry), sx = Math.cos(ry), sz = -Math.sin(ry);
+    const P = (u, v, f) => [x + sx * u + fx * f, y + v, z + sz * u + fz * f];
+    b.lathe(x, y - 0.2, z, [[0.78, 0], [0.55, 0.7], [0.62, 2.1], [0.45, 2.4], [0.72, 2.7], [0.66, 3.35], [0.3, 3.8]], 6, 0x5a4a40, { jag: 0.08, rot: ry });
+    b.beam(P(-0.62, 3.2, 0.55), P(0.62, 3.2, 0.55), 0.22, 0x241c1a); b.beam(P(0, 3.15, 0.66), P(0, 2.7, 0.74), 0.2, 0x5a4c44);
+    for (const s of [-1, 1]) { glow.beam(P(s * 0.32, 3.0, 0.5), P(s * 0.13, 2.94, 0.66), 0.14, 0xff6020); b.tube(P(s * 0.5, 3.4, 0), P(s * 1.25, 3.85, 0.1), 0.2, 0.11, 0x8a7a66, 5); b.tube(P(s * 1.25, 3.85, 0.1), P(s * 1.3, 4.6, 0.25), 0.11, 0.01, 0x8a7a66, 5); }
+    for (let j = 0; j < 3; j++) b.beam(P(-0.3 + j * 0.3, 2.45, 0.6), P(-0.3 + j * 0.3, 2.1, 0.68), 0.1, 0xc8bca0);
+    glow.box(...P(0, 1.3, 0.62), 0.14, 0.7, 0.08, 0xff6020, ry);
+  }
+  { const fy = hf(-172, 40);
+    for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; b.boulder(-172 + Math.cos(a) * 1.55, fy - 0.1, 40 + Math.sin(a) * 1.55, 0.42, 0.55, 0x5a504a, 5); }
+    for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.4; b.tube([-172 + Math.cos(a) * 1.25, fy + 0.15, 40 + Math.sin(a) * 1.25], [-172 - Math.cos(a) * 0.2, fy + 1.0, 40 - Math.sin(a) * 0.2], 0.17, 0.13, 0x2a1c14, 5, true); }
+    for (let i = 0; i < 6; i++) { const a = i * 1.9, r0 = i ? 0.55 : 0; vent.lathe(-172 + Math.cos(a) * r0, fy + 0.2, 40 + Math.sin(a) * r0, [[0.4, 0], [0.48, 0.45], [0.02, i ? 1.2 + (i % 3) * 0.3 : 2.3]], 5, i % 2 ? 0xff5010 : 0xff9a20, { jag: 0.2 }); }
+    vent.cyl(-172, fy + 0.12, 40, 1.3, 0.2, 0xc03808, 10, 1.1); }
   // sulfur vents in the caldera: glowing cones
   for (let i = 0; i < 26; i++) {
     const a = r() * 6.28, d = 4 + r() * 30, x = W.CALDERA.x + Math.cos(a) * d, z = W.CALDERA.z + Math.sin(a) * d, y = hf(x, z);
-    b.geo(new T.ConeGeometry(1, 1, 7), x, y + 0.5, z, 1.2 + r(), 1 + r() * 1.5, 1.2 + r(), 0x8a7a30);
-    vent.cyl(x, y + 1.3 + r() * 0.5, z, 0.35, 0.25, 0xffd040, 8);
+    const sx = 1.2 + r(), hh = 1 + r() * 1.5, sz = 1.2 + r(), top = y + 0.5 + hh / 2, fire = y + 1.3 + r() * 0.5, lip = Math.max(top, fire);
+    b.lathe(x, y - 0.1, z, [[1.05, 0], [0.62, (lip - y) * 0.5], [0.42, lip - y + 0.15]], 7, 0x9a7a28, { sx, sz, jag: 0.18, open: true });
+    b.lathe(x, lip - 0.1, z, [[0.47, 0], [0.5, 0.25], [0.3, 0.2]], 7, 0xd8c040, { sx, sz, jag: 0.2, open: true });
+    vent.cyl(x, lip + 0.02, z, 0.34 * Math.min(sx, sz), 0.12, 0xffd040, 7);
+    for (let j = 0; j < 2; j++) b.boulder(x + Math.cos(a + j * 2.5) * sx, y - 0.1, z + Math.sin(a + j * 2.5) * sz, 0.35, 0.5, j ? 0xc8a830 : 0x5a4830, 5);
   }
   // spoil heaps and rusted machinery at the Works
-  for (let i = 0; i < 10; i++) { const x = 130 + r() * 80, z = -130 + r() * 80; if (W.blocked(x, z, 2, 'basin')) continue; const y = hf(x, z); if (r() < 0.5) b.geo(new T.ConeGeometry(1, 1, 8), x, y + 1.2, z, 3 + r() * 3, 2.4 + r() * 2, 3 + r() * 3, 0x3a3430); else b.box(x, y + 0.7, z, 2.4, 1.4, 1.5, 0x6a3a22, r() * 3); }
+  for (let i = 0; i < 10; i++) {
+    const x = 130 + r() * 80, z = -130 + r() * 80; if (W.blocked(x, z, 2, 'basin')) continue; const y = hf(x, z);
+    if (r() < 0.5) {
+      const sx = 3 + r() * 3, hh = 2.4 + r() * 2, sz = 3 + r() * 3;
+      b.lathe(x, y - 0.2, z, [[1.05, 0], [0.66, hh * 0.45], [0.36, hh * 0.82], [0.05, hh * 1.05]], 9, 0x4a3e38, { sx: sx * 0.95, sz: sz * 0.95, jag: 0.2 });
+      for (let j = 0; j < 4; j++) b.boulder(x + Math.cos(j * 1.7 + i) * sx * 0.9, y - 0.15, z + Math.sin(j * 1.7 + i) * sz * 0.9, 0.5, 0.6, j % 2 ? 0x6a3c28 : 0x3a302c, 5);
+      b.beam([x + 0.3, y + hh * 0.7, z], [x + 1.6, y + hh * 1.3, z + 0.5], 0.18, 0x3a2a20);
+    } else {                                                     // a burst boiler, its flywheel and stack
+      const ry = r() * 3, c = Math.cos(ry), s = Math.sin(ry), P = (u, v, f) => [x + c * u + s * f, y + v, z - s * u + c * f];
+      b.tube(P(-1.2, 0.95, 0), P(1.2, 0.95, 0), 0.75, 0.75, 0x8a4a28, 9, true);
+      for (const u of [-0.9, 0, 0.9]) b.tube(P(u - 0.07, 0.95, 0), P(u + 0.07, 0.95, 0), 0.81, 0.81, 0x4a3028, 9);
+      for (const u of [-0.8, 0.8]) b.box(...P(u, 0.2, 0), 0.35, 0.5, 1.4, 0x5a4a44, ry);
+      b.tube(P(-0.6, 1.6, 0), P(-0.75, 3.4, 0.2), 0.22, 0.28, 0x3a2c28, 7); b.wheel(...P(0.55, 1.0, 0.92), 0.85, 0x9a5a30, ry, 3, 0x5a3a2a);
+      b.tube(P(1.2, 0.95, 0), P(1.9, 0.15, 0.3), 0.14, 0.14, 0x6a5a50, 6, true);
+    }
+  }
   const m = b.mesh(); m.castShadow = true; m.receiveShadow = true; G.basin.add(m);
   G.basin.add(glow.mesh(G.glowMat));
   G.ventMat = new T.MeshLambertMaterial({ vertexColors: true, emissive: 0xffa020, emissiveIntensity: 1.4 });
@@ -532,33 +887,49 @@ function buildBasin() {
     pts.forEach((p, i) => { fn(o, p, c); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c); });
     im.userData.full = pts.length; im.userData.tall = !!tall; im.receiveShadow = true; im.frustumCulled = false; G.basin.add(im); G.vegMeshes.push(im); return im;
   };
-  inst(new T.DodecahedronGeometry(1, 0), new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), place(800), (o, p, c) => {
-    o.position.set(p[0], hf(p[0], p[1]) - 0.3, p[1]); const s = 0.5 + r() * r() * 3.4; o.scale.set(s * (0.8 + r() * 0.6), s * 0.7, s); o.rotation.set(r(), r() * 6.28, r() * 0.4);
+  inst(rockGeo(), new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true, vertexColors: true }), place(800), (o, p, c) => {
+    o.position.set(p[0], hf(p[0], p[1]) - 0.3, p[1]); const s = 0.5 + r() * r() * 3.4; o.scale.set(s * (0.8 + r() * 0.6), s * 0.7, s); const tx = r(); o.rotation.set((tx - 0.5) * 0.35, r() * 6.28, (r() * 2.5 - 0.5) * 0.3);
     const v = 0.8 + r() * 0.3; c.setRGB(0.34 * v, 0.27 * v, 0.24 * v);
   }, true);
-  const tb = new Builder();
-  tb.cyl(0, 2, 0, 0.3, 4, 0xffffff, 6, 0.18); tb.box(0.6, 3.4, 0, 0.16, 2, 0.16, 0xffffff, 0, 0, -0.8); tb.box(-0.5, 3.8, 0.2, 0.14, 1.6, 0.14, 0xffffff, 0, 0.3, 0.9);
-  inst(tb.mesh().geometry, new T.MeshLambertMaterial({ color: 0xffffff }), place(240, flat), (o, p, c) => {
-    o.position.set(p[0], hf(p[0], p[1]) - 0.1, p[1]); const s = 0.8 + r() * 1.0; o.scale.set(s, s, s); o.rotation.set(0, r() * 6.28, 0); c.setRGB(0.16, 0.14, 0.13);
+  inst(deadTreeGeo(), new T.MeshLambertMaterial({ color: 0xffffff, vertexColors: true }), place(240, flat), (o, p, c) => {
+    o.position.set(p[0], hf(p[0], p[1]) - 0.1, p[1]); const s = 0.8 + r() * 1.0; o.scale.set(s, s, s); o.rotation.set(0, r() * 6.28, 0); c.setRGB(0.18, 0.15, 0.14);
   }, true);
-  const bush = new T.IcosahedronGeometry(1, 0); bush.translate(0, 0.5, 0);
-  inst(bush, windMat(0xffffff), place(1000, flat), (o, p, c) => {
-    o.position.set(p[0], hf(p[0], p[1]) - 0.2, p[1]); const s = 0.35 + r() * 0.7; o.scale.set(s, s * 0.6, s); o.rotation.set(0, r() * 6.28, 0); c.setRGB(0.42, 0.36, 0.26);
+  inst(sageGeo(10), sageMat(), place(1000, flat), (o, p, c) => {
+    o.position.set(p[0], hf(p[0], p[1]) - 0.2, p[1]); const s = 0.35 + r() * 0.7; o.scale.set(s, s * 0.6, s); o.rotation.set(0, r() * 6.28, 0); c.setRGB(0.5, 0.42, 0.3);
   });
   G.basin.visible = false;
 }
 
 // ================= the Hollow Deep =================
+function web(b, x, y, z, rad, a0) {
+  const P = (i, k, o) => [x + Math.cos(a0 + i * 0.785) * (rad * k + (o || 0)), y, z + Math.sin(a0 + i * 0.785) * (rad * k + (o || 0))];
+  const strip = (p, q, w, col) => { const dx = q[0] - p[0], dz = q[2] - p[2], L = Math.hypot(dx, dz) || 1, u = -dz / L * w, v = dx / L * w; b.quad([p[0] + u, p[1], p[2] + v], [q[0] + u, q[1], q[2] + v], [q[0] - u, q[1], q[2] - v], [p[0] - u, p[1], p[2] - v], col); };
+  for (let i = 0; i < 8; i++) { strip(P(i, 0), P(i, 1), 0.05, 0xd8d4c8); strip(P(i, 0.65), P(i + 1, 0.6), 0.035, 0xc4c0b4); }
+}
+function bones(b, x, y, z, a) {
+  b.lathe(x, y, z, [[0.22, 0], [0.26, 0.18], [0.12, 0.34]], 6, 0xcabf9e);
+  for (const s of [-0.09, 0.09]) b.box(x + Math.sin(a) * 0.22 + Math.cos(a) * s, y + 0.2, z + Math.cos(a) * 0.22 - Math.sin(a) * s, 0.09, 0.08, 0.06, 0x140e0a, a);
+  for (let k = 0; k < 3; k++) { const g = a + 1.3 + k * 0.9, px = x + Math.cos(g) * 0.7, pz = z + Math.sin(g) * 0.7; b.tube([px, y + 0.08, pz], [px + Math.cos(g * 2.7) * 0.8, y + 0.1, pz + Math.sin(g * 2.7) * 0.8], 0.06, 0.06, 0xb8ac8a, 4, true); }
+}
 function buildDeep() {
-  const b = new Builder(), glow = new Builder(), r = D.rng(7);
-  const sb = new Builder();
+  const b = new Pen(), glow = new Pen(), r = D.rng(7);
+  const sb = new Pen();
   roomShell(W.DEEP, 'deep', b, glow, r, { floor: [0.22, 0.2, 0.19], wall: [0.3, 0.24, 0.2], crystal: 0x70d8ff, beam: 0x5a4030, sb });
   { const sm = sb.mesh(stoneMat('flagstone', 'redrock')); sm.receiveShadow = true; G.deep.add(sm); }
   // webs in the nest, bones and the ore carts in the Foreman's hall
-  for (let i = 0; i < 26; i++) { const x = 64 + r() * 46, z = -102 + r() * 60; b.box(x, 0.05, z, 2 + r() * 3, 0.05, 2 + r() * 3, 0xd0ccc0, r() * 3); }
-  for (let i = 0; i < 6; i++) { const x = 60 + r() * 50, z = -200 + r() * 50; b.box(x, 0.6, z, 2.2, 1.2, 1.4, 0x3a3430, r() * 3); }
-  // the exit light at the entrance
-  glow.box(W.DEEP_EXIT.x, 3, W.DEEP_EXIT.z + 2, 5, 6, 0.3, 0xffe0a0);
+  for (let i = 0; i < 26; i++) { const x = 64 + r() * 46, z = -102 + r() * 60, s = 2 + r() * 3; r(); web(b, x, 0.07 + (i % 4) * 0.012, z, s * 0.65, r() * 3); if (i % 5 === 0) bones(b, x + 0.5, 0, z - 0.4, i); if (i % 5 === 2) b.lathe(x - 0.8, 0, z + 0.6, [[0.25, 0], [0.5, 0.35], [0.4, 0.75], [0.08, 1.05]], 6, 0xd0ccb8, { jag: 0.15 }); }
+  for (let i = 0; i < 6; i++) {
+    const x = 60 + r() * 50, z = -200 + r() * 50, a = r() * 3, c = Math.cos(a), s = Math.sin(a), P = (u, v, f) => [x + c * u + s * f, v, z - s * u + c * f];
+    b.lathe(x, 0.45, z, [[0.8, 0], [1.2, 0.85]], 4, 0x6a4a38, { rot: Math.PI / 4 - a, open: true, sz: 1 }); b.box(x, 0.55, z, 1.3, 0.1, 1.3, 0x32241c, a); b.lathe(x, 1.26, z, [[1.26, 0], [1.26, 0.1]], 4, 0x4a4448, { rot: Math.PI / 4 - a, open: true });
+    for (let k = 0; k < 5; k++) b.boulder(x + (hash(i, k, 11) - 0.5) * 1.1, 1.0, z + (hash(k, i, 12) - 0.5) * 1.1, 0.32, 0.55, k === 1 ? 0xd8c080 : 0x5a524c, 5);
+    for (const u of [-0.75, 0.75]) for (const f of [-0.7, 0.7]) b.tube(P(u - 0.08, 0.34, f), P(u + 0.08, 0.34, f), 0.34, 0.34, 0x4a4044, 7, true);
+    bones(b, ...P(1.5, 0, 0.4), i * 2);
+  }
+  // the exit light at the entrance, framed in timber
+  const X = W.DEEP_EXIT.x, Z = W.DEEP_EXIT.z + 2;
+  glow.box(X, 3, Z, 5, 6, 0.3, 0xffe0a0);
+  for (const s of [-1, 1]) { b.tube([X + s * 2.9, 0, Z - 0.1], [X + s * 2.65, 6.2, Z - 0.1], 0.42, 0.36, 0x6a4830, 7); b.lantern(glow, X + s * 2.2, 4.4, Z - 0.55, 1.1); }
+  b.tube([X - 3.5, 6.35, Z - 0.1], [X + 3.5, 6.35, Z - 0.1], 0.4, 0.4, 0x6a4830, 7, true); b.skull(X, 6.45, Z - 0.6, 1.2, Math.PI);
   const m = b.mesh(); m.receiveShadow = true; m.castShadow = true; G.deep.add(m);
   G.crystalMat = new T.MeshLambertMaterial({ vertexColors: true, emissive: 0x40b0ff, emissiveIntensity: 1.2 });
   G.deep.add(glow.mesh(G.crystalMat));
@@ -592,10 +963,10 @@ if (gReady > 0.5) {
 }
 // floors, walls where an edge isn't shared with another room, glowing bits in the walls and timber across narrow spaces
 function roomShell(rooms, map, b, glow, r, o) {
-  const sb = o.sb || b;
+  const sb = o.sb || b, r2 = D.rng(311);
   for (const q of rooms) {
     const w = q[2] - q[0], d = q[3] - q[1];
-    for (let x = q[0]; x < q[2]; x += 4) for (let z = q[1]; z < q[3]; z += 4) { const v = 0.75 + r() * 0.3; sb.box(x + 2, -0.25 + r() * 0.08, z + 2, 4, 0.5, 4, new T.Color(o.floor[0] * v, o.floor[1] * v, o.floor[2] * v)); }
+    for (let x = q[0]; x < q[2]; x += 4) for (let z = q[1]; z < q[3]; z += 4) { const v = 0.75 + r() * 0.3; sb.slab(x + 2, -0.25 + r() * 0.08, z + 2, 4, 0.5, 4, new T.Color(o.floor[0] * v, o.floor[1] * v, o.floor[2] * v)); }
     // walls where the edge is not shared with another room
     const edge = (x0, z0, x1, z1, nx, nz) => {
       const len = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(len / 2);
@@ -603,16 +974,19 @@ function roomShell(rooms, map, b, glow, r, o) {
         const t = (i + 0.5) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
         if (W.inRooms(map, x + nx * 1.2, z + nz * 1.2)) continue;
         const h = 7 + r() * 3, v = 0.8 + r() * 0.3;
-        sb.box(x + nx * 1.2, h / 2 - 0.5, z + nz * 1.2, nx ? 2.4 + r() : len / n + 0.4, h, nz ? 2.4 + r() : len / n + 0.4, new T.Color(o.wall[0] * v, o.wall[1] * v, o.wall[2] * v), r() * 0.2);
-        if (r() < 0.12) glow.box(x + nx * 0.2, 1 + r() * 4, z + nz * 0.2, 0.5 + r(), 0.8 + r() * 1.5, 0.5 + r(), o.crystal, r(), r() * 0.5, r() * 0.5);
+        const wr = nx ? 2.4 + r() : 2.4, wc = new T.Color(o.wall[0] * v, o.wall[1] * v, o.wall[2] * v); if (nz) r(); r();
+        sb.crag(x + nx * 1.2, z + nz * 1.2, nx, nz, len / n + 0.55, nx ? wr : 2.6, h - 0.5, wc, r2);
+        if (i % 13 === 6) sb.boulder(x + nx * 0.25, -0.1, z + nz * 0.25, 0.45 + r2() * 0.45, 0.5 + r2() * 0.9, wc, 5);
+        if (r() < 0.12) { const gy = 1 + r() * 4, s0 = 0.5 + r(), s1 = r(); r(); r(); r(); r(); glow.crystals(x - nx * 0.05, gy, z - nz * 0.05, 0.55 + s0 * 0.3 + s1 * 0.2, o.crystal, r2, o.facet); }
       }
     };
     edge(q[0], q[1], q[2], q[1], 0, -1); edge(q[0], q[3], q[2], q[3], 0, 1); edge(q[0], q[1], q[0], q[3], -1, 0); edge(q[2], q[1], q[2], q[3], 1, 0);
     // timber supports across corridors and rooms
     if (w < 14 || d < 14) for (let k = 0; k < Math.max(w, d); k += 9) {
       const c = o.beam;
-      if (w < d) { const z = q[1] + k; b.box(q[0] + 0.3, 3, z, 0.6, 6, 0.6, c); b.box(q[2] - 0.3, 3, z, 0.6, 6, 0.6, c); b.box((q[0] + q[2]) / 2, 6, z, w, 0.6, 0.7, c); }
-      else { const x = q[0] + k; b.box(x, 3, q[1] + 0.3, 0.6, 6, 0.6, c); b.box(x, 3, q[3] - 0.3, 0.6, 6, 0.6, c); b.box(x, 6, (q[1] + q[3]) / 2, 0.7, 0.6, d, c); }
+      const post = (px, pz, ix, iz) => { b.tube([px, 0, pz], [px, 6.1, pz], 0.42, 0.32, c, 5); b.box(px, 4.6, pz, 0.74, 0.16, 0.74, 0x38343a); b.beam([px, 4.4, pz], [px + ix * 1.5, 5.9, pz + iz * 1.5], 0.28, c); };
+      if (w < d) { const z = q[1] + k; post(q[0] + 0.3, z, 1, 0); post(q[2] - 0.3, z, -1, 0); b.tube([q[0], 6.1, z], [q[2], 6.1, z], 0.38, 0.38, c, 5); b.lantern(glow, q[0] + 1.1, 4.0, z, 0.8, k % 18 ? o.crystal : 0xffc060); }
+      else { const x = q[0] + k; post(x, q[1] + 0.3, 0, 1); post(x, q[3] - 0.3, 0, -1); b.tube([x, 6.1, q[1]], [x, 6.1, q[3]], 0.38, 0.38, c, 5); b.lantern(glow, x, 4.0, q[1] + 1.1, 0.8, k % 18 ? o.crystal : 0xffc060); }
     }
   }
 }
@@ -620,30 +994,64 @@ function roomShell(rooms, map, b, glow, r, o) {
 // ================= the Brimstone Works =================
 function buildWorks() {
   G.works = new T.Group(); G.scene.add(G.works);
-  const b = new Builder(), glow = new Builder(), r = D.rng(11);
-  const sb = new Builder();
-  roomShell(W.WORKS, 'works', b, glow, r, { floor: [0.2, 0.15, 0.13], wall: [0.26, 0.18, 0.14], crystal: 0xff9a30, beam: 0x3a3a40, sb });
+  const b = new Pen(), glow = new Pen(), r = D.rng(11);
+  const sb = new Pen();
+  roomShell(W.WORKS, 'works', b, glow, r, { floor: [0.2, 0.15, 0.13], wall: [0.26, 0.18, 0.14], crystal: 0xff9a30, beam: 0x4a4048, sb, facet: 3 });
   { const sm = sb.mesh(stoneMat('flagstone', 'basalt')); sm.receiveShadow = true; G.works.add(sm); }
   // furnaces along the Furnace Hall: brick stacks with glowing mouths
   for (const f of W.WORKS_FURNACES) {
-    const sx = f[0] < 0 ? -1 : 1;
-    b.box(f[0] + sx * 2, 3, f[1], 5, 6, 6, 0x4a2a20); b.box(f[0] + sx * 2.5, 8, f[1], 3, 4, 3, 0x3a2420);
-    glow.box(f[0] - sx * 0.6, 1.4, f[1], 0.3, 2, 3, 0xffa040);
+    const sx = f[0] < 0 ? -1 : 1, X = f[0] + sx * 2, Z = f[1], fx = f[0] - sx * 0.6;
+    b.box(X, 2.9, Z, 4.8, 5.8, 5.8, 0x6a3024);
+    for (const h of [0.5, 2.9, 5.3]) b.box(X, h, Z, 5.05, 0.3, 6.05, 0x3a3034);
+    b.lathe(X + sx * 0.4, 5.8, Z, [[2.6, 0], [1.2, 1.8], [1.0, 4.6], [1.35, 4.9], [1.3, 5.3]], 8, 0x4a2a22);
+    glow.box(fx, 1.3, Z, 0.3, 1.9, 2.4, 0xffa040);
+    for (let i = 0; i <= 6; i++) { const a = i / 6 * 3.14159; b.box(fx - sx * 0.1, 2.2 + Math.sin(a) * 0.9, Z - Math.cos(a) * 1.55, 0.55, 0.62, 0.62, i % 2 ? 0x8a4a30 : 0xa05c3a, 0, a); }
+    for (const s of [-1, 1]) b.box(fx - sx * 0.1, 1.1, Z + s * 1.55, 0.55, 2.2, 0.6, 0x8a4a30);
+    for (let i = -2; i <= 2; i++) b.box(fx - sx * 0.22, 1.2, Z + i * 0.48, 0.1, 2.3, 0.11, 0x1a1416);
+    b.box(fx - sx * 0.3, 0.2, Z, 1.0, 0.4, 3.8, 0x3a3034); b.skull(fx - sx * 0.35, 3.75, Z, 1.2, -sx * Math.PI / 2);
   }
-  // channels of molten slag across the floor
-  for (const c of W.WORKS_CHANNELS) glow.box((c[0] + c[2]) / 2, 0.02, (c[1] + c[3]) / 2, c[2] - c[0], 0.06, c[3] - c[1], 0xff6a20);
-  // pipes overhead in the gallery and the chapel
-  for (let x = 32; x < 70; x += 6) b.box(x, 6.5, -64, 0.8, 0.8, 0.8, 0x5a5a60);
-  b.box(50, 6.5, -64, 40, 0.5, 0.5, 0x4a4a50); b.box(50, 6.5, -68, 40, 0.5, 0.5, 0x4a4a50);
+  // channels of molten slag across the floor, with blackened stone lips
+  for (const c of W.WORKS_CHANNELS) {
+    const cx = (c[0] + c[2]) / 2, cz = (c[1] + c[3]) / 2, w = c[2] - c[0], d = c[3] - c[1], along = w > d;
+    glow.box(cx, 0.02, cz, w, 0.06, d, 0xff6a20);
+    for (let t = 0.8, L = along ? w : d; t < L; t += 3.2) for (const s of [-1, 1]) { const k = hash(t, s, cx); const px = along ? c[0] + t : cx + s * (w / 2 + 0.1), pz = along ? cz + s * (d / 2 + 0.1) : c[1] + t; b.slab(px, 0.06, pz, along ? 3.1 : 0.3 + k * 0.2, 0.1 + k * 0.08, along ? 0.3 + k * 0.2 : 3.1, 0x2a1e1a); if (k > 0.7) glow.box(px - (along ? 0 : s * (0.6 + k * 0.3)), 0.06, pz - (along ? s * (0.6 + k * 0.3) : 0), 0.35, 0.05, 0.35, 0xffb040, k * 6); }
+  }
+  // pipes overhead in the gallery and the chapel: flanged, braced, with valve wheels
+  for (let x = 32; x < 70; x += 6) { b.tube([x - 0.2, 6.5, -64], [x + 0.2, 6.5, -64], 0.52, 0.52, 0x8a5a30, 5, true); b.tube([x, 6.5, -68.4], [x, 6.5, -67.6], 0.44, 0.44, 0x8a5a30, 5, true); b.beam([x, 6.8, -64], [x, 8.4, -64], 0.1, 0x3a3438); }
+  b.tube([30, 6.5, -64], [70, 6.5, -64], 0.34, 0.34, 0x6a6870, 8, true); b.tube([30, 6.5, -68], [70, 6.5, -68], 0.3, 0.3, 0x7a4a30, 8, true);
+  for (const x of [41, 59]) { b.beam([x, 6.2, -64], [x, 5.5, -64], 0.14, 0x3a3438); b.wheel(x, 5.3, -64, 0.45, 0xa02818, 0, 3, 0xa02818); }
   // the Ember Chapel: pews and an altar of brimstone
-  for (let z = -60; z > -76; z -= 4) { b.box(83, 0.5, z, 8, 1, 1.2, 0x2a1a14); b.box(99, 0.5, z, 8, 1, 1.2, 0x2a1a14); }
-  b.box(91, 1, -92, 8, 2, 3, 0x3a2a22); glow.box(91, 2.2, -92, 5, 0.4, 1.6, 0xffc040);
-  for (const s of [-1, 1]) glow.box(91 + s * 6, 3, -94, 0.6, 6, 0.6, 0xff7a20);
+  for (let z = -60; z > -76; z -= 4) for (const x of [83, 99]) {
+    b.box(x, 0.62, z, 7.9, 0.18, 0.95, 0x4a2a1e); b.box(x, 1.2, z + 0.52, 8, 0.75, 0.14, 0x3a2018);
+    for (const s of [-3.9, 0, 3.9]) { b.slab(x + s, 0.6, z + 0.1, 0.22, 1.2, 1.2, 0x2a1610); b.lathe(x + s, 1.2, z + 0.1, [[0.2, 0], [0.02, 0.35]], 4, 0x2a1610); }
+  }
+  b.box(91, 0.3, -92, 9, 0.6, 3.8, 0x3a2a24); b.lathe(91, 0.6, -92, [[2.6, 0], [2.3, 0.5], [2.9, 1.0], [3.0, 1.4]], 4, 0x6a5428, { rot: Math.PI / 4, sx: 1.9, sz: 0.7 });
+  glow.box(91, 2.02, -92, 5, 0.1, 1.6, 0xffc040);
+  for (let i = 0; i < 7; i++) glow.crystals(89 + i * 0.67, 2.0, -92 + (i % 2) * 0.5 - 0.25, 0.4 + (i === 3 ? 0.45 : 0), 0xffc040, D.rng(40 + i), 3);
+  b.skull(91, 1.35, -90.0, 1.3);
+  for (const s of [-1, 1]) { const X = 91 + s * 6; glow.box(X, 3, -94, 0.35, 5.4, 0.35, 0xff7a20); b.lathe(X, 0, -94, [[1.0, 0], [0.55, 0.45], [0.5, 0.8]], 6, 0x2a2024); b.lathe(X, 5.6, -94, [[0.3, 0], [0.85, 0.5], [0.8, 0.7]], 6, 0x2a2024); glow.lathe(X, 6.3, -94, [[0.6, 0], [0.45, 0.5], [0.02, 1.4]], 5, 0xffa030, { jag: 0.3 }); for (let k = 0; k < 4; k++) { const a = k * 1.571 + 0.78; b.beam([X + Math.cos(a) * 0.55, 0.7, -94 + Math.sin(a) * 0.55], [X + Math.cos(a) * 0.55, 5.7, -94 + Math.sin(a) * 0.55], 0.1, 0x2a2024); } }
   // the Bishop's Sanctum: a ring of glowing stones around the Hellgate
-  for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28, x = 91 + Math.cos(a) * 16, z = -184 + Math.sin(a) * 12; b.box(x, 2, z, 1.6, 4 + r() * 2, 1.6, 0x2a1a1a, a); glow.box(x, 4.6, z, 0.6, 0.6, 0.6, 0xff5020); }
-  glow.box(91, 5, -204.5, 12, 10, 0.4, 0xc02010); b.box(91, 10.5, -204, 14, 1, 1, 0x1a0e0a); for (const s of [-1, 1]) b.box(91 + s * 6.6, 5, -204, 1, 11, 1, 0x1a0e0a);
-  // the freight elevator light
-  glow.box(W.WORKS_EXIT.x, 3, W.WORKS_EXIT.z + 2, 5, 6, 0.3, 0xffd080);
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10 * 6.28, x = 91 + Math.cos(a) * 16, z = -184 + Math.sin(a) * 12, h = 4 + r() * 2;
+    b.lathe(x, -0.2, z, [[1.15, 0], [0.82, h * 0.55], [0.7, h * 0.8], [0.12, h + 0.5]], 5, 0x3a2426, { jag: 0.14, rot: a });
+    glow.crystals(x, h + 0.35, z, 0.42, 0xff5020, D.rng(70 + i), 3); glow.box(x - Math.cos(a) * 0.88, 2.1, z - Math.sin(a) * 0.88, 0.12, 1.1, 0.12, 0xff5020, -a);
+  }
+  // the Hellgate: a horned arch of black iron stone
+  glow.box(91, 5, -204.5, 12, 10, 0.4, 0xc02010);
+  for (let i = 0; i < 9; i++) glow.tube([86 + i * 1.25, 0, -204.2], [86 + i * 1.25 + Math.sin(i * 2) * 1.2, 3 + (i % 3) * 1.6, -204.2], 0.6, 0.02, i % 2 ? 0xff6010 : 0xff9020, 4);
+  for (const s of [-1, 1]) {
+    b.lathe(91 + s * 6.6, -0.2, -204, [[1.3, 0], [0.75, 1.2], [0.7, 9.4], [1.0, 10.2]], 6, 0x241412, { jag: 0.06 });
+    b.tube([91 + s * 6.6, 10.2, -204], [91 + s * 3.2, 12.4, -204], 0.8, 0.6, 0x241412, 6); b.tube([91 + s * 3.2, 12.4, -204], [91, 11.3, -204], 0.6, 0.55, 0x241412, 6);
+    b.tube([91 + s * 6.6, 10.4, -204], [91 + s * 9.2, 11.6, -204], 0.7, 0.35, 0x8a7a66, 6); b.tube([91 + s * 9.2, 11.6, -204], [91 + s * 8.8, 14.0, -204], 0.35, 0.02, 0x8a7a66, 6);
+    for (let i = 0; i < 4; i++) b.tube([91 + s * 6, 2 + i * 2.2, -203.9], [91 + s * 4.7, 2.6 + i * 2.2, -203.9], 0.22, 0.01, 0x8a7a66, 4);
+  }
+  b.skull(91, 11.2, -203.3, 3.2);
+  // the freight elevator light, in its cage
+  const EX = W.WORKS_EXIT.x, EZ = W.WORKS_EXIT.z + 2;
+  glow.box(EX, 3, EZ, 5, 6, 0.3, 0xffd080);
+  for (let i = -3; i <= 3; i++) b.box(EX + i * 0.83, 3, EZ - 0.28, i % 3 ? 0.09 : 0.3, 6.2, 0.12, 0x3a3438);
+  for (const h of [0.1, 3.1, 6.2]) b.box(EX, h, EZ - 0.3, 5.6, 0.26, 0.2, 0x4a3c34);
+  b.wheel(EX, 7.2, EZ - 0.3, 0.9, 0x8a5a30, 0, 4, 0x4a3c34);
   const m = b.mesh(); m.receiveShadow = true; m.castShadow = true; G.works.add(m);
   G.slagMat = new T.MeshLambertMaterial({ vertexColors: true, emissive: 0xff5010, emissiveIntensity: 1.1 });
   G.works.add(glow.mesh(G.slagMat));

@@ -12,7 +12,7 @@ const D = WWD, W = WWW;
 const G = (typeof GFX !== 'undefined' ? GFX : window.GFX);
 if (!G || !G.rx || !G.rx.east) return;
 const T = THREE, { placer, instancer, vcol } = G.rx;
-const E = G.rx.east, { ribbon, lamps, rails, CONE8 } = E;
+const E = G.rx.east, { ribbon, lamps, rails, CONE8 } = E, K3 = G.rx.pulp;
 const sat = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
 const TX = G.TEXSETS; if (TX) TX.mammoth = ['grass', 'granite', 'leaf', 'road', 'mud'];
 if (window.ICONS && ICONS.map && ICONS.map.d_deep != null && ICONS.map.d_echodeep == null) ICONS.map.d_echodeep = ICONS.map.d_deep;
@@ -46,17 +46,18 @@ function buildMammoth(group, R) {
   rails(b, hf, [[-60, -64], [-120, -64], [-200, -60], [-280, -52], [-360, -46]], 1.5);
   // the Historic Entrance: a limestone ledge over a dark mouth, the guides' wooden stair going down
   { const D0 = W.MC_DOOR, y = hf(D0.x, D0.z);
-    for (let i = -3; i <= 3; i++) { const x = D0.x + i * 3.2, hh = 6 + r() * 3; b.box(x, y + 2 + hh / 2 - 1, D0.z - 4 - Math.abs(i) * 0.6, 3.6, hh, 4 + r() * 2, new T.Color(0.6 + r() * 0.06, 0.56, 0.48), r() * 0.3); }
+    for (let i = -3; i <= 3; i++) { const x = D0.x + i * 3.2, hh = 6 + r() * 3; const d = 4 + r() * 2, c = new T.Color(0.6 + r() * 0.06, 0.56, 0.48), a = r() * 0.3; b.box(x, y + 2 + hh / 2 - 1, D0.z - 4 - Math.abs(i) * 0.6, 3.6, hh, d, c, a); for (let k = 0; k < 3; k++) K3.rock(b, x + (k - 1) * 0.9, y + 1.6 + k * hh * 0.34, D0.z - 2.2 - Math.abs(i) * 0.6, 1.7, 1.0, 1.0, k % 2 ? 0xc0b498 : 0xa89c84, i + k * 2); }
     b.box(D0.x, y + 8.6, D0.z - 2.5, 20, 2.6, 6, 0x8a8070, 0, 0.12);
-    b.box(D0.x, y + 2.4, D0.z - 3.2, 9, 6, 1, 0x0a0806);                        // the mouth: black
+    b.box(D0.x, y + 2.4, D0.z - 3.2, 9, 6, 1, 0x0a0806); K3.skull(b, D0.x, y + 5.9, D0.z - 1.0, 0, 1.6);                        // the mouth: black
     for (let k = 0; k < 6; k++) b.box(D0.x, y + 0.2 - k * 0.35, D0.z - 0.2 - k * 0.6, 4.6, 0.25, 0.6, 0x5a4430);
     for (const s of [-1, 1]) { b.box(D0.x + s * 2.5, y + 1.2, D0.z, 0.12, 2.4, 0.12, 0x2a2a2e); b.box(D0.x + s * 2.5, y + 2.3, D0.z - 1.6, 0.08, 0.08, 3.4, 0x2a2a2e, 0, -0.35); }
     glow.box(D0.x + 3.6, y + 2.6, D0.z + 0.4, 0.4, 0.5, 0.4, 0xffd080); b.box(D0.x + 3.6, y + 1.2, D0.z + 0.4, 0.1, 2.4, 0.1, 0x2a2a2e);
     if (lights.n < 4) { const l = new T.PointLight(0xffb868, 22, 16, 2); l.position.set(D0.x + 3.6, y + 3, D0.z + 1); group.add(l); G.townLights.push(l); lights.n++; } }
   // the ferry: a flatboat on its rope across the river
-  { const x = 96, z = W.MC_RIVER(96) - 4; b.box(x, WY + 0.3, z, 6, 0.6, 10, 0x6a5038); b.box(x, WY + 1, z - 4.6, 6, 0.8, 0.2, 0x5a4430); b.box(x, WY + 3, W.MC_RIVER(96), 0.06, 0.06, 40, 0x3a3020); for (const zz of [-20, 20]) b.box(x, hf(x, W.MC_RIVER(96) + zz) + 2, W.MC_RIVER(96) + zz, 0.3, 4, 0.3, 0x4a3a2a); }
+  { const x = 96, z = W.MC_RIVER(96) - 4; b.box(x, WY + 0.3, z, 6, 0.6, 10, 0x6a5038); b.box(x, WY + 1, z - 4.6, 6, 0.8, 0.2, 0x5a4430); b.box(x, WY + 3, W.MC_RIVER(96), 0.06, 0.06, 40, 0x3a3020); for (const s of [-1, 1]) { for (let k = -2; k <= 2; k++) b.box(x + s * 2.9, WY + 1.05, z + k * 2.2, 0.18, 1.0, 0.18, 0x5a4430); b.box(x + s * 2.9, WY + 1.55, z, 0.14, 0.14, 9.4, 0x7a5a3a); } K3.barrel(b, x - 1.8, WY + 0.6, z + 3, 0.45, 1.1); K3.crate(b, x + 1.7, WY + 0.6, z + 3.4, 1.0, 0.3); for (const zz of [-20, 20]) b.box(x, hf(x, W.MC_RIVER(96) + zz) + 2, W.MC_RIVER(96) + zz, 0.3, 4, 0.3, 0x4a3a2a); }
   // the hotel lawn: a rail fence and benches
-  for (let x = -28; x <= 28; x += 4) { const z = -14.5, y = hf(x, z); if (Math.abs(x) > 4) { b.box(x, y + 0.5, z, 0.2, 1, 0.2, 0x6a5038); b.box(x + 2, y + 0.8, z, 4, 0.12, 0.1, 0x7a6040); } }
+  for (const s of [-1, 1]) K3.fence(b, hf, s * 6, -14.5, s * 30, -14.5, null, { bay: 3, h: 1.1 });
+  K3.paint(b, hf);
   const m = b.mesh(); m.castShadow = true; m.receiveShadow = true; group.add(m);
   group.add(glow.mesh(G.glowMat));
   const lp = []; for (let x = -88; x <= 64; x += 16) lp.push([x, -16.5]); lp.push([-82, -40], [-82, -58], [24, 36], [36, 44]);
@@ -70,10 +71,10 @@ function buildMammoth(group, R) {
   E.scatterTrees(group, hf, r, map, place(420, (x, z) => land(x, z) && (riverD(x, z) > -70 || r() < 0.4)), 'pine', false);
   // limestone breaking through in the sinkholes and along the bluffs
   const inst = instancer(group);
-  inst(new T.DodecahedronGeometry(1, 0), new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), place(520, (x, z) => (sinkK(x, z) > 0.3 && sinkK(x, z) < 0.9) || (riverD(x, z) > -40 && riverD(x, z) < -16 && r() < 0.6)), (o, p, c) => {
+  inst(K3.rockGeo(3), G.rx.vcol(new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true })), place(520, (x, z) => (sinkK(x, z) > 0.3 && sinkK(x, z) < 0.9) || (riverD(x, z) > -40 && riverD(x, z) < -16 && r() < 0.6)), (o, p, c) => {
     o.position.set(p[0], hf(p[0], p[1]) + 0.2, p[1]); const s = 0.8 + r() * 2.2; o.scale.set(s, s * (0.4 + r() * 0.5), s * (0.6 + r() * 0.8)); o.rotation.y = r() * 6.28; const v = 0.85 + r() * 0.2; c.setRGB(0.66 * v, 0.62 * v, 0.54 * v); });
   // ferns and undergrowth
-  inst(new T.ConeGeometry(0.5, 0.9, 5), new T.MeshLambertMaterial({ color: 0xffffff }), place(1600, (x, z) => land(x, z) && r() < 0.8), (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) + 0.3, p[1]); const s = 0.6 + r() * 0.9; o.scale.set(s * 1.4, s, s * 1.4); o.rotation.y = r() * 6.28; const v = 0.8 + r() * 0.3; c.setRGB(0.26 * v, 0.4 * v, 0.16 * v); });
+  inst(K3.tuftGeo(0.75, 0.85, 7), vcol(new T.MeshLambertMaterial({ color: 0xffffff })), place(1600, (x, z) => land(x, z) && r() < 0.8), (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) - 0.05, p[1]); const s = 0.6 + r() * 0.9; o.scale.set(s * 1.4, s, s * 1.4); o.rotation.y = r() * 6.28; const v = 0.8 + r() * 0.3; c.setRGB(0.26 * v, 0.4 * v, 0.16 * v); });
 }
 G.regionStyles.mammoth = buildMammoth;
 
@@ -122,7 +123,7 @@ function buildEcho() {
   for (const [x, z] of [[-10, 0], [10, 0], [3, -20], [-3, -36]]) { b.box(x, 1.2, z, 0.12, 2.4, 0.12, 0x2a2a2e); glow.box(x, 2.6, z, 0.4, 0.5, 0.4, 0xffc070); }
   // the Rotunda: the War of 1812 saltpeter works, leaching vats and log pipes
   for (const [x, z] of W.ECHO_VATS) {
-    b.box(x, 1.4, z, 6, 2.8, 10, 0x5a4632); b.box(x, 2.85, z, 5.4, 0.1, 9.4, 0x3a2e22);
+    b.box(x, 1.4, z, 6, 2.8, 10, 0x5a4632); b.box(x, 2.85, z, 5.4, 0.1, 9.4, 0x3a2e22); for (const s of [-1, 1]) { b.box(x, 2.9, z + s * 4.9, 6.2, 0.3, 0.3, 0x7a5a3a); b.box(x + s * 3, 2.9, z, 0.3, 0.3, 10, 0x7a5a3a); } for (const h of [0.6, 2.2]) b.box(x + (x > 0 ? -3.08 : 3.08), h, z, 0.1, 0.22, 10.1, 0x2a2624); K3.barrel(b, x + (x > 0 ? -4.2 : 4.2), 0, z + 3.4, 0.5, 1.2);
     for (let k = -2; k <= 2; k++) b.box(x + (x > 0 ? -3.05 : 3.05), 1.4, z + k * 2, 0.1, 2.9, 0.15, 0x3a2e22);
     b.box(x + (x > 0 ? -4 : 4), 0.6, z, 1.2, 1.2, 1.4, 0x4a3a2a);
   }
@@ -168,6 +169,7 @@ function buildEcho() {
   for (const [x, z] of [[104, -390], [212, -390], [104, -466], [212, -466], [130, -470], [186, -470]]) { b.cyl(x, 4, z, 1.6, 8, 0x6a6050, 7, 1.0); b.box(x, 8.4, z, 1.6, 1.6, 1.6, 0xe0d4b8, r()); }   // pillars topped with skulls
   // lamps: the Rotunda, the huts, Echo River, the Bone Hall
   for (const [x, y, z, col, i, d] of [[0, 6, -72, 0xffb060, 30, 40], [115, 5, -70, 0xe0d090, 26, 38], [115, 5, -205, 0x60c8c0, 26, 44], [158, 9, -430, 0xd0d8e8, 30, 56]]) { const l = new T.PointLight(col, i, d, 2); l.position.set(x, y, z); grp.add(l); G.townLights.push(l); }
+  K3.paint(sb, 0, { dust: false }); K3.paint(b, 0, { dust: false });
   const sm = sb.mesh(); sm.receiveShadow = true; sm.castShadow = true; grp.add(sm);
   const bm = b.mesh(); bm.receiveShadow = true; bm.castShadow = true; grp.add(bm);
   const cm = cb.mesh(); cm.userData.roof = true; grp.add(cm);
@@ -177,7 +179,7 @@ function buildEcho() {
   const inst = instancer(grp), near = (x, z, m) => !W.inRooms(map, x, z, m);
   const scatter = (n, test) => { const out = []; let k = 0; while (out.length < n && k++ < n * 40) { const q = rooms[Math.floor(r() * rooms.length)], x = q[0] + r() * (q[2] - q[0]), z = q[1] + r() * (q[3] - q[1]); if (!inPit(x, z) && test(x, z)) out.push([x, z]); } return out; };
   inst(new T.ConeGeometry(1, 1, 6), new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), scatter(420, (x, z) => near(x, z, 2.2)), (o, p, c) => { const s = 0.5 + r() * 1.2, h = 1.5 + r() * 5; o.position.set(p[0], h / 2 - 0.2, p[1]); o.scale.set(s, h, s); o.rotation.y = r() * 6.28; const v = 0.75 + r() * 0.3; c.setRGB(0.5 * v, 0.45 * v, 0.37 * v); });
-  inst(new T.DodecahedronGeometry(0.5, 0), new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), scatter(600, (x, z) => near(x, z, 4) || r() < 0.15), (o, p, c) => { o.position.set(p[0], 0.05, p[1]); const s = 0.4 + r() * 1.3; o.scale.set(s, s * 0.6, s); o.rotation.set(r(), r() * 6.28, r()); const v = 0.7 + r() * 0.3; c.setRGB(0.42 * v, 0.38 * v, 0.32 * v); });
+  inst(K3.rockGeo(2).clone().scale(0.5, 0.5, 0.5), G.rx.vcol(new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true })), scatter(600, (x, z) => near(x, z, 4) || r() < 0.15), (o, p, c) => { o.position.set(p[0], 0.05, p[1]); const s = 0.4 + r() * 1.3; o.scale.set(s, s * 0.6, s); o.rotation.set(r(), r() * 6.28, r()); const v = 0.7 + r() * 0.3; c.setRGB(0.42 * v, 0.38 * v, 0.32 * v); });
   { const rib = new G.Builder(); for (let s = 0; s < 5; s++) rib.box(0, 0.3 + Math.sin(s / 4 * 3.1) * 1.2, (s - 2) * 0.7, 0.18, 0.18, 0.9, 0xffffff, 0, 0.6 - s * 0.3); const ribs = []; for (let k = 0; k < 140; k++) { const x = 98 + r() * 120, z = -470 + r() * 88; if (Math.hypot(x - 158, z - 446) > 12) ribs.push([x, z]); }
     inst(rib.mesh().geometry, new T.MeshLambertMaterial({ color: 0xffffff }), ribs, (o, p, c) => { o.position.set(p[0], 0, p[1]); o.rotation.y = r() * 6.28; const s = 0.6 + r() * 0.9; o.scale.set(s, s, s); const v = 0.85 + r() * 0.15; c.setRGB(0.86 * v, 0.8 * v, 0.68 * v); }); }
   grp.visible = G.map === map;

@@ -4,7 +4,7 @@
   "kind": "centerpiece",
   "r": 3.09,
   "h": 6.73,
-  "tris": 1522,
+  "tris": 1982,
   "glow": false,
   "n": 1,
   "nTown": 0
@@ -14,7 +14,7 @@
   "kind": "street",
   "r": 2.56,
   "h": 8.23,
-  "tris": 392,
+  "tris": 606,
   "glow": false,
   "n": 3,
   "nTown": 1
@@ -24,7 +24,7 @@
   "kind": "scatter",
   "r": 1.35,
   "h": 1.88,
-  "tris": 222,
+  "tris": 362,
   "glow": true,
   "n": 3,
   "nTown": 0
@@ -34,7 +34,7 @@
   "kind": "scatter",
   "r": 1.46,
   "h": 1.15,
-  "tris": 390,
+  "tris": 569,
   "glow": false,
   "n": 3,
   "nTown": 1
@@ -44,7 +44,7 @@
   "kind": "porch",
   "r": 0.81,
   "h": 1.67,
-  "tris": 192,
+  "tris": 302,
   "glow": false,
   "n": 5,
   "nTown": 2
@@ -52,9 +52,9 @@
  {
   "name": "july4_arch",
   "kind": "arch",
-  "r": 4.26,
+  "r": 4.28,
   "h": 5.5,
-  "tris": 610,
+  "tris": 914,
   "glow": false,
   "n": 2,
   "nTown": 0
@@ -64,7 +64,7 @@
   "kind": "street",
   "r": 0.98,
   "h": 2.7,
-  "tris": 216,
+  "tris": 274,
   "glow": true,
   "n": 6,
   "nTown": 2

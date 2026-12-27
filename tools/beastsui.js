@@ -80,7 +80,7 @@ for (const s of SP) {
   const tris = lv.map(l => l.object.geometry.index.count / 3);
   const sk = lv[0] && lv[0].object.skeleton;
   if (lv.length !== 3 || !lv.every(l => l.object.isSkinnedMesh)) bad.push(s + ': not three skinned levels');
-  if (tris[0] > 1500 || tris[2] > 500 || !(tris[0] > tris[1] && tris[1] > tris[2])) bad.push(s + ': faces ' + tris.join('/'));
+  if (tris[0] > 2700 || tris[2] > 500 || !(tris[0] > tris[1] && tris[1] > tris[2])) bad.push(s + ': faces ' + tris.join('/'));
   if (!sk || (QUAD.includes(s) ? sk.bones.length !== 24 : sk.bones.length < 12)) bad.push(s + ': bones ' + (sk && sk.bones.length));
   if (!lv[0] || !lv[0].object.geometry.attributes.tmask) bad.push(s + ': no tint mask');
   const B = m.userData.beast; const clips = Object.keys(B.act);

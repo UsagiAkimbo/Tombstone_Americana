@@ -2,7 +2,7 @@
 // (ashen coat, crawling veins, a burning rim and eyes, in its region's colour) with no extra meshes or lights; two
 // regions' corruptions are different materials, and a plain animal of the same kind keeps its plain material; the
 // corruption shader compiles its pieces into Three's Lambert program; every elite that isn't a boss stands 10% bigger
-// than its plain kind; the will-o'-wisps are two glowing sprites that float, flicker and go out when they die; the Dust
+// than its plain kind; the will-o'-wisps are one glowing sprite that float, flicker and go out when they die; the Dust
 // Maw stands half under the ground; and every folklore creature and dungeon elite gets its own Blender animal.
 const base = process.argv[2];
 const fs = require('fs');
@@ -66,7 +66,7 @@ const before = G.beastTime.value; G.animate(cd, { moving: false }, 0.016); ok(G.
 { const h = G.makeModel({ k: 'm', ty: 'oct_inmate', i: 8, sc: 1 }); ok(h.userData.elite && Math.abs(h.scale.x - 1.1) < 0.001, 'so does every elite person, ghost and monster (an Octagon inmate stands ' + h.scale.x.toFixed(2) + ')'); }
 // wisps
 { const m = G.makeModel({ k: 'm', ty: 'feufollet', i: 9, sc: 1 });
-  ok(m.userData.wisp && count(m, o => o.isSprite) === 3 && count(m, o => o.isLight) === 0, 'a feu follet is a will-o\'-wisp: glowing sprites, no light');
+  ok(m.userData.wisp && count(m, o => o.isSprite) === 1 && count(m, o => o.isLight) === 0, 'a feu follet is a will-o\'-wisp: one glowing sprite, no light');
   const y0 = m.userData.body.position.y; for (let i = 0; i < 30; i++) G.animate(m, { moving: false }, 0.05);
   ok(Math.abs(m.userData.body.position.y - y0) > 0.01, 'it floats and wanders');
   for (let i = 0; i < 60; i++) G.animate(m, { dead: true }, 0.05); ok(m.userData.wisp.fade < 0.1, 'and goes out when it dies'); }

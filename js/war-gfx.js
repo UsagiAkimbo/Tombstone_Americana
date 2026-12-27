@@ -18,6 +18,7 @@ const E = G.rx.east, Sx = G.rx.south, { roofAt, GABLE, CONE4, CONE8, HEMI, lamps
 const sat = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
 const TX = G.TEXSETS; if (TX) { TX.gettysburg = ['grass', 'redrock', 'leaf', 'road', 'mud']; TX.washington = ['grass', 'mud', 'leaf', 'road', 'cobble']; TX.wilderness = ['grass', 'redrock', 'leaf', 'road', 'mud']; TX.richmond = ['grass', 'redrock', 'leaf', 'road', 'cobble']; }
 const K = G.rx.kinds;
+const { Painted, tbox, rod, loc, barrel, crate, wheel, telegraph, fence, hash, STONE } = G.rx.kit;
 const MARBLE = 0xece6da, MARBLE2 = 0xd8d2c4, SANDSTONE = 0x9a4a3a, BRICKR = 0x8a4a36, STUCCO = 0xd8ccb4, SOOT = 0x2a2624;
 
 // ---------------- building kinds ----------------
@@ -98,19 +99,23 @@ K.ruin = (F, c) => {
 
 // ---------------- shared pieces ----------------
 const water = (col, spec, em, op) => new T.MeshPhongMaterial({ color: col, specular: spec, shininess: 60, emissive: em, transparent: true, opacity: op || 0.9 });
-const tent = (b, hf, x, z, a, col, big) => { const y = hf(x, z), s = big ? 1.8 : 1; b.geo(GABLE, x, y, z, 3.0 * s, 2.3 * s, 3.4 * s, col || 0xe0d8c0, a); };
+const tent = G.rx.georgia && G.rx.georgia.tent ? (b, hf, x, z, a, col, big) => G.rx.georgia.tent(b, hf, x, z, a, col || 0xe0d8c0, big)
+  : (b, hf, x, z, a, col, big) => { const y = hf(x, z), s = big ? 1.8 : 1; b.geo(GABLE, x, y, z, 3.0 * s, 2.3 * s, 3.4 * s, col || 0xe0d8c0, a); };
 const flagpole = (b, glow, hf, x, z, side) => {
-  const y = hf(x, z); b.cyl(x, y + 7, z, 0.14, 14, 0xd8d0c0, 6); b.cyl(x, y + 14.1, z, 0.3, 0.3, 0xc8a040, 6);
+  const y = hf(x, z); b.cyl(x, y + 7, z, 0.18, 14, 0xd8d0c0, 6, 0.09); b.cyl(x, y + 14.1, z, 0.22, 0.3, 0xc8a040, 6, 0.04); b.cyl(x, y + 0.25, z, 0.6, 0.5, 0x8a8478, 8, 0.45);
+  for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [0, -3.4]]) { rod(b, x, y + 9, z, x + dx, y + 0.05, z + dz, 0.04, 0x8a7a58); b.box(x + dx, y + 0.15, z + dz, 0.12, 0.32, 0.12, 0x5a4430); }
   if (side === 'union') { for (let i = 0; i < 7; i++) b.box(x + 2.2, y + 13.4 - i * 0.36, z, 4.2, 0.36, 0.06, i % 2 ? 0xf4efe2 : 0xc8302a); b.box(x + 1.2, y + 12.9, z + 0.02, 2.0, 1.4, 0.07, 0x24346e); }
   else { for (let i = 0; i < 3; i++) b.box(x + 2.2, y + 13.2 - i * 0.84, z, 4.2, 0.84, 0.06, i === 1 ? 0xf4efe2 : 0xb8302a); b.box(x + 1.2, y + 12.75, z + 0.02, 1.8, 1.7, 0.07, 0x2a3a7a); }
 };
-const cannon = (b, hf, x, z, a) => { const y = hf(x, z); b.cyl(x, y + 1.15, z, 0.24, 3.0, 0x2a2a2c, 8, 0.3); const ca = Math.cos(a), sa = Math.sin(a);
-  for (const s of [-1, 1]) b.cyl(x + ca * s * 0.7, y + 0.7, z - sa * s * 0.7, 0.7, 0.16, 0x4a3a2a, 10); b.box(x, y + 0.6, z, 0.5, 0.4, 2.6, 0x4a3a2a, a); };
-const wall = (b, hf, path, col) => { for (let i = 1; i < path.length; i++) { const [x0, z0] = path[i - 1], [x1, z1] = path[i], L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0), n = Math.ceil(L / 2);
-  for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; b.box(x, hf(x, z) + 0.45, z, 0.9, 0.9 + (k % 3) * 0.08, 2.1, col || 0x7a766c, a + (k % 2 ? 0.04 : -0.04)); } } };
+const cannon = (b, hf, x, z, a) => G.rx.kit.cannon(b, x, hf(x, z), z, a);
+// a fieldstone wall: two courses of tumbled stones and a capstone
+const wall = (b, hf, path, col) => { const base = new T.Color(col || 0x7a766c); for (let i = 1; i < path.length; i++) { const [x0, z0] = path[i - 1], [x1, z1] = path[i], L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0), n = Math.ceil(L / 2), seg = L / n;
+  for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = hf(x, z), tone = (q) => base.clone().multiplyScalar(0.8 + hash(x, q, z) * 0.45).getHex();
+    b.box(x, y + 0.24, z, 0.95, 0.56, seg + 0.06, tone(1), a + (k % 2 ? 0.04 : -0.04));
+    for (let q = 0; q < 2; q++) { const o = (q - 0.5) * seg * 0.5, hh = 0.36 + hash(x, q + 2, z) * 0.18; tbox(b, x + Math.sin(a) * o, y + 0.5 + hh / 2, z + Math.cos(a) * o, 0.68 + hash(z, q, x) * 0.2, hh, seg * 0.47, tone(q + 2), a, (hash(x, q + 4, z) - 0.5) * 0.3, (hash(z, q + 6, x) - 0.5) * 0.3); } } } };
 const rocks = (group, hf, r, pts, col) => instancer(group)(new T.DodecahedronGeometry(1, 0), new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), pts, (o, p, c) => {
   const s = p[2] || 0.6 + r() * 1.6; o.position.set(p[0], hf(p[0], p[1]) + s * 0.3, p[1]); o.scale.set(s * (1 + r() * 0.5), s * (0.6 + r() * 0.5), s * (1 + r() * 0.4)); o.rotation.set(r(), r() * 6, r()); const v = 0.8 + r() * 0.3; c.set(col || 0x6a6660); c.multiplyScalar(v); });
-const stones = (group, hf, r, pts, col) => { const g = new T.BoxGeometry(0.55, 0.9, 0.16); g.translate(0, 0.45, 0); instancer(group)(g, new T.MeshLambertMaterial({ color: 0xffffff }), pts, (o, p, c) => {
+const stones = (group, hf, r, pts, col) => { instancer(group)(STONE, new T.MeshLambertMaterial({ color: 0xffffff, vertexColors: true }), pts, (o, p, c) => {
   o.position.set(p[0], hf(p[0], p[1]) - 0.1, p[1]); o.rotation.set((r() - 0.5) * 0.06, p[2] || 0, 0); const v = 0.92 + r() * 0.08; c.set(col || 0xe8e4dc); c.multiplyScalar(v); }); };
 const shrubs = (group, hf, r, pts, cols) => instancer(group)(new T.IcosahedronGeometry(1, 0), vcol(G.windMatFor(0xffffff)), pts, (o, p, c) => {
   const s = 0.6 + r() * 0.9; o.position.set(p[0], hf(p[0], p[1]) + s * 0.3, p[1]); o.scale.set(s * 1.3, s * 0.8, s * 1.2); o.rotation.y = r() * 6; const k = cols[Math.floor(r() * cols.length)], v = 0.85 + r() * 0.3; c.setRGB(k[0] * v, k[1] * v, k[2] * v); });
@@ -144,7 +149,7 @@ function buildGettysburg(group, R) {
   const hf = R.height, r = D.rng(1863), map = 'gettysburg', cx = W.GB_CREEK, CAMP = W.GB_CAMP, LT = W.GB_LETTERMAN, EV = W.GB_EVERGREEN, DEN = W.GB_DEN, LRT = W.GB_LRT, BRT = W.GB_BRT, CULP = W.GB_CULP;
   G.STREETS.gettysburg = R.streets; G.SPLAT.gettysburg = gbSplat; G.ROADS.gettysburg = W.GB_ROADS.flatMap(P => P.slice(1).map((p, i) => [P[i], p]));
   G.buildTerrainFor(hf, gbCol, group, R.buildings, 1e5, map);
-  const b = new G.Builder(), glow = new G.Builder(), lights = { n: 0 };
+  const b = new Painted(), glow = new G.Builder(), lights = { n: 0 };
   for (const B of R.buildings) E.drawEast(B, b, glow, hf, r, lights, group);
   // Rock Creek and Plum Run
   const cp = []; for (let z = -330; z <= 330; z += 6) cp.push([cx(z), z]); ribbon(group, water(0x4a5a4a, 0x8a9a8a, 0x081008), cp, 4.2, () => W.GB_WATER.creek);
@@ -160,7 +165,9 @@ function buildGettysburg(group, R) {
   for (let i = 0; i < 3; i++) for (let j = 0; j < 5; j++) tent(b, hf, LT[0] - 24 + j * 12, LT[1] + 2 + i * 10, Math.PI / 2, 0xece6d4, true);
   { const [X, Z] = [LT[0] + 16, LT[1] - 12], y = hf(X, Z); b.box(X, y + 2.2, Z, 1.6, 4.4, 1.6, 0x3a3634); b.cyl(X, y + 5.6, Z, 1.2, 0.5, 0x8a6a3a, 12); for (let i = 0; i < 8; i++) b.cyl(X, y + 4.6 + i * 0.12, Z, 1.0, 0.06, 0xc87a3a, 12); b.geo(new T.TorusGeometry(1, 0.35, 6, 14), X, y + 6.4, Z, 1, 1, 1, 0xd0d4dc); glow.box(X, y + 6.4, Z, 0.5, 0.5, 0.5, 0x90e8ff); }
   // Cemetery Hill: the Soldiers' National Monument in its half circle of stones, the Evergreen graves
-  { const x = EV[0] + 4, z = EV[1] + 30, y = hf(x, z); b.box(x, y + 1, z, 5, 2, 5, 0xd8d2c4); b.box(x, y + 4.5, z, 2.6, 5, 2.6, MARBLE); b.cyl(x, y + 10, z, 0.9, 6, MARBLE, 10); b.box(x, y + 13.6, z, 0.8, 1.6, 0.6, 0xe8e4da);
+  { const x = EV[0] + 4, z = EV[1] + 30, y = hf(x, z); b.box(x, y + 1, z, 5, 2, 5, 0xd8d2c4); b.box(x, y + 4.5, z, 2.6, 5, 2.6, MARBLE); b.cyl(x, y + 10, z, 0.9, 6, MARBLE, 10); b.box(x, y + 13.6, z, 0.8, 1.6, 0.6, 0xe8e4da); b.box(x, y + 2.15, z, 5.6, 0.3, 5.6, 0xece6da); b.box(x, y + 7.15, z, 3.2, 0.34, 3.2, 0xece6da); b.box(x, y + 13.1, z, 2.0, 0.3, 2.0, 0xece6da); b.box(x, y + 14.65, z, 0.44, 0.46, 0.44, 0xe8e4da);
+    rod(b, x + 0.45, y + 14.2, z, x + 1.0, y + 15.3, z, 0.18, 0xe8e4da); b.geo(HEMI, x + 1.0, y + 15.3, z, 0.4, 0.14, 0.4, 0x6a7a5a);
+    for (const [dx, dz] of [[-1.9, -1.9], [1.9, -1.9], [-1.9, 1.9], [1.9, 1.9]]) { b.box(x + dx, y + 2.9, z + dz, 0.8, 1.2, 0.8, 0xd8d2c4); b.box(x + dx, y + 3.8, z + dz, 0.5, 0.7, 0.4, 0xb8b2a6); b.box(x + dx, y + 4.3, z + dz, 0.3, 0.32, 0.3, 0xb8b2a6); }
     const st = []; for (let ring = 0; ring < 5; ring++) for (let i = 0; i < 22; i++) { const a = Math.PI * (i / 21) + Math.PI, rr = 8 + ring * 2.4; st.push([x + Math.cos(a) * rr, z + Math.sin(a) * rr * -1, -a + Math.PI / 2]); } stones(group, hf, r, st);
     const ev = []; for (let i = 0; i < 70; i++) { const px = EV[0] - 18 + r() * 36, pz = EV[1] + 6 + r() * 20; if (!W.blocked(px, pz, 1, map) && Math.hypot(px - x, pz - z) > 14) ev.push([px, pz, r() * 0.3]); } stones(group, hf, r, ev, 0xb8b4aa); }
   // guns along Cemetery Ridge behind the stone wall and the Angle; guns on Little Round Top and Seminary Ridge
@@ -177,7 +184,7 @@ function buildGettysburg(group, R) {
   for (let i = 0; i < 40; i++) { const a = r() * 6.28, d = r() * 30; bould.push([CULP[0] + Math.cos(a) * d, CULP[1] + Math.sin(a) * d, 0.6 + r() * 1.4]); }
   rocks(group, hf, r, bould.filter(p => !W.blocked(p[0], p[1], 2, map)), 0x5e5c58);
   // the photographer's wagon tipped among the rocks, and a sharpshooter's stone wall in the den
-  { const x = DEN[0] + 22, z = DEN[1] - 30, y = hf(x, z); b.box(x, y + 1.2, z, 2.2, 1.6, 3.6, 0x2a2a2a, 0.6, 0.3); b.cyl(x + 1.4, y + 0.6, z - 1, 0.6, 0.12, 0x4a3a2a, 10); }
+  { const x = DEN[0] + 22, z = DEN[1] - 30, y = hf(x, z); b.box(x, y + 1.2, z, 2.2, 1.6, 3.6, 0x2a2a2a, 0.6, 0.3); b.box(x, y + 2.1, z, 2.4, 0.2, 3.8, 0xd8d0b8, 0.6, 0.3); wheel(b, x + 1.4, y + 0.6, z - 1, 0.7, 0.6, 0x5a3a24); wheel(b, x - 0.5, y + 0.6, z + 1.3, 0.7, 0.6, 0x5a3a24); tbox(b, x + 2.2, y + 0.12, z + 1.5, 1.2, 0.14, 1.2, 0x4a3626, 1.3); crate(b, x + 2.4, y + 0.3, z - 0.4, 0.7, 0.5, 0.6, 0x8a6a40, 0.9); }
   wall(b, hf, [[DEN[0] + 2, DEN[1] + 6], [DEN[0] + 8, DEN[1] + 8]], 0x6a6660);
   // the town: lamps round the Diamond, a hitching rail
   const m = b.mesh(); m.castShadow = true; m.receiveShadow = true; group.add(m);
@@ -215,7 +222,7 @@ function buildWashington(group, R) {
   const hf = R.height, r = D.rng(1876), map = 'washington', pz = W.DC_RIVER, BR = W.DC_BRIDGE, ARL = W.DC_ARL, CAP = W.DC_CAP, MON = W.DC_MON;
   G.STREETS.washington = W.DC_STREETS; G.SPLAT.washington = dcSplat; G.ROADS.washington = [];
   G.buildTerrainFor(hf, dcCol, group, R.buildings, 1e5, map);
-  const b = new G.Builder(), glow = new G.Builder(), lights = { n: 0 };
+  const b = new Painted(), glow = new G.Builder(), lights = { n: 0 };
   for (const B of R.buildings) E.drawEast(B, b, glow, hf, r, lights, group);
   const rp = []; for (let x = -340; x <= 340; x += 6) rp.push([x, pz(x)]); ribbon(group, water(0x5a6a6a, 0x9aaaaa, 0x0a1010), rp, 25, () => W.DC_WATER.river);
   // the Long Bridge on its piers, the railroad running over it to Virginia
@@ -273,7 +280,7 @@ function buildWilderness(group, R) {
   const hf = R.height, r = D.rng(1864), map = 'wilderness', rz = W.WD_RAPIDAN, CAMP = W.WD_CAMP, A = W.WD_ANGLE, B = W.WD_BURN, SP = W.WD_SPOTSY;
   G.STREETS.wilderness = R.streets; G.SPLAT.wilderness = wdSplat; G.ROADS.wilderness = WD_ROADS().flatMap(P => P.slice(1).map((p, i) => [P[i], p]));
   G.buildTerrainFor(hf, wdCol, group, R.buildings, 1e5, map);
-  const b = new G.Builder(), glow = new G.Builder(), lights = { n: 0 };
+  const b = new Painted(), glow = new G.Builder(), lights = { n: 0 };
   for (const Bd of R.buildings) E.drawEast(Bd, b, glow, hf, r, lights, group);
   const rp = []; for (let x = -340; x <= 340; x += 6) rp.push([x, rz(x)]); ribbon(group, water(0x5a5038, 0x9a9a88, 0x100c06), rp, 20, () => W.WD_WATER.river);
   const runp = []; for (let z = rz(0) + 10; z <= -60; z += 5) runp.push([W.WD_RUN(z), z]); ribbon(group, water(0x4a4a34, 0x8a8a7a, 0x0a0a06), runp, 2.2, (x, z) => hf(x, z) + 0.2);
@@ -288,12 +295,13 @@ function buildWilderness(group, R) {
   for (let i = 1; i < works.length; i++) { const [x0, z0] = works[i - 1], [x1, z1] = works[i], L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0), n = Math.ceil(L / 3);
     for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = hf(x, z); b.box(x, y + 0.7, z, 3.6, 1.6, 3.2, 0x7a4a30, a); b.box(x + Math.cos(a) * 1.6, y + 1.1, z - Math.sin(a) * 1.6, 0.4, 1.4, 3.2, 0x5a4430, a);
       if (k % 3 === 0) b.box(x - Math.cos(a) * 2.5, y + 0.6, z + Math.sin(a) * 2.5, 3.2, 1.2, 1.2, 0x7a4a30, a + Math.PI / 2); } }
-  { const y = hf(A[0] - 6, A[1] + 4); b.cyl(A[0] - 6, y + 0.8, A[1] + 4, 0.9, 1.6, 0x5a4a3a, 9); }
+  { const y = hf(A[0] - 6, A[1] + 4); barrel(b, A[0] - 6, y + 0.8, A[1] + 4, 0.9, 1.6, 0x6e5034); }
   // Chancellorsville and the tavern are ruins; chimneys stand alone in the thickets where farms burned
-  for (const [x, z] of [[-90, 120], [190, -150], [-230, -20], [80, 120], [-200, 180]]) { const y = hf(x, z); b.box(x, y + 3.2, z, 1.8, 6.4, 1.6, 0x7a3a2a); b.box(x, y + 6.6, z, 1.2, 0.5, 1.0, 0x6a3020); }
+  for (const [x, z] of [[-90, 120], [190, -150], [-230, -20], [80, 120], [-200, 180]]) { const y = hf(x, z); b.box(x, y + 3.2, z, 1.8, 6.4, 1.6, 0x7a3a2a); b.box(x, y + 6.6, z, 1.2, 0.5, 1.0, 0x6a3020); b.box(x, y + 0.9, z, 2.8, 1.8, 1.9, 0x6a362a); b.box(x, y + 0.7, z + 0.96, 1.2, 1.2, 0.06, 0x140c08); b.box(x, y + 1.45, z + 1.0, 1.7, 0.22, 0.16, 0x8a8478);
+    for (let i = 0; i < 4; i++) tbox(b, x + (i % 2 ? 1 : -1) * (1.7 + i * 0.3), y + 0.16, z + (i < 2 ? 0.7 : -0.6), 0.7, 0.32, 0.42, 0x8a4430, i * 1.3, 0.2); tbox(b, x + 0.45, y + 7.05, z, 0.5, 0.5, 1.0, 0x6a3020, 0, 0, 0.2); }
   // the burning woods: charred snags, glowing embers in the leaf litter that never go out
   const snags = []; for (let i = 0; i < 160; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * B[2], x = B[0] + Math.cos(a) * d, z = B[1] + Math.sin(a) * d; if (!W.blocked(x, z, 1, map) && roadD(x, z, WD_ROADS()) > 3) snags.push([x, z]); }
-  for (const [x, z] of snags) { const y = hf(x, z), hh = 2 + r() * 6; b.cyl(x, y + hh / 2, z, 0.22, hh, SOOT, 5, 0.3); if (r() < 0.4) b.box(x + 0.5, y + hh * 0.7, z, 1.4, 0.14, 0.14, SOOT, r() * 6, 0, 0.5); if (r() < 0.6) glow.box(x + (r() - 0.5) * 2, y + 0.06, z + (r() - 0.5) * 2, 0.5 + r() * 0.7, 0.08, 0.4 + r() * 0.6, r() < 0.5 ? 0xff6020 : 0xffa040, r() * 3); }
+  for (const [x, z] of snags) { const y = hf(x, z), hh = 2 + r() * 6; b.cyl(x, y + hh / 2, z, 0.22, hh, SOOT, 5, 0.3); if (r() < 0.4) { const a = r() * 6, dx = Math.cos(a) * 1.1, dz = Math.sin(a) * 1.1; rod(b, x, y + hh * 0.6, z, x + dx, y + hh * 0.82, z + dz, 0.12, SOOT); rod(b, x, y + hh * 0.42, z, x - dx * 0.6, y + hh * 0.55, z - dz * 0.6, 0.09, SOOT); } if (r() < 0.6) glow.box(x + (r() - 0.5) * 2, y + 0.06, z + (r() - 0.5) * 2, 0.5 + r() * 0.7, 0.08, 0.4 + r() * 0.6, r() < 0.5 ? 0xff6020 : 0xffa040, r() * 3); }
   const m = b.mesh(); m.castShadow = true; m.receiveShadow = true; group.add(m);
   group.add(glow.mesh(G.glowMat));
   const lp = []; for (let x = SP[0] - 50; x <= SP[0] + 70; x += 20) lp.push([x, SP[1] - 9.5], [x, SP[1] + 9.5]); lp.push([CAMP[0] - 4, CAMP[1] - 10], [W.WD_TAVERN[0] + 8, W.WD_TAVERN[1] + 6]);
@@ -329,7 +337,7 @@ function buildRichmond(group, R) {
   const hf = R.height, r = D.rng(1865), map = 'richmond', jz = W.RIC_RIVER, BL = W.RIC_BELLE, TR = W.RIC_TRED, H = W.RIC_HOLLY, CS = W.RIC_CAPSQ;
   G.STREETS.richmond = W.RIC_STREETS; G.SPLAT.richmond = ricSplat; G.ROADS.richmond = [];
   G.buildTerrainFor(hf, ricCol, group, R.buildings, 1e5, map);
-  const b = new G.Builder(), glow = new G.Builder(), lights = { n: 0 };
+  const b = new Painted(), glow = new G.Builder(), lights = { n: 0 };
   for (const Bd of R.buildings) E.drawEast(Bd, b, glow, hf, r, lights, group);
   const rp = []; for (let x = -340; x <= 340; x += 6) rp.push([x, jz(x)]); ribbon(group, water(0x5a5a48, 0x9a9a88, 0x0c0a06), rp, 25, () => W.RIC_WATER.river);
   const cp = []; for (let x = -230; x <= 230; x += 6) cp.push([x, W.RIC_CANAL_Z]); ribbon(group, water(0x4a5040, 0x8a9a8a, 0x080c06), cp, 2.6, () => W.RIC_WATER.canal);
@@ -339,10 +347,14 @@ function buildRichmond(group, R) {
   { const x = BL[0] - 30; for (let z = 180; z < BL[1]; z += 2.2) b.box(x, Math.max(hf(x, z), W.RIC_WATER.river) + 0.4, z, 4, 0.25, 2.2, 0x6a5a48); for (let z = 186; z < BL[1]; z += 10) b.box(x, 0, z, 3, 3, 0.8, 0x7a7466); }
   for (let i = 0; i < 18; i++) { const a = r() * 6.28, d = r() * (BL[2] - 6); tent(b, hf, BL[0] + Math.cos(a) * d, BL[1] + Math.sin(a) * d, r() * 6, 0x9a9484); }
   // Capitol Square: the Washington monument, a horseman on a tall plinth with the Virginians round it
-  { const x = CS[0] - 22, z = CS[1] + 14, y = hf(x, z); b.box(x, y + 1.5, z, 8, 3, 8, 0xc8c0b0); b.cyl(x, y + 5, z, 3, 4, 0xd0c8b8, 8); b.box(x, y + 8.6, z, 1.4, 2.0, 3.4, 0x3a4a40); b.box(x, y + 10.4, z + 0.6, 0.8, 1.8, 0.8, 0x3a4a40);
-    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; b.box(x + Math.cos(a) * 3.6, y + 4.2, z + Math.sin(a) * 3.6, 0.7, 1.6, 0.7, 0x3a4a40); } }
+  { const x = CS[0] - 22, z = CS[1] + 14, y = hf(x, z); b.box(x, y + 1.5, z, 8, 3, 8, 0xc8c0b0); b.cyl(x, y + 5, z, 3, 4, 0xd0c8b8, 8); b.box(x, y + 3.15, z, 8.6, 0.3, 8.6, 0xe8e2d4); b.box(x, y + 7.2, z, 4.0, 0.4, 5.4, 0xe8e2d4);
+    { const br = 0x4a6050, dk = 0x2e3a30; tbox(b, x, y + 9.3, z, 1.2, 1.2, 3.0, br); tbox(b, x, y + 10.2, z + 1.6, 0.6, 1.5, 0.75, br, 0, 0.55); tbox(b, x, y + 10.8, z + 2.2, 0.46, 0.5, 1.0, br, 0, 0.4);
+      for (const s of [-0.42, 0.42]) { rod(b, x + s, y + 8.9, z - 1.2, x + s, y + 7.4, z - 1.45, 0.32, br); rod(b, x + s, y + 8.9, z + 1.2, x + s, y + 7.4, z + 1.2 + s, 0.3, br); }
+      rod(b, x, y + 9.6, z - 1.5, x, y + 8.2, z - 2.3, 0.34, dk); tbox(b, x, y + 10.5, z, 0.8, 1.2, 0.55, br); tbox(b, x, y + 10.3, z - 0.4, 0.9, 1.2, 0.14, dk, 0, 0.3); b.box(x, y + 11.32, z, 0.44, 0.44, 0.44, br); b.box(x, y + 11.6, z, 0.9, 0.12, 0.46, dk); rod(b, x + 0.45, y + 10.8, z, x + 0.9, y + 11.4, z + 0.9, 0.2, br); }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; const px = x + Math.cos(a) * 3.6, pz = z + Math.sin(a) * 3.6; b.box(px, y + 3.9, pz, 0.42, 1.2, 0.34, 0x3a4a40); b.box(px, y + 4.9, pz, 0.7, 0.9, 0.46, 0x4a6050); b.box(px, y + 5.55, pz, 0.34, 0.4, 0.34, 0x4a6050); b.box(px, y + 5.8, pz, 0.58, 0.1, 0.58, 0x2e3a30); } }
   // Hollywood: the granite pyramid for the soldiers' dead, iron-fenced plots and stones on the bluffs
-  { const x = H[0] + 6, z = H[1] + 10, y = hf(x, z); for (let i = 0; i < 9; i++) { const s = 16 - i * 1.8; b.box(x, y + 1.0 + i * 2.0, z, s, 2.0, s, i % 2 ? 0x7a7670 : 0x86827a, (r() - 0.5) * 0.02); } b.box(x, y + 19, z, 0.8, 1.4, 0.8, 0x6a6660); }
+  { const x = H[0] + 6, z = H[1] + 10, y = hf(x, z); for (let i = 0; i < 9; i++) { const s = 16 - i * 1.8; b.box(x, y + 1.0 + i * 2.0, z, s - 0.2, 2.0, s - 0.2, i % 2 ? 0x7a7670 : 0x86827a, (r() - 0.5) * 0.02);
+      for (let k = 0; k < Math.floor(s / 2.2); k++) for (const t of [-1, 1]) { const o = -s / 2 + 1.1 + k * 2.2 + (i % 2) * 0.5, tone = [0x8e8a82, 0x726e68, 0x9a968c][(i + k) % 3]; b.box(x + o, y + 1.0 + i * 2.0, z + t * (s / 2 - 0.1), 1.9, 1.75, 0.3, tone); b.box(x + t * (s / 2 - 0.1), y + 1.0 + i * 2.0, z + o, 0.3, 1.75, 1.9, tone); } } b.box(x, y + 19, z, 0.8, 1.4, 0.8, 0x6a6660); }
   const st = []; for (let i = 0; i < 220; i++) { const a = r() * 6.28, d = 4 + Math.sqrt(r()) * (H[2] - 4), x = H[0] + Math.cos(a) * d, z = H[1] + Math.sin(a) * d; if (!W.blocked(x, z, 0.8, map) && Math.hypot(x - H[0] - 6, z - H[1] - 10) > 12) st.push([x, z, r() * 0.4]); }
   stones(group, hf, r, st, 0xc8c4bc);
   for (let i = 0; i < 12; i++) { const a = r() * 6.28, d = 8 + r() * (H[2] - 10); Sx.tomb(b, hf, H[0] + Math.cos(a) * d, H[1] + Math.sin(a) * d, r() * 6.28, r, i < 3); }

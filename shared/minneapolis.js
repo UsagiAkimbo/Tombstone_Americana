@@ -66,7 +66,7 @@ const NPCS = [
     hello: 'One ledger from New York to the Territories. Your vault is waiting, exactly as you left it.' },
   { id: 'mpls_exch', n: 'Mr. Cyrus Whitcomb', t: 'Chamber of Commerce', x: 60, z: 116, ry: Math.PI, col: 0x3a2a2a, hat: 0x1a1414, look: 'tophat', quest: true, lvl: 30,
     hello: 'Wheat, flour, lumber, and everything else in the world. The board here shows every listing in America.' },
-  { id: 'mpls_inn', n: 'Mrs. Astrid Nygaard', t: 'Nicollet House', x: -80, z: 75, ry: Math.PI, col: 0x6a2a3a, hat: null, vendor: true, quest: true, lvl: 30,
+  { id: 'mpls_inn', sex: 'f', n: 'Mrs. Astrid Nygaard', t: 'Nicollet House', x: -80, z: 75, ry: Math.PI, col: 0x6a2a3a, hat: null, vendor: true, quest: true, lvl: 30,
     hello: 'The Nicollet House. Walleye, wild rice, venison and a feather bed. The best rooms look out on the falls.' },
   { id: 'mpls_post', n: 'Gunnar Thorsen', t: 'Postmaster', x: -20, z: 117, ry: Math.PI, col: 0x3a3a4a, hat: 0x22222a, lvl: 30, talk: 'Letters by every train. The box is out front of the opera house.' },
   { id: 'mpls_station', n: 'Bjorn Halvorsen', t: 'Union Depot', x: -196, z: 96, ry: -Math.PI / 2, col: 0x2d3e5a, hat: 0x1a2436, quest: true, lvl: 30,
@@ -79,14 +79,14 @@ const NPCS = [
     hello: 'Every log that comes down the river stops at my boom and gets sorted by its mark. Lately some of my boom men sort them into their own pockets.' },
   { id: 'mpls_engineer', n: 'Franklin Cooke', t: 'Falls Engineer', x: -10, z: 56, ry: Math.PI, col: 0x3a3a3a, hat: 0x2a2a2a, quest: true, lvl: 30,
     hello: 'Six years ago a tunnel under Hennepin Island caved in and the river nearly took the falls with it. We patched it with an apron and a wall. Something came up out of that tunnel before we sealed it.' },
-  { id: 'mpls_newsboy', n: 'Sven the Newsboy', t: 'Minneapolis Tribune', x: 0, z: 80, ry: 0, col: 0x5a4a3a, hat: 0x3a3028, look: 'cap', amb: 1, lvl: 5, talk: 'Extra! Wheat at a dollar ten! Drowned men walking on Nicollet Island! Read all about it!' },
+  { id: 'mpls_newsboy', child: true, n: 'Sven the Newsboy', t: 'Minneapolis Tribune', x: 0, z: 80, ry: 0, col: 0x5a4a3a, hat: 0x3a3028, look: 'cap', amb: 1, lvl: 5, talk: 'Extra! Wheat at a dollar ten! Drowned men walking on Nicollet Island! Read all about it!' },
   // trades at Mechanics' Hall
   { id: 'mpls_smith', n: 'Erik Solberg', t: 'Millwright, teaches Smithing', x: -112, z: 149, ry: Math.PI, col: 0x3a2a22, hat: null, lvl: 30, hello: 'Every mill shaft on the river came out of a shop like mine. Want to learn?' },
   { id: 'mpls_tanner', n: 'Karl Weber', t: 'Harness Maker, teaches Leatherworking', x: -104, z: 149, ry: Math.PI, col: 0x6a4a30, hat: 0x2a2018, lvl: 30, hello: 'Belts for the mills, harness for the teams. Sit, I\'ll show you.' },
-  { id: 'mpls_tailor', n: 'Mrs. Hanna Lind', t: 'Dressmaker, teaches Tailoring', x: -96, z: 149, ry: Math.PI, col: 0x5a3a5a, hat: null, lvl: 30, hello: 'Flour sacking makes a fine apron. Silk makes a finer dress. I sew both.' },
+  { id: 'mpls_tailor', sex: 'f', n: 'Mrs. Hanna Lind', t: 'Dressmaker, teaches Tailoring', x: -96, z: 149, ry: Math.PI, col: 0x5a3a5a, hat: null, lvl: 30, hello: 'Flour sacking makes a fine apron. Silk makes a finer dress. I sew both.' },
   { id: 'mpls_apoth', n: 'Dr. Oskar Lund', t: 'Chemist, teaches Tonic Brewing', x: -88, z: 149, ry: Math.PI, col: 0x2a3a2a, hat: 0x1a1a1a, look: 'tophat', lvl: 30, hello: 'Something for the lungs. Every miller breathes flour all day.' },
   { id: 'mpls_xsmith', n: 'Master Ivar Nesheim', t: 'Expert Smithing, plans', x: -120, z: 128, ry: Math.PI / 2, col: 0x2a2018, hat: null, lvl: 30, hello: 'Master work. Show me you\'ve earned it.' },
-  { id: 'mpls_xleather', n: 'Mme. Lisette Duval', t: 'Expert Leatherworking and Tailoring, patterns', x: -80, z: 128, ry: -Math.PI / 2, col: 0x4a2a3a, hat: null, lvl: 30, hello: 'Patterns from Paris and Chicago. For experts only.' },
+  { id: 'mpls_xleather', sex: 'f', n: 'Mme. Lisette Duval', t: 'Expert Leatherworking and Tailoring, patterns', x: -80, z: 128, ry: -Math.PI / 2, col: 0x4a2a3a, hat: null, lvl: 30, hello: 'Patterns from Paris and Chicago. For experts only.' },
   { id: 'mpls_livery', n: 'Lars Gundersen', t: 'Livery', x: -140, z: 149, ry: Math.PI, col: 0x5a4030, hat: 0x7a6040, lvl: 30, hello: 'Mill teams, carriage horses and a few that can still outrun the train to Anoka.' },
   // the police
   { id: 'mpls_guard1', n: 'Minneapolis Policeman', t: 'City Police', x: -36, z: 50, ry: Math.PI, col: 0x22304a, hat: 0x141a2a, look: 'cap', lvl: 35, talk: 'Over the bridge is Nicollet Island and old St. Anthony. Don\'t stop on the island after dark.' },
@@ -190,7 +190,7 @@ W.defineRegion({
 });
 if (D.addShop) {
   D.addShop('gun_mpls', { npc: 'mpls_gun', map: MP, kind: 'gun', x: 100, z: 76, face: -1, wl: [10, 12, 14], al: [11, 13], n: 'Haakon Rud', t: 'Gunsmith', col: 0x2a2220, hat: 0x1a1414 });
-  D.addShop('out_mpls', { npc: 'mpls_out', map: MP, kind: 'outfit', x: 112, z: 76, face: -1, al: [10, 12, 14], n: 'Elsa Brun', t: 'Outfitter', col: 0x4a2a3a, hat: 0x2a1a24 });
+  D.addShop('out_mpls', { npc: 'mpls_out', sex: 'f', map: MP, kind: 'outfit', x: 112, z: 76, face: -1, al: [10, 12, 14], n: 'Elsa Brun', t: 'Outfitter', col: 0x4a2a3a, hat: 0x2a1a24 });
 }
 if (D.ACH_BY) {
   const add = (a) => { const A = { id: a[0], cat: a[1], n: a[2], d: a[3], pts: a[4], need: a[5], how: a[6] }; D.ACH.push(A); D.ACH_BY[A.id] = A; D.ACH_TOTAL += A.pts; };

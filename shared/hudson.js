@@ -99,34 +99,34 @@ const NPCS = [
     hello: 'Van Allen Dry Goods: tonics, coffee, rope and good advice. I buy what you carry in, too, even the rat tails.' },
   { id: 'alb_lock', n: 'Patrick Rourke', t: 'Lock Keeper', x: 8, z: -262, ry: Math.PI, col: 0x3a4a3a, hat: 0x2a2a20, quest: true, lvl: 15,
     hello: 'Three hundred and sixty miles of ditch from Buffalo to here, and every inch of it ends at my lock. So does every boatman with a grudge.' },
-  { id: 'alb_doc', n: 'Dr. Elspeth Rowan', t: 'Physician', x: -46, z: -210, ry: Math.PI, col: 0x3a2a3a, hat: null, quest: true, lvl: 15,
+  { id: 'alb_doc', sex: 'f', n: 'Dr. Elspeth Rowan', t: 'Physician', x: -46, z: -210, ry: Math.PI, col: 0x3a2a3a, hat: null, quest: true, lvl: 15,
     hello: 'Folk come out of the Pine Bush with bites that won\'t close and stories that won\'t stop. I treat the bites. The stories I write down.' },
   { id: 'alb_station', n: 'Silas Vedder', t: 'Stationmaster', x: 26, z: -154, ry: Math.PI / 2, col: 0x2d3e5a, hat: 0x1a2436, quest: true, lvl: 20,
     hello: 'Albany Union Depot. The Hudson River line runs south to New York, and from there the trunk line goes all the way west.' },
-  { id: 'alb_post', n: 'Agnes Pruyn', t: 'Postmistress', x: -29.5, z: -207.5, ry: Math.PI, col: 0x4a3a4a, hat: null, lvl: 15,
+  { id: 'alb_post', sex: 'f', n: 'Agnes Pruyn', t: 'Postmistress', x: -29.5, z: -207.5, ry: Math.PI, col: 0x4a3a4a, hat: null, lvl: 15,
     talk: 'Letters for the city go down on the night boat. The box is out front.' },
   { id: 'alb_guard1', n: 'Albany Patrolman', t: 'Albany Police', x: -84, z: -259, ry: Math.PI, col: 0x22304a, hat: 0x141a2a, look: 'cap', lvl: 20, talk: 'West along the towpath is canal boy country. They pick pockets in the morning and heads in the afternoon.' },
   { id: 'alb_guard2', n: 'Albany Patrolman', t: 'Albany Police', x: -126, z: -190, ry: -Math.PI / 2, col: 0x22304a, hat: 0x141a2a, look: 'cap', lvl: 20, talk: 'Past the Capitol is the Pine Bush. Sand and scrub pine for miles, and lights in it at night that nobody can explain.' },
-  { id: 'alb_news', n: 'Mickey Flynn', t: 'Newsboy', x: -12, z: -222, ry: 0, col: 0x5a5a6a, hat: 0x3a3a44, look: 'cap', amb: 1, lvl: 3, talk: 'Argus! Capitol costs another million! Witch seen in the Pine Bush! Read all about it!' },
+  { id: 'alb_news', child: true, n: 'Mickey Flynn', t: 'Newsboy', x: -12, z: -222, ry: 0, col: 0x5a5a6a, hat: 0x3a3a44, look: 'cap', amb: 1, lvl: 3, talk: 'Argus! Capitol costs another million! Witch seen in the Pine Bush! Read all about it!' },
   { id: 'alb_mason', n: 'Giuseppe Moretti', t: 'Stonemason', x: -76, z: -200, ry: -Math.PI / 2, col: 0x8a7a6a, hat: 0xd0c8b0, amb: 1, lvl: 5, talk: 'Twelve years on this Capitol and they keep changing the architect. My grandchildren will finish the roof.' },
   // Catskill Landing
-  { id: 'cat_inn', n: 'Greta Schermerhorn', t: 'The Half Moon Inn', x: 30, z: 17.5, ry: Math.PI, col: 0x6a3a3a, hat: 0xd8d0c0, look: 'bonnet', vendor: true, quest: true, lvl: 20,
+  { id: 'cat_inn', sex: 'f', n: 'Greta Schermerhorn', t: 'The Half Moon Inn', x: 30, z: 17.5, ry: Math.PI, col: 0x6a3a3a, hat: 0xd8d0c0, look: 'bonnet', vendor: true, quest: true, lvl: 20,
     hello: 'Welcome to the Half Moon. Sit, eat. Supper is pea soup and the gossip is free.' },
   { id: 'cat_farmer', n: 'Pieter Brinckerhoff', t: 'Farmer', x: 6, z: 16.5, ry: Math.PI, col: 0x4a5a3a, hat: 0x6a5a3a, look: 'straw', quest: true, lvl: 15,
     hello: 'My grandfather\'s grandfather cleared this land. I\'ll be hanged before I let a flock of blackbirds have it.' },
   { id: 'cat_guide', n: 'Natty Cole', t: 'Mountain Guide', x: -4, z: 22, ry: Math.PI / 2, col: 0x5a4a30, hat: 0x6a4a2a, look: 'furcap', quest: true, lvl: 20,
     hello: 'I take city folk up to the Mountain House and bring most of them back. When it thunders up there on a clear day, I stay home.' },
   { id: 'cat_smith', n: 'Willem Dekker', t: 'Smith, teaches Smithing', x: 54, z: 21.5, ry: 0, col: 0x3a2a22, hat: null, lvl: 15, hello: 'Iron from the Adirondacks and coal from Pennsylvania. Want to learn the hammer?' },
-  { id: 'cat_tanner', n: 'Anneke Hasbrouck', t: 'Tanner, teaches Leatherworking', x: 38, z: 21.5, ry: 0, col: 0x6a4a30, hat: null, look: 'bonnet', lvl: 15, hello: 'Catamount hide makes the finest boots on the river. Hemlock bark tans it. Want to learn?' },
-  { id: 'cat_tailor', n: 'Josephine Leroux', t: 'Seamstress, teaches Tailoring', x: 24, z: 21.5, ry: 0, col: 0x5a3a5a, hat: null, lvl: 15, hello: 'Linen from the valley farms. City cut, country prices.' },
-  { id: 'cat_apoth', n: 'Old Mother Blauvelt', t: 'Herb Woman, teaches Tonic Brewing', x: -14, z: 17.5, ry: Math.PI, col: 0x3a3a2a, hat: null, look: 'rebozo', lvl: 15, hello: 'Sage, ginseng, a little ghostbloom when the moon is right. Sit down and learn something useful.' },
+  { id: 'cat_tanner', sex: 'f', n: 'Anneke Hasbrouck', t: 'Tanner, teaches Leatherworking', x: 38, z: 21.5, ry: 0, col: 0x6a4a30, hat: null, look: 'bonnet', lvl: 15, hello: 'Catamount hide makes the finest boots on the river. Hemlock bark tans it. Want to learn?' },
+  { id: 'cat_tailor', sex: 'f', n: 'Josephine Leroux', t: 'Seamstress, teaches Tailoring', x: 24, z: 21.5, ry: 0, col: 0x5a3a5a, hat: null, lvl: 15, hello: 'Linen from the valley farms. City cut, country prices.' },
+  { id: 'cat_apoth', sex: 'f', n: 'Old Mother Blauvelt', t: 'Herb Woman, teaches Tonic Brewing', x: -14, z: 17.5, ry: Math.PI, col: 0x3a3a2a, hat: null, look: 'rebozo', lvl: 15, hello: 'Sage, ginseng, a little ghostbloom when the moon is right. Sit down and learn something useful.' },
   { id: 'cat_livery', n: 'Jacob Hoes', t: 'Livery', x: 8, z: 21.5, ry: 0, col: 0x5a4030, hat: 0x7a6040, lvl: 15, hello: 'Good Dutch horses. Strong, slow to spook, and they know the river road in the dark.' },
   { id: 'cat_guard', n: 'Landing Watchman', t: 'Catskill Landing', x: -26, z: 19, ry: -Math.PI / 2, col: 0x4a4a3a, hat: 0x2a2a22, lvl: 20, talk: 'Up the Clove are catamounts. Up past them, nobody goes after dark.' },
   { id: 'cat_fiddler', n: 'Dirck the Fiddler', t: 'Musician', x: 18, z: 21, ry: Math.PI / 2, col: 0x6a5a3a, hat: 0x3a2a1a, amb: 1, lvl: 3, talk: 'Requests? I know three reels and a hymn. The hymn is mostly for the funerals.' },
   // Sleepy Hollow
   { id: 'sh_parson', n: 'Dominie Abraham Van Tassel', t: 'Old Dutch Church', x: -51, z: 214, ry: Math.PI / 2, col: 0x1e1e22, hat: 0x111114, look: 'tophat', quest: true, lvl: 20,
     hello: 'This church has stood since before the Revolution. The burying ground behind it has been quiet for most of that time. Most of it.' },
-  { id: 'sh_katrina', n: 'Katrina Van Brunt', t: 'Van Tassel Farm', x: -14, z: 190.5, ry: Math.PI, col: 0x6a3a4a, hat: 0xe0d8c8, look: 'bonnet', quest: true, lvl: 15,
+  { id: 'sh_katrina', sex: 'f', n: 'Katrina Van Brunt', t: 'Van Tassel Farm', x: -14, z: 190.5, ry: Math.PI, col: 0x6a3a4a, hat: 0xe0d8c8, look: 'bonnet', quest: true, lvl: 15,
     hello: 'My husband would have run those straw men off himself, once. Now he just tells the story of the schoolmaster again.' },
   { id: 'sh_ripper', n: 'Hans Van Ripper', t: 'Farmer', x: 16, z: 201, ry: 0, col: 0x5a4a3a, hat: 0x3a3022, look: 'straw', quest: true, lvl: 15,
     hello: 'Lent a schoolmaster my best saddle once. Never saw it, or him, again. I don\'t lend saddles anymore.' },
@@ -135,11 +135,11 @@ const NPCS = [
   { id: 'sh_constable', n: 'Constable Jan Acker', t: 'Sleepy Hollow', x: -4, z: 232, ry: 0, col: 0x3a3a2a, hat: 0x2a2a1e, lvl: 20, talk: 'South is the bridge over the Pocantico. Folk cross it at a run after dark, and they\'re right to.' },
 ];
 const TRAINERS = [
-  { id: 'alb_mentor', n: 'Professor Lydia Ashgrove', t: 'Mentor of Every Calling', x: -12, z: -208, ry: Math.PI, col: 0x3a3048, hat: 0x1a1428, lvl: 25,
+  { id: 'alb_mentor', sex: 'f', n: 'Professor Lydia Ashgrove', t: 'Mentor of Every Calling', x: -12, z: -208, ry: Math.PI, col: 0x3a3048, hat: 0x1a1428, lvl: 25,
     hello: 'Wardens, Gunslingers, Lamplighters, Hexers, Drifters: I taught at the Academy before the sky went red. Show me what you know, and I\'ll show you what comes next.' },
   { id: 'cat_mentor', n: 'Sergeant Hal Bogardus', t: 'Mentor of Every Calling', x: 4, z: 22, ry: -Math.PI / 2, col: 0x3a3a2a, hat: 0x22221a, lvl: 25,
     hello: 'Fought at Gettysburg, trained riders ever since. Whatever your Calling, I can teach you the next part.' },
-  { id: 'sh_mentor', n: 'Mrs. Clementine Hardenbrook', t: 'Mentor of Every Calling', x: -4, z: 190.5, ry: Math.PI, col: 0x4a2a3a, hat: null, look: 'bonnet', lvl: 25,
+  { id: 'sh_mentor', sex: 'f', n: 'Mrs. Clementine Hardenbrook', t: 'Mentor of Every Calling', x: -4, z: 190.5, ry: Math.PI, col: 0x4a2a3a, hat: null, look: 'bonnet', lvl: 25,
     hello: 'I was a schoolteacher here. Now I teach other things. Sit.' },
 ];
 
@@ -149,7 +149,7 @@ const MOBS = {
   canalboy: { n: 'Canal Boy', kind: 'human', lvl: [2, 3], model: 'human', col: 0x4a4030, hat: 0x3a3a3a, kerchief: 0x6a2a20, speed: 1.0, atk: 2.0, social: 10, aggro: 9 },
   pinewolf: { n: 'Pine Bush Wolf', kind: 'beast', lvl: [3, 4], model: 'wolf', col: 0x6a645a, speed: 1.12, atk: 1.9, social: 12, aggro: 11 },
   pinehaint: { n: 'Pine Bush Haint', kind: 'undead', lvl: [4, 5], model: 'wraith', col: 0x9ad0a0, ranged: 20, speed: 0.9, atk: 2.6, social: 10, aggro: 12, school: 'shadow' },
-  hemlock: { n: 'Granny Hemlock, the Pine Bush Witch', kind: 'human', lvl: [5, 5], model: 'human', col: 0x2a2a22, hunch: true, ranged: 20, school: 'shadow', elite: true, scale: 1.05, speed: 0.95, atk: 2.4, social: 14, aggro: 14, named: true },
+  hemlock: { sex: 'f', n: 'Granny Hemlock, the Pine Bush Witch', kind: 'human', lvl: [5, 5], model: 'human', col: 0x2a2a22, hunch: true, ranged: 20, school: 'shadow', elite: true, scale: 1.05, speed: 0.95, atk: 2.4, social: 14, aggro: 14, named: true },
   cropcrow: { n: 'Blackbird Swarm', kind: 'beast', lvl: [5, 6], model: 'bird', col: 0x1a1a1e, speed: 1.0, atk: 2.0, social: 0, aggro: 0 },
   catamount: { n: 'Catamount', kind: 'beast', lvl: [5, 7], model: 'wolf', col: 0xa0784a, scale: 1.05, speed: 1.15, atk: 1.9, social: 10, aggro: 12 },
   ninepin: { n: 'Hudson\'s Crewman', kind: 'undead', lvl: [6, 8], model: 'human', col: 0x3a4a5a, hat: 0x2a2a2a, hunch: true, scale: 0.85, speed: 1.0, atk: 2.2, social: 12, aggro: 12 },
@@ -318,7 +318,7 @@ W.defineRegion({
 });
 if (D.addShop) {
   D.addShop('gun_cat', { npc: 'cat_gun', map: H, kind: 'gun', x: -4, z: 40, face: -1, wl: [5, 7, 9], al: [6, 8], n: 'Barent Ten Eyck', t: 'Gunsmith', col: 0x3a2e26, hat: 0x2a2018 });
-  D.addShop('out_cat', { npc: 'cat_out', map: H, kind: 'outfit', x: 64, z: 40, face: -1, al: [5, 7, 9], n: 'Sarah Ostrander', t: 'Outfitter', col: 0x5a3a4a, hat: 0x3a2a36 });
+  D.addShop('out_cat', { npc: 'cat_out', sex: 'f', map: H, kind: 'outfit', x: 64, z: 40, face: -1, al: [5, 7, 9], n: 'Sarah Ostrander', t: 'Outfitter', col: 0x5a3a4a, hat: 0x3a2a36 });
 }
 // deeds
 if (D.ACH_BY) {

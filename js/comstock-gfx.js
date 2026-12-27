@@ -13,7 +13,7 @@ const D = WWD, W = WWW;
 const G = (typeof GFX !== 'undefined' ? GFX : window.GFX);
 if (!G || !G.rx || !G.rx.east || !G.rx.drawPhoenixBuilding || !W.CS_TOWN) return;
 const T = THREE, { placer, instancer } = G.rx;
-const E = G.rx.east;
+const E = G.rx.east, K3 = G.rx.pulp;
 const sat = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
 if (G.TEXSETS) G.TEXSETS.comstock = ['caliche', 'basalt', 'scrub', 'road', 'ash'];
 if (G.TREE_STYLE) G.TREE_STYLE.comstock = { pine: ['redcedar', 'redcedar', 'pitchpine'], elm: 'cottonwood', oak: 'cottonwood', scrub: 'scruboak' };
@@ -40,11 +40,10 @@ function csSplat(x, z, h, sl, o) {
   return 0.95 + W.noise(x / 90, z / 90) * 0.08;
 }
 function headframe(b, glow, hf, x, z, a, big) {
-  const y = hf(x, z), ca = Math.cos(a), sa = Math.sin(a), P = (u, v) => [x + u * ca - v * sa, z + u * sa + v * ca], H = big ? 15 : 12;
-  for (const u of [-1.8, 1.8]) { const [px, pz] = P(u, 0); b.box(px, y + H / 2, pz, 0.5, H, 0.5, 0x5a4a38, -a); const [bx, bz] = P(u, -3.6); b.box(bx, y + H / 2 - 0.6, bz, 0.4, H - 1, 0.4, 0x5a4a38, -a, 0.3); }
-  for (const h of [4, 8, H - 0.4]) { const [px, pz] = P(0, 0); b.box(px, y + h, pz, 4.0, 0.3, 0.45, 0x4a3a2a, -a); }
-  { const [px, pz] = P(0, 0); b.geo(new T.TorusGeometry(1.4, 0.13, 5, 14), px, y + H + 0.4, pz, 1, 1, 1, 0x3a3a3a, -a + Math.PI / 2); }
-  { const [hx, hz] = P(0, -11); b.box(hx, y + 3, hz, 9, 6, 7, 0x8a7a64, -a); b.box(hx, y + 6.4, hz, 9.6, 0.5, 7.6, 0x4a4038, -a); b.cyl(hx + 3, y + 10, hz - 2, 0.45, 8, 0x2a2a2a, 8); glow.box(hx, y + 2.6, hz + 3.55, 1.2, 1.0, 0.1, 0xffc070); }
+  const y = hf(x, z), ca = Math.cos(a), sa = Math.sin(a), P = (u, v) => [x + u * ca - v * sa, z + u * sa + v * ca], H = big ? 14.5 : 11.5;
+  K3.headframe(b, glow, x, y, z, -a, { H, w: 2.0, R: big ? 1.7 : 1.4 });
+  const [hx, hz] = P(0, -11), hy = hf(hx, hz); K3.shack(b, glow, hx, hy, hz, -a, 9, 5, 7, { wall: 0x9a7a5a, roof: 0x625a62, skull: big });
+  const [sx, sz] = P(5.6, -13); K3.stack(b, sx, hy, sz, 0.6, big ? 14 : 11, 0x3a3234);
 }
 function buildComstock(group, R) {
   const hf = R.height, r = D.rng(1859), WY = W.CS_WATER;
@@ -54,7 +53,7 @@ function buildComstock(group, R) {
   for (const B of R.buildings) G.rx.drawPhoenixBuilding(B, b, glow, hf, r, lights, group);
   // boardwalks and awnings on B and C Streets
   for (const [x, s] of [[-29.5, 1], [-18.5, -1], [-69.5, 1], [-58.5, -1]]) {
-    for (let z = -104; z < 44; z += 4) { if (z > -34 && z < -26) continue; const y = hf(x, z); b.box(x, y + 0.18, z + 2, 3, 0.25, 4, 0x6a5038); b.box(x + s * 1.3, y + 1.6, z, 0.16, 3.0, 0.16, 0x4a3828); b.box(x, y + 3.1, z + 2, 3.2, 0.16, 4, 0x5a4430); }
+    for (let z = -104; z < 44; z += 4) { if (z > -34 && z < -26) continue; const y = hf(x, z); b.box(x, y + 0.18, z + 2, 3, 0.25, 4, 0x6a5038); b.box(x + s * 1.3, y + 1.6, z, 0.18, 3.0, 0.18, 0x4a3828); for (const u of [-1, 1]) K3.beam(b, x + s * 1.3, y + 2.45, z, x + s * 1.3, y + 3.05, z + u * 0.65, 0.11, 0x6a4a30); b.box(x, y + 3.1, z + 2, 3.2, 0.16, 4, 0x5a4430); }
   }
   // the Gilded Hourglass: a great gilt hourglass sign and red lamps; the Opera House marquee
   { const x = W.CS_RAIDDOOR.x - 1.2, z = W.CS_RAIDDOOR.z, y = hf(x, z);
@@ -69,7 +68,7 @@ function buildComstock(group, R) {
   { const x = 52, z = -14, y = hf(x, z); b.box(x, y + 20, z - 6, 3, 8, 3, 0xd8d0c0); b.geo(new T.ConeGeometry(2, 7, 8), x, y + 27.5, z - 6, 1, 1, 1, 0x4a4a52); b.box(x, y + 31.6, z - 6, 0.2, 1.6, 0.2, 0xd8c070); b.box(x, y + 31.9, z - 6, 0.9, 0.2, 0.2, 0xd8c070); }
   // the mines and their dumps
   headframe(b, glow, hf, W.CS_MINES[0][0], W.CS_MINES[0][1], 0.2, true); headframe(b, glow, hf, W.CS_MINES[1][0], W.CS_MINES[1][1], -0.3, false); headframe(b, glow, hf, W.CS_YJ[0], W.CS_YJ[1], 0.6, false);
-  for (const [mx, mz] of W.CS_MINES.concat([W.CS_YJ])) for (let k = 0; k < 3; k++) { const x = mx + 9 + k * 5, z = mz + (mz > 0 ? -12 : 10) + k * 3, y = hf(x, z); b.geo(E.CONE8, x, y + 1.6, z, 5 + k, 3.2 + k * 0.5, 5 + k, 0xb0a070, k); }
+  for (const [mx, mz] of W.CS_MINES.concat([W.CS_YJ])) for (let k = 0; k < 3; k++) { const x = mx + 9 + k * 5, z = mz + (mz > 0 ? -12 : 10) + k * 3, y = hf(x, z); b.geo(E.CONE8, x, y + 1.6, z, 5 + k, 3.2 + k * 0.5, 5 + k, 0xb0a070, k); for (let i = 0; i < 6; i++) { const t = i * 1.05 + k, d = (5 + k) * (0.45 + (i % 3) * 0.28); K3.rock(b, x + Math.cos(t) * d, y + 0.4 + (i % 3 === 0 ? 1.3 : 0), z + Math.sin(t) * d, 0.8, 0.6, 0.8, i % 3 ? 0xb0a070 : 0x8a7a68, t); } }
   // the V&T: rails, with the Crown Point trestle over Gold Canyon on its own deck
   { const rails = W.CS_RAILS, tA = 4, tB = 5;
     E.rails(b, hf, rails.slice(0, tA + 1), 1.6); E.rails(b, hf, rails.slice(tB), 1.6);
@@ -82,8 +81,10 @@ function buildComstock(group, R) {
   // Silver Terrace: marble stones and iron fences
   { const [cx, cz] = W.CS_CEM;
     for (let i = 0; i < 40; i++) { const x = cx - 12 + (i % 8) * 3.2 + (r() - 0.5), z = cz - 9 + Math.floor(i / 8) * 4.4, y = hf(x, z); const tall = r() < 0.2;
-      b.box(x, y + (tall ? 1.4 : 0.55), z, tall ? 0.5 : 0.7, tall ? 2.8 : 1.1, tall ? 0.5 : 0.18, 0xe0dcd4, (r() - 0.5) * 0.2); if (tall) b.geo(new T.ConeGeometry(0.3, 0.6, 4), x, y + 3.1, z, 1, 1, 1, 0xe0dcd4); }
-    for (let k = 0; k < 6; k++) { const x = cx - 14 + k * 5.6, z = cz - 12; for (const zz of [z, z + 24]) { b.box(x, hf(x, zz) + 0.5, zz, 5.6, 0.06, 0.06, 0x1a1a1e); b.box(x - 2.8, hf(x, zz) + 0.45, zz, 0.08, 0.9, 0.08, 0x1a1a1e); } } }
+      const a = (r() - 0.5) * 0.2, M = 0xe8e4dc; b.box(x, y + 0.14, z, 1.0, 0.28, 0.6, 0xa8a49c, a);
+      if (tall) { b.box(x, y + 0.5, z, 0.75, 0.5, 0.75, M, a); b.cyl(x, y + 1.75, z, 0.3, 2.0, M, 4, 0.2); b.box(x, y + 2.8, z, 0.55, 0.14, 0.55, M, a); if (i % 2) { b.box(x, y + 3.2, z, 0.14, 0.7, 0.14, M, a); b.box(x, y + 3.3, z, 0.48, 0.13, 0.13, M, a); } else b.geo(new T.ConeGeometry(0.3, 0.6, 4), x, y + 3.15, z, 1, 1, 1, M); }
+      else { b.box(x, y + 0.75, z, 0.72, 0.95, 0.18, M, a); K3.place(b, x, y + 1.22, z, a, (l) => { for (const s of [-1, 1]) K3.tris(l, s > 0 ? [[-0.42, 0, 0.09], [0.42, 0, 0.09], [0, 0.36, 0.09]] : [[0.42, 0, -0.09], [-0.42, 0, -0.09], [0, 0.36, -0.09]], M); K3.beam(l, -0.42, 0, 0, 0, 0.36, 0, 0.07, M, 0.2); K3.beam(l, 0.42, 0, 0, 0, 0.36, 0, 0.07, M, 0.2); l.box(0, -0.3, 0.1, 0.4, 0.06, 0.02, 0x6a665e); l.box(0, -0.5, 0.1, 0.3, 0.06, 0.02, 0x6a665e); }); } }
+    for (let k = 0; k < 6; k++) { const x = cx - 14 + k * 5.6, z = cz - 12; for (const zz of [z, z + 24]) { const y = hf(x, zz); b.box(x, y + 0.75, zz, 5.6, 0.08, 0.08, 0x2a2a32); b.box(x, y + 0.25, zz, 5.6, 0.08, 0.08, 0x2a2a32); for (let j = 0; j < 8; j++) b.box(x - 2.8 + j * 0.7, y + (j ? 0.55 : 0.7), zz, j ? 0.07 : 0.2, j ? 1.1 : 1.4, j ? 0.07 : 0.2, 0x2a2a32); } } }
   // the Silk Society lodge: red silk banners and webs
   { const [lx, lz] = W.CS_LODGE; for (const dz of [-6, -2, 2, 6]) red.box(lx + 1.4, hf(lx, lz) + 6, lz + dz, 0.08, 4, 1.4, 0xc01818);
     if (lights.n < 4) { const l = new T.PointLight(0xff3020, 20, 20, 2); l.position.set(lx + 4, hf(lx, lz) + 4, lz); group.add(l); G.townLights.push(l); lights.n++; } }
@@ -93,14 +94,15 @@ function buildComstock(group, R) {
     const g = new T.PlaneGeometry(1.6, 60).rotateX(-Math.PI / 2); const m = new T.Mesh(g, new T.MeshPhongMaterial({ color: 0x6a1a14, specular: 0x8a6a60, shininess: 40, transparent: true, opacity: 0.85 }));
     m.position.set(sx - 6, y + 0.12, sz + 25); group.add(m); }
   // Dayton's mill stack
-  { const [dx, dz] = W.CS_DAY, y = hf(dx, dz + 18); b.cyl(dx + 10, y + 8, dz + 18, 0.9, 16, 0x6a4a3a, 10, 0.7); }
+  { const [dx, dz] = W.CS_DAY, y = hf(dx, dz + 18); K3.stack(b, dx + 10, y, dz + 18, 0.9, 16, 0x7a4a36); }
   // the Carson
   { const pos = [], idx = []; let k = 0;
     for (let x = -340; x <= 340; x += 8) { const z = W.CS_RIVER(x); pos.push(x, WY, z - 7, x, WY, z + 7); if (k) idx.push(k * 2 - 2, k * 2, k * 2 - 1, k * 2 - 1, k * 2, k * 2 + 1); k++; }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     const m = new T.Mesh(g, new T.MeshPhongMaterial({ color: 0x5a6a58, specular: 0x9aa090, shininess: 50, emissive: 0x060806, transparent: true, opacity: 0.88, side: T.DoubleSide })); m.receiveShadow = true; group.add(m); }
   // the rock outcrops
-  for (const k of W.CS_ROCKS) { const y = hf(k[0], k[1]) - 0.6; b.geo(new T.DodecahedronGeometry(1, 0), k[0], y + k[4] * 0.45, k[1], k[2] * 0.6, k[4] * 0.55, k[3] * 0.6, 0x7a7068, r()); }
+  for (const k of W.CS_ROCKS) { const y = hf(k[0], k[1]) - 0.6; K3.rock(b, k[0], y + k[4] * 0.45, k[1], k[2] * 0.6, k[4] * 0.55, k[3] * 0.6, 0x8a7868, r() * 6); K3.rock(b, k[0] + k[2] * 0.4, y + k[4] * 0.2, k[1] - k[3] * 0.3, k[2] * 0.3, k[4] * 0.3, k[3] * 0.3, 0x9a8874, k[1]); }
+  K3.paint(b, hf);
   const m = b.mesh(); m.castShadow = true; m.receiveShadow = true; group.add(m);
   group.add(glow.mesh(G.glowMat));
   group.add(red.mesh(new T.MeshLambertMaterial({ vertexColors: true, emissive: 0x801010, emissiveIntensity: 0.6, side: T.DoubleSide })));
@@ -115,13 +117,11 @@ function buildComstock(group, R) {
   E.scatterTrees(group, hf, r, map, place(300, (x, z) => open(x, z) && (W.CS_DAVIDK(x, z) > 0.2 || W.CS_FLOWERYK(x, z) > 0.2 || r() < 0.12) && W.CS_RIVERD(x, z) > 30), 'pine', false);
   E.scatterTrees(group, hf, r, map, place(160, (x, z) => open(x, z) && (W.CS_RIVERD(x, z) < 28 || W.CS_CANYOND(x, z) < 8)), 'elm', false);
   // big sagebrush: the whole country is grey-green with it
-  const bush = new T.IcosahedronGeometry(1, 0); bush.translate(0, 0.55, 0);
-  inst(bush, G.windMatFor(0xffffff), place(3200, (x, z) => open(x, z) && W.CS_DAVIDK(x, z) < 0.7 && sinkK(x, z) < 0.3), (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) - 0.2, p[1]); const s = 0.4 + r() * 0.7; o.scale.set(s, s * 0.75, s); o.rotation.y = r() * 6.28; const v = 0.85 + r() * 0.25; c.setRGB(0.5 * v, 0.56 * v, 0.46 * v); });
+  inst(K3.bushGeo(), G.rx.vcol(G.windMatFor(0xffffff)), place(3200, (x, z) => open(x, z) && W.CS_DAVIDK(x, z) < 0.7 && sinkK(x, z) < 0.3), (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) - 0.2, p[1]); const s = 0.4 + r() * 0.7; o.scale.set(s, s * 0.75, s); o.rotation.y = r() * 6.28; const v = 0.85 + r() * 0.25; c.setRGB(0.5 * v, 0.56 * v, 0.46 * v); });
   // bunch grass
-  const tuft = new T.ConeGeometry(0.3, 0.7, 5, 1, true); tuft.translate(0, 0.3, 0);
-  inst(tuft, G.windMatFor(0xffffff), place(2400, (x, z) => open(x, z) && rockK(x, z, 0, 0.5) < 0.5), (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) - 0.05, p[1]); const s = 0.6 + r() * 0.7; o.scale.set(s, s * (0.8 + r() * 0.5), s); o.rotation.y = r() * 6.28; const v = 0.85 + r() * 0.3; c.setRGB(0.68 * v, 0.62 * v, 0.4 * v); });
+  inst(K3.tuftGeo(0.36, 0.72, 5), G.rx.vcol(G.windMatFor(0xffffff)), place(2400, (x, z) => open(x, z) && rockK(x, z, 0, 0.5) < 0.5), (o, p, c) => { o.position.set(p[0], hf(p[0], p[1]) - 0.05, p[1]); const s = 0.6 + r() * 0.7; o.scale.set(s, s * (0.8 + r() * 0.5), s); o.rotation.y = r() * 6.28; const v = 0.85 + r() * 0.3; c.setRGB(0.68 * v, 0.62 * v, 0.4 * v); });
   // andesite rocks; gilt-stained stones in the Bonanza Sink
-  inst(new T.DodecahedronGeometry(1, 0), new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), place(800, (x, z) => !town(x, z) && !W.blocked(x, z, 1, map) && (rockK(x, z, 0, 0.5) > 0.2 || r() < 0.1)), (o, p, c) => {
+  inst(K3.rockGeo(3), G.rx.vcol(new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true })), place(800, (x, z) => !town(x, z) && !W.blocked(x, z, 1, map) && (rockK(x, z, 0, 0.5) > 0.2 || r() < 0.1)), (o, p, c) => {
     o.position.set(p[0], hf(p[0], p[1]) - 0.3, p[1]); const s = 0.6 + r() * r() * 3; o.scale.set(s * (0.8 + r() * 0.6), s * 0.65, s); o.rotation.set(r(), r() * 6.28, r() * 0.4); const v = 0.75 + r() * 0.3; const k = sinkK(p[0], p[1]);
     c.setRGB((0.52 + 0.3 * k) * v, (0.48 + 0.2 * k) * v, (0.44 - 0.2 * k) * v); });
 }
@@ -157,6 +157,7 @@ function interior(mapId, rooms, o) {
   });
   return { grp, r, b, glow, red, gold, done(lamps) {
     for (const [x, y, z, col, i, d] of lamps.slice(0, 4)) { const l = new T.PointLight(col, i, d, 2); l.position.set(x, y, z); grp.add(l); (G.townLights = G.townLights || []).push(l); }
+    K3.paint(b, 0, { dust: false });
     const fm = fb.mesh(); fm.receiveShadow = true; grp.add(fm);
     const bm = b.mesh(); bm.receiveShadow = true; bm.castShadow = true; grp.add(bm);
     const cm = cb.mesh(); cm.userData.roof = true; grp.add(cm);

@@ -89,11 +89,11 @@ const NPCS = [
     hello: 'Welcome to the greatest city in the world. A million souls, and every one of them wants something from my office. What can New York do for you?' },
   { id: 'nyc_bank', n: 'Josiah Cartwright', t: 'Gotham Savings Bank', x: 24, z: 142.5, ry: Math.PI, col: 0x22222e, hat: 0x101018, look: 'tophat', lvl: 30,
     hello: 'One ledger from here to the Territories, sir or madam. Your vault is waiting, and it\'s the same vault you left in Saltlick or Phoenix.' },
-  { id: 'nyc_auction', n: 'Cornelia Stuyvesant', t: 'Merchants\' Exchange', x: 24, z: 137.5, ry: 0, col: 0x3a2a4a, hat: null, quest: true, lvl: 30,
+  { id: 'nyc_auction', sex: 'f', n: 'Cornelia Stuyvesant', t: 'Merchants\' Exchange', x: 24, z: 137.5, ry: 0, col: 0x3a2a4a, hat: null, quest: true, lvl: 30,
     hello: 'Buy, sell, bid, sell short. The board here shows every listing in America, and the commissions keep my lamps lit.' },
   { id: 'nyc_post', n: 'Theodore Bennet', t: 'Postmaster', x: 15, z: 4, ry: -Math.PI / 2, col: 0x3a3a4a, hat: 0x22222a, lvl: 30,
     talk: 'Every letter in the country passes through this building at least once. The mailbox is by the door.' },
-  { id: 'nyc_inn', n: 'Lucinda Fairweather', t: 'The Astor House', x: -15, z: -4, ry: Math.PI / 2, col: 0x6a2a3a, hat: null, vendor: true, quest: true, lvl: 30,
+  { id: 'nyc_inn', sex: 'f', n: 'Lucinda Fairweather', t: 'The Astor House', x: -15, z: -4, ry: Math.PI / 2, col: 0x6a2a3a, hat: null, vendor: true, quest: true, lvl: 30,
     hello: 'The Astor House: oysters, terrapin, French wine and a bath with hot water from a pipe. The future, darling.' },
   { id: 'nyc_station', n: 'Cyrus Hale', t: 'Grand Central Depot', x: 9, z: -154.5, ry: 0, col: 0x2d3e5a, hat: 0x1a2436, quest: true, lvl: 30,
     hello: 'Grand Central Depot. The Hudson River line goes north to the Valley, and the trunk line goes west, all the way to Phoenix and the Territories.' },
@@ -101,30 +101,30 @@ const NPCS = [
     hello: 'Three hundred thousand people in the Sixth Ward and every one of them is somebody\'s cousin. I need riders who aren\'t.' },
   { id: 'nyc_harbor', n: 'Ezekiel Dunne', t: 'Harbormaster', x: -140, z: 88, ry: -Math.PI / 2, col: 0x2a3a4a, hat: 0x1a2a3a, look: 'cap', quest: true, lvl: 30,
     hello: 'Ships from every port on earth tie up along the North River. Lately some of the men who come up out of the water aren\'t off any ship.' },
-  { id: 'nyc_parks', n: 'Commissioner Ada Whitcomb', t: 'Central Park', x: -80, z: -184, ry: Math.PI, col: 0x3a4a3a, hat: 0x2a3a2a, quest: true, lvl: 30,
+  { id: 'nyc_parks', sex: 'f', n: 'Commissioner Ada Whitcomb', t: 'Central Park', x: -80, z: -184, ry: Math.PI, col: 0x3a4a3a, hat: 0x2a3a2a, quest: true, lvl: 30,
     hello: 'Eight hundred acres of meadow, lake and woodland in the middle of the city. Lovely by day. The Ramble after dark is another matter.' },
-  { id: 'nyc_scholar', n: 'Emma Hartley', t: 'New York Herald', x: -16, z: 74, ry: 0, col: 0x4a3a2a, hat: 0x3a2a1a, look: 'bonnet', quest: true, lvl: 30,
+  { id: 'nyc_scholar', sex: 'f', n: 'Emma Hartley', t: 'New York Herald', x: -16, z: 74, ry: 0, col: 0x4a3a2a, hat: 0x3a2a1a, look: 'bonnet', quest: true, lvl: 30,
     hello: 'Emma Hartley, the Herald. If it happens in New York, I write it down. If it happens anywhere else, I write it down anyway.' },
   { id: 'nyc_castle', n: 'Otto Brandt', t: 'Castle Garden Clerk', x: -36, z: 213, ry: 0, col: 0x3a3a3a, hat: 0x22222a, look: 'cap', quest: true, lvl: 30,
     hello: 'Eight million people have come through this door since \'55. Name, country, trade. Next!' },
   // trade teachers and Experts at the Mechanics' Institute, the livery by the depot
   { id: 'nyc_smith', n: 'Cornelius Van Wyck', t: 'Ironmonger, teaches Smithing', x: -80, z: 56, ry: 0, col: 0x3a2a22, hat: null, lvl: 30, hello: 'Bessemer steel, rolled in Pittsburgh. The anvils are out back. Want to learn?' },
   { id: 'nyc_tanner', n: 'Moses Feldman', t: 'Leather Goods, teaches Leatherworking', x: -72, z: 56, ry: 0, col: 0x6a4a30, hat: 0x2a2018, lvl: 30, hello: 'Boots for the Park, saddles for the Territories. I\'ll teach anyone who listens.' },
-  { id: 'nyc_tailor', n: 'Madame Celeste Arnaud', t: 'Couturière, teaches Tailoring', x: -64, z: 56, ry: 0, col: 0x5a3a5a, hat: null, lvl: 30, hello: 'The cut is everything. Sit up straight and I will teach you.' },
+  { id: 'nyc_tailor', sex: 'f', n: 'Madame Celeste Arnaud', t: 'Couturière, teaches Tailoring', x: -64, z: 56, ry: 0, col: 0x5a3a5a, hat: null, lvl: 30, hello: 'The cut is everything. Sit up straight and I will teach you.' },
   { id: 'nyc_apoth', n: 'Dr. Ignatius Pell', t: 'Apothecary, teaches Tonic Brewing', x: -56, z: 56, ry: 0, col: 0x2a3a2a, hat: 0x1a1a1a, look: 'tophat', lvl: 30, hello: 'Tonics, tinctures, patent medicines. Some of them even work. Shall I show you which?' },
   { id: 'nyc_xsmith', n: 'Master Jonas Ironwood', t: 'Expert Smithing, plans', x: -84, z: 72, ry: Math.PI / 2, col: 0x2a2018, hat: null, lvl: 30, hello: 'Master work, for those who\'ve earned it. Show me your hands.' },
-  { id: 'nyc_xleather', n: 'Rosalind Okafor', t: 'Expert Leatherworking and Tailoring, patterns', x: -84, z: 86, ry: Math.PI / 2, col: 0x4a2a3a, hat: null, lvl: 30, hello: 'Patterns from Paris and the Territories both. For experts only.' },
+  { id: 'nyc_xleather', sex: 'f', n: 'Rosalind Okafor', t: 'Expert Leatherworking and Tailoring, patterns', x: -84, z: 86, ry: Math.PI / 2, col: 0x4a2a3a, hat: null, lvl: 30, hello: 'Patterns from Paris and the Territories both. For experts only.' },
   { id: 'nyc_livery', n: 'Dutch Sam Visser', t: 'Livery', x: -20, z: -146, ry: Math.PI / 2, col: 0x5a4030, hat: 0x7a6040, lvl: 30, hello: 'Carriage horses, saddle horses, and one big grey that\'s pulled a hearse. Good animals, all.' },
   // the watch and the street
   { id: 'nyc_guard1', n: 'Metropolitan Policeman', t: 'City Watch', x: -136, z: 60, ry: -Math.PI / 2, col: 0x22304a, hat: 0x141a2a, look: 'cap', lvl: 35, talk: 'Mind the piers after dark. Men come up out of the North River that never went in.' },
   { id: 'nyc_guard2', n: 'Metropolitan Policeman', t: 'City Watch', x: 94, z: 58, ry: Math.PI / 2, col: 0x22304a, hat: 0x141a2a, look: 'cap', lvl: 35, talk: 'That\'s Five Points past me. The Dead Rabbits run it. I don\'t go in alone and neither should you.' },
   { id: 'nyc_guard3', n: 'Metropolitan Policeman', t: 'City Watch', x: -60, z: -178, ry: Math.PI, col: 0x22304a, hat: 0x141a2a, look: 'cap', lvl: 35, talk: 'The Park\'s pleasant enough at noon. At dusk the footpads come out of the Ramble.' },
   { id: 'nyc_guard4', n: 'Metropolitan Policeman', t: 'City Watch', x: 6, z: 200, ry: 0, col: 0x22304a, hat: 0x141a2a, look: 'cap', lvl: 35, talk: 'The Battery. Best breeze in the city, and every ship in the world goes past.' },
-  { id: 'nyc_oyster', n: 'Oyster Kate', t: 'Oyster Cart', x: 10, z: 104, ry: 0, col: 0x5a4a3a, hat: null, look: 'bonnet', amb: 1, lvl: 5, talk: 'Oysters! Fresh from the bay, a penny apiece, all you can eat for six cents!' },
-  { id: 'nyc_news', n: 'Patsy Cline', t: 'Newsboy', x: -8, z: -24, ry: 0, col: 0x5a5a6a, hat: 0x3a3a44, look: 'cap', amb: 1, lvl: 3, talk: 'Herald! Drowned men walk on the North River! Bridge tower tops two hundred feet! Read all about it!' },
+  { id: 'nyc_oyster', sex: 'f', n: 'Oyster Kate', t: 'Oyster Cart', x: 10, z: 104, ry: 0, col: 0x5a4a3a, hat: null, look: 'bonnet', amb: 1, lvl: 5, talk: 'Oysters! Fresh from the bay, a penny apiece, all you can eat for six cents!' },
+  { id: 'nyc_news', child: true, n: 'Patsy Cline', t: 'Newsboy', x: -8, z: -24, ry: 0, col: 0x5a5a6a, hat: 0x3a3a44, look: 'cap', amb: 1, lvl: 3, talk: 'Herald! Drowned men walk on the North River! Bridge tower tops two hundred feet! Read all about it!' },
   { id: 'nyc_organ', n: 'Luigi', t: 'Organ Grinder', x: 30, z: 104, ry: 0, col: 0x6a3a2a, hat: 0x3a2a1a, amb: 1, lvl: 3, talk: 'The monkey is called Garibaldi. He bites bankers only.' },
 ];
-const TRAINERS = [{ id: 'nyc_mentor', n: 'Colonel Augusta Breckinridge', t: 'Mentor of Every Calling', x: 16, z: 74, ry: 0, col: 0x3a3a4a, hat: 0x22222a, lvl: 30,
+const TRAINERS = [{ id: 'nyc_mentor', sex: 'f', n: 'Colonel Augusta Breckinridge', t: 'Mentor of Every Calling', x: 16, z: 74, ry: 0, col: 0x3a3a4a, hat: 0x22222a, lvl: 30,
   hello: 'West Point taught me tactics; the war taught me the rest. Every Calling, every rank. Let\'s see what you\'ve got.' }];
 
 // ---------------- monsters ----------------
@@ -235,7 +235,7 @@ W.defineRegion({
 });
 if (D.addShop) {
   D.addShop('gun_nyc', { npc: 'nyc_gun', map: N, kind: 'gun', x: -28, z: 90, face: -1, wl: [10, 12, 14], al: [11, 13], n: 'Eliphalet Remington III', t: 'Gunsmith', col: 0x2a2220, hat: 0x1a1414 });
-  D.addShop('out_nyc', { npc: 'nyc_out', map: N, kind: 'outfit', x: 28, z: 90, face: -1, al: [10, 12, 14], n: 'Bridget O\'Malley', t: 'Outfitter', col: 0x4a2a3a, hat: 0x2a1a24 });
+  D.addShop('out_nyc', { npc: 'nyc_out', sex: 'f', map: N, kind: 'outfit', x: 28, z: 90, face: -1, al: [10, 12, 14], n: 'Bridget O\'Malley', t: 'Outfitter', col: 0x4a2a3a, hat: 0x2a1a24 });
 }
 // deeds
 if (D.ACH_BY) {

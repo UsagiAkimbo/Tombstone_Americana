@@ -25,7 +25,7 @@ const P = (mx, x, z) => [x * mx, z];
 // [id, name, capital, door, mirror, theme, keeper, keeper title, keeper colour, blurb, trash [[mob, room, x, z]...], bosses, mobs, quest text, quest done]
 const DUN = [
   { id: 'octagon', hello: "The night ferry to Blackwell's Island leaves from this landing. I nursed in the Octagon for nine years. I will not go back over, but you can.", n: 'The Octagon of Blackwell\'s Island', zone: 'nyc', door: { x: 36, z: -101 }, mx: 1, theme: 'asylum',
-    keeper: ['oct_keeper', 'Nurse Adelaide Burke', 'Ferry to Blackwell\'s Island', 0x2a2a3a], state: 'New York', lon: -73.95, lat: 40.76,
+    keeper: ['oct_keeper', 'Nurse Adelaide Burke', 'Ferry to Blackwell\'s Island', 0x2a2a3a, 'f'], state: 'New York', lon: -73.95, lat: 40.76,
     blurb: 'The lunatic asylum on Blackwell\'s Island in the East River. Three bosses: Head Attendant Cudahy, the Matron of the Smallpox Hospital and the Rat Mother.',
     mobs: {
       oct_inmate: { n: 'Raving Inmate', kind: 'undead', model: 'human', col: 0xd8d4c8, hat: null, hunch: true, elite: true, speed: 1.05, atk: 2.2 },
@@ -106,7 +106,7 @@ const DUN = [
     quest: ['The Killing Floor', 'Packingtown runs all night, but lately the night shift doesn\'t clock out. Knocker Flynn still swings his hammer on the killing floor, there is a hog in the pens nobody will go near, and the men who went down to the rendering tanks came back up wrong. Take a posse through the packing house. The Yards will pay.',
       'The night shift came off the floor this morning. Some of them, anyway. The Yards will want a word with you about the hog.'] },
   { id: 'amill', hello: 'The A Mill is the biggest flour mill in the world. It is also, since Tuesday, the quietest. The door to the lower floors is there.', n: 'The Washburn A Mill', zone: 'minneapolis', door: { x: -254, z: 95 }, mx: -1, theme: 'mill',
-    keeper: ['am_keeper', 'Mrs. Ingrid Sorensen', 'Washburn A Mill Office', 0x3a4a5a], state: 'Minnesota', lon: -93.257, lat: 44.979,
+    keeper: ['am_keeper', 'Mrs. Ingrid Sorensen', 'Washburn A Mill Office', 0x3a4a5a, 'f'], state: 'Minnesota', lon: -93.257, lat: 44.979,
     blurb: 'The Washburn A Mill and the tailrace tunnels under St. Anthony Falls. Three bosses: Millwright Lindqvist, the Tailrace Muskellunge and the Flour Dust Wraith.',
     mobs: {
       am_miller: { n: 'Dusted Miller', kind: 'undead', model: 'human', col: 0xe8e4d8, hat: 0xd8d4c8, elite: true, speed: 1.0, atk: 2.3 },
@@ -185,8 +185,8 @@ for (const d of DUN) {
   // named loot
   for (const b in d.loot) D.NAMED[b] = { q: 2, ilb: 3, drops: 1, items: d.loot[b].map(([n, s, cls, sfx]) => ({ n, s, cls, q: 2, sfx })) };
   // the keeper at the door, and the quest
-  const [kid, kn, kt, kcol] = d.keeper;
-  W.NPCS.push({ id: kid, n: kn, t: kt, map: d.zone, x: d.door.x + 6, z: d.door.z + 4, ry: -Math.PI / 2, col: kcol, hat: null, quest: true, lvl: 25,
+  const [kid, kn, kt, kcol, ksex] = d.keeper;
+  W.NPCS.push({ id: kid, n: kn, t: kt, map: d.zone, x: d.door.x + 6, z: d.door.z + 4, ry: -Math.PI / 2, col: kcol, hat: null, sex: ksex, quest: true, lvl: 25,
     hello: d.hello });
   const qid = 'dn_' + d.id;
   D.QUESTS[qid] = { n: d.quest[0], giver: kid, lvl: 12, req: [], at: { x: d.door.x, z: d.door.z, map: d.zone }, text: d.quest[1],

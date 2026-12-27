@@ -7,7 +7,7 @@ barrel chest, V-shaped build. Adult women: large bust, big hips and rear. Faces 
 materials. Show before and after.
 
 ## Hard rules
-- The exaggerated proportions are for ADULTS ONLY. Children (newsboys, Canal Boys, stock boy, any boy or girl) use a
+- The exaggerated proportions are for ADULTS ONLY. Children (newsboys, drummer and bugler, stock boy, any boy or girl) use a
   separate child body with ordinary child proportions, ordinary clothes, no facial hair, no make-up.
 - Everyone stays clothed. No bare chests or torsos; necklines stay period work-wear or saloon dress, not revealing.
 - Every heritage gets equal care: faces, hair and skin painting must look good on all 16 skin tones.

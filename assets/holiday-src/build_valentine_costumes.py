@@ -11,6 +11,7 @@ import bpy, bmesh, math, sys, os, json, random, subprocess
 HERE = os.path.dirname(os.path.abspath(globals().get('__file__', 'assets/holiday-src/build_valentine_costumes.py')))
 sys.path.insert(0, os.path.join(HERE, '..', 'food-src'))
 from lib import Mesh, vcol_material, tris, shade, mix, lin, M4
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import pulp
 from mathutils import Vector, Matrix, Euler
 
 PACK = 'valentine'
@@ -25,7 +26,9 @@ pi = math.pi
 ASSETS = {}
 
 def done(m):
+    pulp.trim(m)
     ob = m.finish(coll, MAT); ASSETS[m.name] = ob
+    pulp.paint(ob, ground=False, dust=False, head=True, strength=0.8)
     return ob
 
 # ---------------- helpers (kept here; lib.py is shared and not edited) ----------------

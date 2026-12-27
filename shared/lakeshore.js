@@ -68,18 +68,18 @@ W.LS_LIGHTS = [[-60, shoreZ(-60) - 40], [228, shoreZ(228) - 40]];
 // ---------------- people ----------------
 const NPCS = [
   // Michigan City
-  { id: 'mc_keeper', n: 'Miss Harriet Colfax', t: 'Lighthouse Keeper', x: -60, z: -46, ry: Math.PI, col: 0x2a2a3a, hat: null, look: 'bonnet', quest: true, lvl: 30,
+  { id: 'mc_keeper', sex: 'f', n: 'Miss Harriet Colfax', t: 'Lighthouse Keeper', x: -60, z: -46, ry: Math.PI, col: 0x2a2a3a, hat: null, look: 'bonnet', quest: true, lvl: 30,
     hello: 'I have kept the Michigan City light for fifteen years and never let it go dark one night. Lately ships are steering for lights I never lit, and running onto the bars. Somebody is hanging lanterns on the dunes.' },
   { id: 'mc_master', n: 'Captain Silas Pullman', t: 'Harbormaster', x: -60, z: -10, ry: Math.PI / 2, col: 0x22304a, hat: 0x141a2a, look: 'cap', quest: true, lvl: 30,
     hello: 'Lumber in, lumber out, and the whole of Chicago\'s rebuilding comes past this harbor. The lake gives and the lake takes. This year the dunes have been taking too.' },
-  { id: 'mc_inn', n: 'Mrs. Ellen Jewell', t: 'Jewell House', x: -90, z: -11, ry: Math.PI, col: 0x5a2a2a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 30,
+  { id: 'mc_inn', sex: 'f', n: 'Mrs. Ellen Jewell', t: 'Jewell House', x: -90, z: -11, ry: Math.PI, col: 0x5a2a2a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 30,
     hello: 'Whitefish, perch, potatoes and a clean bed. The lake men eat here when they\'re ashore and the railroad men when they\'re not.' },
   { id: 'mc_store', n: 'John Barker', t: 'Barker\'s Store', x: -30, z: -11, ry: Math.PI, col: 0x3a3a4a, hat: 0x22222a, vendor: true, quest: true, lvl: 30,
     hello: 'Rope, lamp oil, cartridges and canned oysters. I buy whatever the beach coughs up, if it\'s honestly come by. Mostly.' },
   { id: 'mc_smith', n: 'Henrik Lund', t: 'Trail Creek Smithy', x: -90, z: 11, ry: 0, col: 0x3a2a22, hat: null, lvl: 30, hello: 'Anchors, chain, and your gear. Set it on the anvil.' },
   { id: 'mc_station', n: 'Walter Haines', t: 'Michigan Central Depot', x: -60, z: 56, ry: Math.PI, col: 0x2d3e5a, hat: 0x1a2436, quest: true, lvl: 30,
     hello: 'The Michigan Central. Chicago is an hour round the lake, and Detroit a day the other way.' },
-  { id: 'mc_post', n: 'Mrs. Abigail Hale', t: 'Postmistress', x: -76, z: -11, ry: Math.PI, col: 0x3a3a4a, hat: null, look: 'bonnet', lvl: 30, talk: 'The mail comes by train. The box is on the hotel porch.' },
+  { id: 'mc_post', sex: 'f', n: 'Mrs. Abigail Hale', t: 'Postmistress', x: -76, z: -11, ry: Math.PI, col: 0x3a3a4a, hat: null, look: 'bonnet', lvl: 30, talk: 'The mail comes by train. The box is on the hotel porch.' },
   { id: 'mc_preacher', n: 'Reverend Josiah Brand', t: 'Trinity Church', x: -110, z: -40, ry: Math.PI, col: 0x1e1e22, hat: 0x111114, quest: true, lvl: 30,
     hello: 'There is a bog in the hollow west of town, between the dunes, where the sand gave way under a wagon in my father\'s time. The family in the wagon has started coming back up.' },
   { id: 'mc_hermit', n: 'Old Ben Bailly', t: 'Dune Hermit', x: BALDY[0] + 8, z: BALDY[1] + 10, ry: Math.PI / 4, col: 0x4a3a2a, hat: 0x2a2018, quest: true, lvl: 30,
@@ -87,7 +87,7 @@ const NPCS = [
   // St. Joseph
   { id: 'sj_boss', n: 'Mayor Lucius Pike', t: 'St. Joseph', x: 170, z: -51, ry: Math.PI, col: 0x2a2a34, hat: 0x18181e, look: 'tophat', quest: true, lvl: 30,
     hello: 'Peaches, lumber and steamboats. Chicago eats our fruit and builds with our pine. And now there are pirates in the pine and something in the lake that frightens the steamboat men, and I am supposed to fix both.' },
-  { id: 'sj_inn', n: 'Mrs. Opal Graham', t: 'Lake House', x: 182, z: -51, ry: Math.PI, col: 0x6a2a3a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 30,
+  { id: 'sj_inn', sex: 'f', n: 'Mrs. Opal Graham', t: 'Lake House', x: 182, z: -51, ry: Math.PI, col: 0x6a2a3a, hat: null, look: 'bonnet', vendor: true, quest: true, lvl: 30,
     hello: 'Peach pie, smoked whitefish and coffee. The view is the lake; the lake is free.' },
   { id: 'sj_chandler', n: 'Gustav Ernst', t: 'Ship Chandler', x: 210, z: -51, ry: Math.PI, col: 0x3a3a3e, hat: 0x2a2a2e, quest: true, lvl: 30,
     hello: 'Canvas, cordage, tar and compasses. Whatever a ship needs, and whatever washes up after a ship stops needing it.' },

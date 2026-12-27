@@ -79,9 +79,9 @@ const NPCS = [
     hello: 'Bienvenue to the Crescent City. Two hundred thousand souls, half of them in the street on any given night. The other half are in the cemeteries, and lately they won\'t stay there.' },
   { id: 'nola_bank', n: 'Mr. Solomon Delacroix', t: 'Citizens\' Bank', x: -162, z: -40, ry: Math.PI / 2, col: 0x22222e, hat: 0x101018, look: 'tophat', lvl: 30,
     hello: 'One ledger from New York to the Territories. Your vault is waiting, monsieur, madame, exactly as you left it.' },
-  { id: 'nola_exch', n: 'Mme. Isabeau Marchand', t: 'Merchants\' Exchange', x: -162, z: 2, ry: Math.PI / 2, col: 0x4a2a3a, hat: null, quest: true, lvl: 30,
+  { id: 'nola_exch', sex: 'f', n: 'Mme. Isabeau Marchand', t: 'Merchants\' Exchange', x: -162, z: 2, ry: Math.PI / 2, col: 0x4a2a3a, hat: null, quest: true, lvl: 30,
     hello: 'Cotton, sugar, coffee, rum, and everything else in the world. The board here shows every listing in America.' },
-  { id: 'nola_inn', n: 'Madame Rosalie Duplantier', t: 'Hotel St. Louis', x: -60, z: 46.5, ry: 0, col: 0x6a2a3a, hat: null, vendor: true, quest: true, lvl: 30,
+  { id: 'nola_inn', sex: 'f', n: 'Madame Rosalie Duplantier', t: 'Hotel St. Louis', x: -60, z: 46.5, ry: 0, col: 0x6a2a3a, hat: null, vendor: true, quest: true, lvl: 30,
     hello: 'The Hotel St. Louis, darling. Gumbo, oysters, café au lait and a bed under the finest dome in the South.' },
   { id: 'nola_post', n: 'Hercule Daigle', t: 'Postmaster', x: 60, z: 46.5, ry: 0, col: 0x3a3a4a, hat: 0x22222a, lvl: 30, talk: 'Every steamboat carries a sack of mail. The box is by the door.' },
   { id: 'nola_station', n: 'Gustave Roussel', t: 'Union Depot', x: -175, z: 104, ry: Math.PI / 2, col: 0x2d3e5a, hat: 0x1a2436, quest: true, lvl: 30,
@@ -96,15 +96,15 @@ const NPCS = [
     hello: 'Bayou St. John: herons, ibis, and alligators who have developed a taste for city dogs.' },
   { id: 'nola_captain', n: 'Captain Josiah Fairbanks', t: 'The Natchez Belle', x: 40, z: 124, ry: Math.PI, col: 0xe8e0d0, hat: 0xe0d8c8, lvl: 30, quest: true,
     hello: 'Captain of the Natchez Belle, fastest boat between here and St. Louis. Ask anyone. Ask me twice.' },
-  { id: 'nola_beignet', n: 'Tante Lulu', t: 'French Market', x: 80, z: 104.5, ry: 0, col: 0x5a3a2a, hat: 0xe8e0d0, look: 'bonnet', amb: 1, lvl: 5, talk: 'Beignets! Hot, with sugar, three for a nickel! Café au lait, chicory, strong!' },
+  { id: 'nola_beignet', sex: 'f', n: 'Tante Lulu', t: 'French Market', x: 80, z: 104.5, ry: 0, col: 0x5a3a2a, hat: 0xe8e0d0, look: 'bonnet', amb: 1, lvl: 5, talk: 'Beignets! Hot, with sugar, three for a nickel! Café au lait, chicory, strong!' },
   { id: 'nola_band', n: 'Professor Achille', t: 'Brass Band', x: 0, z: 96, ry: 0, col: 0x2a2a3a, hat: 0x1a1a2a, amb: 1, lvl: 3, talk: 'A funeral march going out and a reel coming back. That\'s how we do it in this city.' },
   // trades at the Pontalba Workshops
   { id: 'nola_smith', n: 'Théophile Ironside', t: 'Ironworker, teaches Smithing', x: -74, z: 82, ry: 0, col: 0x3a2a22, hat: null, lvl: 30, hello: 'Every gallery in the Quarter is my iron. Want to learn?' },
   { id: 'nola_tanner', n: 'Cyprien Boudreaux', t: 'Saddler, teaches Leatherworking', x: -66, z: 82, ry: 0, col: 0x6a4a30, hat: 0x2a2018, lvl: 30, hello: 'Saddles, boots, holsters. Sit down, I\'ll show you.' },
-  { id: 'nola_tailor', n: 'Mlle. Héloïse Dufresne', t: 'Modiste, teaches Tailoring', x: -58, z: 82, ry: 0, col: 0x5a3a5a, hat: null, lvl: 30, hello: 'Silk from Lyon, cotton from the levee. The cut makes the woman, and the man.' },
+  { id: 'nola_tailor', sex: 'f', n: 'Mlle. Héloïse Dufresne', t: 'Modiste, teaches Tailoring', x: -58, z: 82, ry: 0, col: 0x5a3a5a, hat: null, lvl: 30, hello: 'Silk from Lyon, cotton from the levee. The cut makes the woman, and the man.' },
   { id: 'nola_apoth', n: 'Dr. Marcel Peychaud', t: 'Apothecary, teaches Tonic Brewing', x: -50, z: 82, ry: 0, col: 0x2a3a2a, hat: 0x1a1a1a, look: 'tophat', lvl: 30, hello: 'Bitters, tonics, elixirs. Some cure what ails you. Some just make you not mind.' },
   { id: 'nola_xsmith', n: 'Master Ignace Fer', t: 'Expert Smithing, plans', x: -76, z: 62, ry: Math.PI / 2, col: 0x2a2018, hat: null, lvl: 30, hello: 'Master work. Show me you\'ve earned it.' },
-  { id: 'nola_xleather', n: 'Mme. Clotilde Vasseur', t: 'Expert Leatherworking and Tailoring, patterns', x: -46, z: 62, ry: -Math.PI / 2, col: 0x4a2a3a, hat: null, lvl: 30, hello: 'Patterns from Paris. For experts only.' },
+  { id: 'nola_xleather', sex: 'f', n: 'Mme. Clotilde Vasseur', t: 'Expert Leatherworking and Tailoring, patterns', x: -46, z: 62, ry: -Math.PI / 2, col: 0x4a2a3a, hat: null, lvl: 30, hello: 'Patterns from Paris. For experts only.' },
   { id: 'nola_livery', n: 'Baptiste Fontenot', t: 'Livery', x: -186, z: 48, ry: Math.PI / 2, col: 0x5a4030, hat: 0x7a6040, lvl: 30, hello: 'Carriage horses for the Quarter, saddle horses for the road.' },
   // the watch
   { id: 'nola_guard1', n: 'Metropolitan Policeman', t: 'City Watch', x: 168, z: 96, ry: Math.PI / 2, col: 0x22304a, hat: 0x141a2a, look: 'cap', lvl: 35, talk: 'Past the Mint are the downriver wharves. Pirates tie up there and dare us to come look.' },
@@ -214,7 +214,7 @@ W.defineRegion({
 });
 if (D.addShop) {
   D.addShop('gun_nola', { npc: 'nola_gun', map: N, kind: 'gun', x: -20, z: 102, face: -1, wl: [10, 12, 14], al: [11, 13], n: 'Lucien Lefaucheux', t: 'Gunsmith', col: 0x2a2220, hat: 0x1a1414 });
-  D.addShop('out_nola', { npc: 'nola_out', map: N, kind: 'outfit', x: 20, z: 102, face: -1, al: [10, 12, 14], n: 'Philomène Rousseau', t: 'Outfitter', col: 0x4a2a3a, hat: 0x2a1a24 });
+  D.addShop('out_nola', { npc: 'nola_out', sex: 'f', map: N, kind: 'outfit', x: 20, z: 102, face: -1, al: [10, 12, 14], n: 'Philomène Rousseau', t: 'Outfitter', col: 0x4a2a3a, hat: 0x2a1a24 });
 }
 if (D.ACH_BY) {
   const add = (a) => { const A = { id: a[0], cat: a[1], n: a[2], d: a[3], pts: a[4], need: a[5], how: a[6] }; D.ACH.push(A); D.ACH_BY[A.id] = A; D.ACH_TOTAL += A.pts; };
