@@ -90,8 +90,9 @@ function render(o) {
     const cfg = C.camCfg, save = () => C.saveCam();
     b.append(slider('Mouse sensitivity', cfg.sens, 0.2, 3, 0.05, pct, (v) => { cfg.sens = v; save(); }),
       check('Invert mouse up and down', cfg.inv, (on) => { cfg.inv = on; save(); }),
-      check('Camera swings back behind you when you move', cfg.follow, (on) => { cfg.follow = on; save(); }),
-      el('p', 'dim small', 'Left-drag looks around you without turning you. Right-drag turns you and the camera together, and holding both buttons runs forward. A and D turn (they strafe while you hold the right button); Q and E strafe. The wheel zooms smoothly, all the way in to first person. Walls and ceilings pull the camera in.'));
+      check('Mouse look: moving the mouse turns you and the camera', cfg.look !== false, (on) => { cfg.look = on; save(); if (!on && C.lookRelease) C.lookRelease(); if (C.lookHint) C.lookHint(); }),
+      check('Camera swings back behind you when you move (Mouse look off)', cfg.follow, (on) => { cfg.follow = on; save(); }),
+      el('p', 'dim small', 'Mouse look: click the world and the mouse turns you and the camera together, with a small crosshair to aim at. Hold the right button to swing the camera round you without turning; let go and it comes back behind you. Left-click targets what the crosshair is on, right-click attacks or talks. Alt frees the cursor for menus and Alt again takes it back (so does a click on the world); opening a window frees it too, and a movement key takes it back once every window is shut. Esc always frees it. W and S run, A and D step to the side, the arrow keys turn, and the wheel zooms, all the way in to first person. With Mouse look off: left-drag looks around you, right-drag turns you and the camera, and holding both buttons runs. Walls and ceilings pull the camera in.'));
   } else if (tab === 'ui') {
     b.append(slider('Interface size', U.uiScale, 0.8, 1.4, 0.05, pct, (v) => U.setUiScale(v)),
       check('Names over heads', U.shows('plates'), (on) => U.setShow('plates', on)),

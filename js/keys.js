@@ -7,7 +7,7 @@ const K = {};
 // [id, label, default key, group]
 K.ACTIONS = [
   ['fwd', 'Run forward', 'w', 'Movement'], ['back', 'Run back', 's', 'Movement'],
-  ['left', 'Turn left', 'a', 'Movement'], ['right', 'Turn right', 'd', 'Movement'],
+  ['left', 'Step left', 'a', 'Movement'], ['right', 'Step right', 'd', 'Movement'],   // 0.72.2: A and D strafe; the arrow keys turn
   ['strafel', 'Strafe left', 'q', 'Movement'], ['strafer', 'Strafe right', 'e', 'Movement'],
   ['jump', 'Jump', ' ', 'Movement'], ['mount', 'Saddle up or climb down', 'z', 'Movement'],
   ['interact', 'Talk to the nearest person', 'f', 'Movement'],
