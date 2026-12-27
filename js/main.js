@@ -64,10 +64,12 @@ function startOnline(url, ch) {
   // rider (a reload also picks up a new version of the page); sent out, barred or signed in elsewhere stays out
   ws.onclose = (ev) => {
     if (C.mode !== 'online') { if (C.handled) { C.handled = false; return; } UI.titleMsg(lastErr || 'Could not reach the server.'); return; }
-    if (ev && (ev.code === 4000 || ev.code === 4001 || ev.code === 4003)) { UI.banner(lastErr || 'Disconnected from the server.'); C.stayOut = true; return; }
+    if (ev && (ev.code === 4000 || ev.code === 4001 || ev.code === 4003 || ev.code === 4004)) { UI.banner(lastErr || 'Disconnected from the server.'); C.stayOut = true; return; }   // 4004: away too long
     reconnect(url, ch.name);
   };
   C.net = { send: (m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); } };
+  // a small keep-alive every 20 s while riding, so the server sees the line is open even where pings don't reach it
+  const hb = setInterval(() => { if (ws.readyState === 1) { if (C.mode === 'online') ws.send('{"c":"hb"}'); } else if (ws.readyState > 1) clearInterval(hb); }, 20000);
   C.pump = () => { };
 }
 

@@ -1,7 +1,7 @@
 // 0.70.2 public test (node): the real server sends the page gzipped and starts players online, has the keeper's tools
 // (players, kick, ban, mute, say, reports), lets a rider key find its riders in a new browser, reads Azure's
 // proxy addresses, and on a restart saves everyone and tells their pages to come back.
-const base = process.argv[2];
+const base = require('path').resolve(process.argv[2] || '.');   // a relative path works too (npm test passes .)
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process'), http = require('http'), zlib = require('zlib');
 const S = require(base + '/shared/sim.js');
 for (const f of fs.readFileSync(base + '/server/server.js', 'utf8').match(/require\('\.\.\/shared\/([a-z0-9-]+)\.js'\)/g).map(s => s.match(/shared\/([a-z0-9-]+)/)[1])) require(base + '/shared/' + f + '.js');
@@ -9,7 +9,9 @@ const { D } = S;
 let failed = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed++; };
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 const KEY = 'test-keeper-key-0123456789';
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tsbeta2-'));
+// the Azure part needs saves under /home (the server refuses anything else there), so use /home when it can be written
+let tmp = ''; for (const d of ['/home', os.homedir()]) { if (tmp || !(d === '/home' || d.startsWith('/home/'))) continue; try { tmp = fs.mkdtempSync(path.join(d, 'tsbeta2-')); } catch (e) { } }   // /home, or the home folder under it (GitHub's runner)
+if (tmp) process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { } }); else tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tsbeta2-'));
 const port = 20000 + Math.floor(Math.random() * 20000);
 let log = '';
 function start(extra) {
@@ -58,7 +60,7 @@ function roster(token) {
   const cfg = (await get('/config.js')).body.toString();
   ok(/SR_CONFIG\.realm = window\.SR_CONFIG\.realm \|\| 'online'/.test(cfg), 'the page this server sends starts players on the Online realm');
   ok((await get('/tools/beta2.js')).code === 404 && (await get('/server/server.js')).code === 404 && (await get('/docs/WORLD_PLAN.md')).code === 404, 'tests, the server code and the notes are not sent');
-  const hz = (await get('/healthz')).body.toString(); ok(hz.startsWith('ok 0') && hz.includes(D.VERSION), 'the health check shows riders and version (' + hz + ')');
+  const hz = (await get('/healthz')).body.toString(); ok(hz === 'ok', 'the health check says only ok (' + hz + ')');
   // keeper tools
   ok((await get('/admin/players')).code === 403 && (await get('/admin/players', { 'X-Admin-Key': KEY.slice(0, -1) + 'x' })).code === 403, 'the keeper tools refuse a missing or wrong key');
   const a = await rider('Ashrider', '', '203.0.113.7:51234'), b = await rider('Bramble', '', '198.51.100.9:40000');

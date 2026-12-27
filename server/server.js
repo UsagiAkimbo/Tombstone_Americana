@@ -93,11 +93,25 @@ const { D, W } = S;
 const ENV = process.env;
 const num = (v, d) => (v != null && v !== '' && isFinite(+v) ? +v : d);
 const PORT = num(ENV.PORT, 8080);
-const SERVE_STATIC = ENV.SERVE_STATIC !== '0';                 // 0 on Railway when the page lives on Vercel
-const ALLOWED_ORIGINS = String(ENV.ALLOWED_ORIGINS || '').split(',').map(s => s.trim().replace(/\/+$/, '').toLowerCase()).filter(Boolean);
+// security 12: 0, false, off or no (any case) turn the page's files off; unset or anything else leaves them on
+const offWord = (v) => /^(0|false|off|no)$/i.test(String(v == null ? '' : v).trim());
+const SERVE_STATIC = !offWord(ENV.SERVE_STATIC);                // off when the page lives on Vercel
+// a page address as a browser sends it in the Origin header: scheme://host[:port], lower case, no path or trailing slash
+// (security 1: the setting may be written with a slash or a path; a wildcard is never accepted)
+function normOrigin(v) {
+  const t = String(v || '').trim(); if (!t || t.includes('*')) return '';
+  try { const u = new URL(t); if (u.protocol !== 'https:' && u.protocol !== 'http:') return ''; return u.origin.toLowerCase(); } catch (e) { return ''; }
+}
+const ALLOWED_ORIGINS = String(ENV.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean).map((s) => { const o = normOrigin(s); if (!o) console.error('ALLOWED_ORIGINS: ignored an entry that is not a plain page address (no wildcards): ' + s.slice(0, 80)); return o; }).filter(Boolean);
 const TRUST_PROXY = ENV.TRUST_PROXY === '1';                    // 1 behind Railway's proxy so per-IP limits see real addresses
-const MAX_CLIENTS = num(ENV.MAX_CLIENTS, 150);
-const MAX_PER_IP = num(ENV.MAX_PER_IP, 4);
+// security 6: Basic B1 allows at most 350 websockets, so the cap stays under that whatever the setting says
+const WS_HARD_CAP = 340;
+const MAX_CLIENTS = Math.min(WS_HARD_CAP, num(ENV.MAX_CLIENTS, 150));
+if (num(ENV.MAX_CLIENTS, 150) > WS_HARD_CAP) console.error('MAX_CLIENTS is above ' + WS_HARD_CAP + ' (the plan allows 350 websockets); using ' + WS_HARD_CAP);
+const CONN_PER_MIN = num(ENV.CONN_PER_MIN, 60);                 // new connections one address may open a minute (sign-in, roster and riding each open one; a household shares one)
+const DEAD_MS = num(ENV.DEAD_SECONDS, 75) * 1000, SLOW_MS = num(ENV.SLOW_SECONDS, 30) * 1000;                        // no bytes from the page for 75 s (it answers pings), or 1 MB unsent for 30 s: closed
+const IDLE_MIN = num(ENV.IDLE_MINUTES, 30);                     // a rider who does nothing this many minutes is warned, then sent out (saved first); 0 = off
+const MAX_PER_IP = num(ENV.MAX_PER_IP, 8);                      // connections open at once from one address (a household or dorm can share one)
 const ADMIN_KEY = String(ENV.ADMIN_KEY || '');                  // 0.70.2: turns on the keeper's /admin/... addresses (16+ characters)
 const SAVE_EVERY = num(ENV.SAVE_EVERY, 15) * 1000;              // 0.70.2: each rider is saved this often (seconds)
 const NET_STATS = ENV.NET_STATS === '1';                       // 1 logs players, tick time and bandwidth every 10 s
@@ -105,12 +119,36 @@ const NET_STATS = ENV.NET_STATS === '1';                       // 1 logs players
 // (which sets WEBSITE_SITE_NAME) it is off unless DEFLATE=1; NO_DEFLATE=1 turns it off anywhere
 const ON_AZURE = !!ENV.WEBSITE_SITE_NAME;
 const NO_DEFLATE = ENV.NO_DEFLATE === '1' || (ON_AZURE && ENV.DEFLATE !== '1');
-const DATA_DIR = path.resolve(ENV.DATA_DIR || path.join(__dirname, 'data'));
+// security 9: on Azure the saves must live under /home (kept across restarts and deploys) and outside the deployed
+// app folder (a deploy replaces it, and the page could be served from it). The real path is checked, so a
+// symlink can't point the saves back into the app folder. A bad setting stops the server rather than lose saves.
+function pickDataDir() {
+  const raw = ENV.DATA_DIR ? path.resolve(String(ENV.DATA_DIR)) : (ON_AZURE ? '/home/data' : path.join(__dirname, 'data'));
+  const realOf = (p0) => { let p = p0; const rest = []; try { while (!fs.existsSync(p) && path.dirname(p) !== p) { rest.unshift(path.basename(p)); p = path.dirname(p); } return path.join(fs.realpathSync(p), ...rest); } catch (e) { return p0; } };
+  const real = realOf(raw), app = realOf(path.resolve(__dirname, '..'));
+  const inside = (a, b) => a === b || a.startsWith(b.endsWith(path.sep) ? b : b + path.sep);
+  if (ON_AZURE && (!inside(real, '/home') || real === '/home' || inside(real, app) || inside(app, real) || inside(real, '/home/site'))) {
+    console.error('DATA_DIR must be a folder under /home, outside the app folder (for example /home/data). It resolves to ' + real + '. Not starting, so no saves go where a deploy would wipe them.');
+    process.exit(1);
+  }
+  return real;
+}
+const DATA_DIR = pickDataDir();
 const MAX_MSG = 4 * 1024;                                       // the largest client message is a chat line
-const JOIN_TIMEOUT = 10000;
+const JOIN_TIMEOUT = 10000;                                     // a connection that hasn't signed in and joined by then is closed
 const TICK = 1 / 30, SNAP_EVERY = 3;                            // 30 Hz world, 10 Hz snapshots
 const ROOT = path.resolve(__dirname, '..');
+const ROOT_REAL = (() => { try { return fs.realpathSync(ROOT); } catch (e) { return ROOT; } })();
 const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+// security 13: one log line per kind and address a minute at most, never a secret or token
+const secSeen = new Map();
+function secLog(kind, ip, txt) {
+  const k = kind + '|' + ip, now = Date.now(), last = secSeen.get(k);
+  if (last && now - last.t < 60e3) { last.n++; return; }
+  const more = last && last.n ? ' (and ' + last.n + ' more in the last minute)' : '';
+  secSeen.set(k, { t: now, n: 0 }); if (secSeen.size > 5000) secSeen.clear();
+  console.log('security: ' + kind + ' ' + (ip || '?') + ' ' + String(txt).replace(/[\u0000-\u001f]/g, ' ').slice(0, 200) + more);
+}
 
 // ---------------- static files ----------------
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
@@ -155,11 +193,15 @@ function cachedFile(file, cb) {
   });
 }
 function plain(res, code, text) { res.writeHead(code, Object.assign({ 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }, SEC_HEADERS)); res.end(text); }
-const server = http.createServer((req, res) => {
+const server = http.createServer({ headersTimeout: 15000, requestTimeout: 30000, connectionsCheckingInterval: 5000 }, (req, res) => {   // security 6: slow HTTP requests can't hold sockets open
+  // security 12: an error while answering gets a plain reply, never a stack trace or a crash
+  try { handleHttp(req, res); } catch (e) { console.error('request error', e && e.message); try { if (!res.headersSent) plain(res, 500, 'server error'); else res.end(); } catch (e2) { } }
+});
+function handleHttp(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD' && !(req.method === 'POST' && String(req.url || '').startsWith('/admin/'))) return plain(res, 405, 'method not allowed');
   let p;
   try { p = decodeURIComponent((req.url || '/').split('?')[0]); } catch (e) { return plain(res, 400, 'bad request'); }
-  if (p === '/healthz') return plain(res, 200, 'ok ' + clients.size + ' ' + D.VERSION);
+  if (p === '/healthz') return plain(res, 200, 'ok');   // security 12: says only that the server is up (riders and version are on /admin/status)
   if (p.startsWith('/admin/')) return admin(req, res, p.slice(7));
   if (!SERVE_STATIC) return plain(res, 200, 'Sundown Reach server. Open the game page to play.');
   if (p === '/' || p === '') p = '/index.html';
@@ -167,6 +209,9 @@ const server = http.createServer((req, res) => {
   const file = path.resolve(ROOT, '.' + p);
   const rel = path.relative(ROOT, file).split(path.sep).join('/').toLowerCase();
   if (!file.startsWith(ROOT + path.sep) || rel.startsWith('server/') || rel.startsWith('node_modules/') || rel.startsWith('tools/') || rel.startsWith('docs/') || rel.startsWith('assets/terrain-src/') || rel.split('/').some(s => s.startsWith('.')) || !STATIC_EXT.has(path.extname(rel))) return plain(res, 404, 'not found');
+  // security 12: follow links and serve only real files inside the game folder, never anything in the save folder
+  let real; try { real = fs.realpathSync(file); } catch (e) { return plain(res, 404, 'not found'); }
+  if (!real.startsWith(ROOT_REAL + path.sep) || real === DATA_DIR || real.startsWith(DATA_DIR + path.sep)) return plain(res, 404, 'not found');
   cachedFile(file, (err, f) => {
     if (err) return plain(res, 404, 'not found');
     const h = Object.assign({ 'Content-Type': MIME[path.extname(file).toLowerCase()], 'Cache-Control': 'no-cache', ETag: f.etag, Vary: 'Accept-Encoding' }, SEC_HEADERS);
@@ -176,8 +221,8 @@ const server = http.createServer((req, res) => {
     const body = gz ? f.gz : f.raw; h['Content-Length'] = body.length;
     res.writeHead(200, h); res.end(req.method === 'HEAD' ? undefined : body);
   });
-});
-server.on('clientError', (err, socket) => { try { socket.end('HTTP/1.1 400 Bad Request\r\n\r\n'); } catch (e) { } });
+}
+server.on('clientError', (err, socket) => { try { socket.end(err && err.code === 'ERR_HTTP_REQUEST_TIMEOUT' ? 'HTTP/1.1 408 Request Timeout\r\n\r\n' : 'HTTP/1.1 400 Bad Request\r\n\r\n'); setTimeout(() => socket.destroy(), 1000).unref(); } catch (e) { } });
 
 // ---------------- minimal RFC 6455 websocket (text frames only) ----------------
 // 0.70.1: permessage-deflate (RFC 7692). Every browser offers it; each message is squeezed on its own (no shared
@@ -196,7 +241,9 @@ function wantsDeflate(req) {
   }
   return false;
 }
-function wsAccept(req, socket) {
+// security 5: keys that could reach an object's prototype are dropped from every message as it is read
+const noProto = (k, v) => (k === '__proto__' || k === 'constructor' || k === 'prototype') ? undefined : v;
+function wsAccept(req, socket, ip) {
   const key = req.headers['sec-websocket-key'];
   if (!key || req.headers['sec-websocket-version'] !== '13') { socket.destroy(); return null; }
   const acc = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
@@ -205,7 +252,7 @@ function wsAccept(req, socket) {
     (deflate ? 'Sec-WebSocket-Extensions: permessage-deflate; server_no_context_takeover; client_no_context_takeover\r\n' : '') + '\r\n');
   socket.setNoDelay(true);
   // token bucket: position updates at ~10 Hz plus casts and clicks; 40 burst, 25 a second
-  const ws = { socket, open: true, onmessage: null, onclose: null, buf: Buffer.alloc(0), frag: null, fragZ: false, tok: 40, lastFill: Date.now(), strikes: 0, deflate };
+  const ws = { socket, open: true, onmessage: null, onclose: null, buf: Buffer.alloc(0), frag: null, fragZ: false, tok: 40, lastFill: Date.now(), strikes: 0, deflate, lastIn: Date.now(), lastPing: Date.now(), slowSince: 0 };
   ws.send = (text, plain) => {   // plain: a last message before closing goes uncompressed, so the page reads it before the close (0.70.3)
     if (!ws.open) return;
     if (socket.writableLength > 1 << 20) return;               // a client that can't keep up loses snapshots, not memory
@@ -231,23 +278,26 @@ function wsAccept(req, socket) {
   const allow = () => {
     const now = Date.now(); ws.tok = Math.min(40, ws.tok + (now - ws.lastFill) / 1000 * 25); ws.lastFill = now;
     if (ws.tok >= 1) { ws.tok--; return true; }
-    if (++ws.strikes > 200) ws.close(1008);
+    ws.strikes++; secLog('rate', ip, 'messages over the limit dropped (' + ws.strikes + ' so far on this connection)');
+    if (ws.strikes > 200) { secLog('flood', ip, 'connection closed: kept sending over the limit'); ws.close(1008); }
     return false;
   };
+  const bad = (code, why) => { secLog('frame', ip, 'connection closed: ' + why); ws.close(code); };
   socket.on('data', (chunk) => {
+    ws.lastIn = Date.now();
     ws.buf = ws.buf.length ? Buffer.concat([ws.buf, chunk]) : chunk;
-    if (ws.buf.length > MAX_MSG * 4) { ws.close(1009); return; }
+    if (ws.buf.length > MAX_MSG * 4) { bad(1009, 'message too large'); return; }
     while (ws.buf.length >= 2) {
       const b0 = ws.buf[0], b1 = ws.buf[1];
       const fin = b0 & 0x80, op = b0 & 0x0f;
       let len = b1 & 0x7f, o = 2;
       if (len === 126) { if (ws.buf.length < 4) return; len = ws.buf.readUInt16BE(2); o = 4; }
-      else if (len === 127) { ws.close(1009); return; }
-      if (len > MAX_MSG) { ws.close(1009); return; }
-      if (!(b1 & 0x80)) { ws.close(1002); return; }             // clients must mask
+      else if (len === 127) { bad(1009, 'message too large'); return; }
+      if (len > MAX_MSG) { bad(1009, 'message too large'); return; }
+      if (!(b1 & 0x80)) { bad(1002, 'broken frame'); return; }             // clients must mask
       const rsv1 = b0 & 0x40;
-      if ((b0 & 0x30) || (rsv1 && (!deflate || op === 0 || op >= 8))) { ws.close(1002); return; }
-      if (op >= 8 && (len > 125 || !fin)) { ws.close(1002); return; }
+      if ((b0 & 0x30) || (rsv1 && (!deflate || op === 0 || op >= 8))) { bad(1002, 'broken frame'); return; }
+      if (op >= 8 && (len > 125 || !fin)) { bad(1002, 'broken frame'); return; }
       if (ws.buf.length < o + 4 + len) return;
       const mk = ws.buf.subarray(o, o + 4);
       let payload = Buffer.from(ws.buf.subarray(o + 4, o + 4 + len));
@@ -256,20 +306,20 @@ function wsAccept(req, socket) {
       if (op === 8) { ws.close(); return; }
       if (op === 9) { if (allow()) socket.write(Buffer.concat([Buffer.from([0x8a, payload.length]), payload])); continue; }
       if (op === 10) continue;
-      if (op === 2) { ws.close(1003); return; }                 // this game speaks JSON text only
+      if (op === 2) { bad(1003, 'binary frame'); return; }                 // this game speaks JSON text only
       if (op === 0) {
-        if (!ws.frag) { ws.close(1002); return; }
-        if (ws.frag.length + payload.length > MAX_MSG) { ws.close(1009); return; }
+        if (!ws.frag) { bad(1002, 'broken frame'); return; }
+        if (ws.frag.length + payload.length > MAX_MSG) { bad(1009, 'message too large'); return; }
         ws.frag = Buffer.concat([ws.frag, payload]); if (!fin) continue; payload = ws.frag; ws.frag = null;
-        if (ws.fragZ) { ws.fragZ = false; payload = inflate(payload); if (!payload) { ws.close(1009); return; } }
+        if (ws.fragZ) { ws.fragZ = false; payload = inflate(payload); if (!payload) { bad(1009, 'message too large'); return; } }
       } else if (op === 1) {
-        if (ws.frag) { ws.close(1002); return; }
+        if (ws.frag) { bad(1002, 'broken frame'); return; }
         if (!fin) { ws.frag = payload; ws.fragZ = !!rsv1; continue; }
-        if (rsv1) { payload = inflate(payload); if (!payload) { ws.close(1009); return; } }
-      } else { ws.close(1002); return; }
+        if (rsv1) { payload = inflate(payload); if (!payload) { bad(1009, 'message too large'); return; } }
+      } else { bad(1002, 'broken frame'); return; }
       if (!allow()) continue;
-      let msg; try { msg = JSON.parse(payload.toString('utf8')); } catch (e) { continue; }
-      try { ws.onmessage && ws.onmessage(msg); } catch (e) { console.error('message error', e && e.message); }
+      let msg; try { msg = JSON.parse(payload.toString('utf8'), noProto); } catch (e) { secLog('message', ip, 'unreadable message dropped'); continue; }
+      try { ws.onmessage && ws.onmessage(msg); } catch (e) { console.error('message error', e && e.message); secLog('message', ip, 'a message caused an error and was dropped'); }
       if (!ws.open) return;
     }
   });
@@ -325,7 +375,7 @@ const BAD = /admin|moderator|claude|anthropic|sheriff|staff/i;
 // ---------------- 0.70.2-0.70.3: accounts, the keeper's tools, cases, bans and appeals ----------------
 const TOS_VERSION = '2026-12-25';                                  // the Terms of Service players agree to (terms.html)
 const REQUIRE_LOGIN = ENV.REQUIRE_LOGIN !== '0';                   // 0.70.3: online play needs an account (0 lets rider keys in)
-const A = require('./accounts.js')({ dir: DATA_DIR, writeAtomic, writeAtomicSync, hashTok, TOS_VERSION, nameAllowed: (n) => !D.nameAllowed || D.nameAllowed(n), acctHasRiders: (h) => loadAcct(h).length > 0 });
+const A = require('./accounts.js')({ dir: DATA_DIR, writeAtomic, writeAtomicSync, hashTok, TOS_VERSION, nameAllowed: (n) => !D.nameAllowed || D.nameAllowed(n), acctHasRiders: (h) => loadAcct(h).length > 0, log: (kind, ip, txt) => secLog(kind, ip, txt) });
 const AI = require('./ai.js')({});
 const CASES = require('./cases.js')({ dir: DATA_DIR, writeAtomic, writeAtomicSync, ai: AI });
 const BANS_FILE = path.join(DATA_DIR, 'bans.json');
@@ -397,7 +447,14 @@ function deliverNotices(c) {
 }
 
 // ---------------- the keeper's tools: JSON at /admin/..., and a page at /admin/ ----------------
-const keyOk = (k) => ADMIN_KEY.length >= 16 && typeof k === 'string' && k.length === ADMIN_KEY.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(ADMIN_KEY));
+// security 1: the keeper key turns the tools on only when it is long and varied enough; it is read from the
+// X-Admin-Key header only (never the address), compared in constant time on fixed-size digests, and an address
+// that gets it wrong 5 times in 15 minutes is shut out for 15 minutes. The key itself is never logged.
+const ADMIN_STRONG = ADMIN_KEY.length >= 16 && new Set(ADMIN_KEY).size >= 8;
+const ADMIN_DIGEST = crypto.createHash('sha256').update(ADMIN_KEY).digest();
+const keyOk = (k) => ADMIN_STRONG && typeof k === 'string' && k.length > 0 && k.length <= 512 && crypto.timingSafeEqual(crypto.createHash('sha256').update(k).digest(), ADMIN_DIGEST);
+const ADMIN_FAIL_MAX = 5, ADMIN_FAIL_MS = 15 * 60e3, adminFails = new Map();   // ip -> [times]
+const adminFailCount = (ip, add) => { const now = Date.now(), a = (adminFails.get(ip) || []).filter(t => now - t < ADMIN_FAIL_MS); if (add) a.push(now); if (a.length) adminFails.set(ip, a); else adminFails.delete(ip); if (adminFails.size > 10000) adminFails.clear(); return a.length; };
 const ADMIN_FILES = { '': ['index.html', 'text/html; charset=utf-8'], 'index.html': ['index.html', 'text/html; charset=utf-8'], 'app.js': ['app.js', 'text/javascript; charset=utf-8'], 'admin.css': ['admin.css', 'text/css; charset=utf-8'] };
 const ACTIONS = ['no_action', 'warn', 'mute', 'temp_ban', 'perm_ban', 'lift_ban', 'shorten_ban', 'keep_ban'];
 function admin(req, res, what) {
@@ -406,8 +463,13 @@ function admin(req, res, what) {
     const [f, type] = ADMIN_FILES[what];
     return fs.readFile(path.join(__dirname, 'admin', f), (e, b) => { if (e) return plain(res, 404, 'not found'); res.writeHead(200, Object.assign({ 'Content-Type': type, 'Cache-Control': 'no-cache' }, SEC_HEADERS)); res.end(b); });
   }
-  if (!ADMIN_KEY) return json(404, { error: 'The keeper tools are off. Set ADMIN_KEY (16 or more characters) to turn them on.' });
-  if (!keyOk(String(req.headers['x-admin-key'] || ''))) { console.log('admin: wrong key from', ipOf(req)); return json(403, { error: 'wrong key' }); }
+  if (!ADMIN_STRONG) return json(404, { error: 'The keeper tools are off. Set ADMIN_KEY (16 or more characters, at least 8 different ones) to turn them on.' });
+  const aip = ipOf(req), qs0 = new URL(req.url, 'http://x').searchParams;
+  if (['key', 'admin_key', 'adminkey', 'k', 'token'].some(n => qs0.has(n))) { secLog('admin-key-in-url', aip, 'refused a keeper call with a key in the address'); return json(400, { error: 'Send the keeper key in the X-Admin-Key header, never in the address.' }); }
+  if (adminFailCount(aip) >= ADMIN_FAIL_MAX) { secLog('admin-locked', aip, 'keeper call refused: too many wrong keys'); return json(429, { error: 'Too many wrong keys from this address. Try again later.' }); }
+  if (!keyOk(String(req.headers['x-admin-key'] || ''))) { adminFailCount(aip, true); console.log('security: admin wrong key from ' + aip); return json(403, { error: 'wrong key' }); }
+  adminFails.delete(aip);
+  if (what !== 'status' && what !== 'players' && what !== 'cases' && what !== 'reports' && what !== 'bans') console.log('admin: ' + String(what).replace(/[^a-z_]/gi, '').slice(0, 20) + ' from ' + aip + (qs0.get('name') ? ' name=' + String(qs0.get('name')).replace(/[^\w' -]/g, '').slice(0, 24) : ''));
   const run = (q, body) => {
     const name = String(q.get('name') || body.name || '').trim(), why = String(q.get('why') || body.why || body.note || '').slice(0, 160);
     const hours = Math.max(0, +(q.get('hours') || body.hours) || 0), minutes = Math.max(1, +(q.get('minutes') || body.minutes) || 15);
@@ -485,13 +547,27 @@ function persist(c, sync) {
   if (i >= 0) list[i] = ch; else list.push(ch);
   saveAcct(c.h, list, sync);
 }
-// the player's address; behind a proxy (Railway, Azure) the first X-Forwarded-For entry, without the port Azure adds
-function ipOf(req) {
-  let ip = TRUST_PROXY ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '';
-  if (!ip) ip = (req.socket && req.socket.remoteAddress) || '';
+// the player's address (security 7). Behind a proxy (TRUST_PROXY=1) only an address the proxy itself wrote counts:
+// on Azure the front end's X-Client-IP, which it overwrites on every request (a player can't forge it); elsewhere
+// the last X-Forwarded-For entry, the one the nearest proxy added (earlier entries come from the player). Ports
+// (Azure adds one) and IPv6 brackets are dropped. The same address serves HTTP, websocket upgrades and every limit.
+function cleanIp(v) {
+  let ip = String(v || '').trim();
   const v4 = /^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/.exec(ip); if (v4) ip = v4[1];
   const v6 = /^\[([0-9a-f:.]+)\](?::\d+)?$/i.exec(ip); if (v6) ip = v6[1];
-  return ip.replace(/^::ffff:/, '');
+  ip = ip.replace(/^::ffff:/i, '');
+  return require('net').isIP(ip) ? ip.toLowerCase() : '';
+}
+function ipOf(req) {
+  let ip = '';
+  if (TRUST_PROXY) {
+    if (ON_AZURE) { ip = cleanIp(req.headers['x-client-ip']); if (!ip) secLog('proxy-xff', '-', 'warning: no X-Client-IP header from Azure\'s front end; using X-Forwarded-For'); }
+    if (!ip) { const xf = String(req.headers['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(Boolean); ip = cleanIp(xf[xf.length - 1]); }
+    // security 7: behind the proxy with neither header, the socket address is the proxy's own, shared by everyone.
+    // Per-address limits are skipped for it (so players aren't all counted as one) and a warning is logged.
+    if (!ip) { secLog('proxy-none', '-', 'warning: no client address headers behind the proxy; per-address limits skipped for this connection'); return 'unknown'; }
+  }
+  return ip || cleanIp(req.socket && req.socket.remoteAddress) || 'unknown';
 }
 const rosterOf = (h) => loadAcct(h).map(ch => ({ name: ch.name, cls: ch.cls, race: ch.race, side: ch.side, lvl: ch.lvl, look: ch.look, zone: ch.zone }));
 // the account a token belongs to: a signed-in session, or (only when REQUIRE_LOGIN=0) an old rider key
@@ -513,7 +589,7 @@ function preJoin(ws, c, m) {
   switch (m.c) {
     case 'register': if (banned('ip', c.ip)) return send({ t: 'err', txt: 'New accounts can\'t be made from this address.' }); return A.register(m, c.ip).then(authed, fail);
     case 'login': return A.login(m, c.ip).then(authed, fail);
-    case 'passwd': return A.passwd(m).then(authed, fail);
+    case 'passwd': return A.passwd(m, c.ip).then(authed, fail);
     case 'logout': A.logout(m.token); return send({ t: 'bye' });
     case 'roster': { const h = acctFor(m.token); return send({ t: 'roster', list: h ? rosterOf(h) : [], user: h ? A.userOf(h) : null }); }
     case 'appeal': {
@@ -560,6 +636,7 @@ function join(ws, c, m) {
   }
   const pid = host.join(ch);
   if (mutes[h] && mutes[h] > Date.now()) { const pe = world.ents.get(pid); if (pe) pe.muteUntil = mutes[h]; }
+  noteShared(c.ip, h);
   c.pid = pid; c.h = h; c.user = A.userOf(h); c.joined = true; c.lastPos = Date.now(); byTok.set(h, c);
   c.saveAt = Date.now() + 3000 + Math.random() * SAVE_EVERY;           // 0.70.1: saves are spread over the half minute
   ws.send(JSON.stringify({ t: 'joined', you: pid, token, user: c.user, now: Date.now() }));   // 0.72 now: the page's calendar and weather follow the server's clock
@@ -568,23 +645,65 @@ function join(ws, c, m) {
   console.log(`${name} (${ch.cls} ${ch.lvl}) joined, ${clients.size} connected`);
 }
 
+// security 7: if many different accounts ride from one address, the proxy headers may be misread (everyone would
+// look like one address); log a warning so the keeper can check
+const sharedSeen = new Map();
+function noteShared(ip, h) {
+  if (ip === 'unknown') return; const now = Date.now(), m = sharedSeen.get(ip) || new Map(); m.set(h, now);
+  for (const [k, t] of m) if (now - t > 600e3) m.delete(k);
+  sharedSeen.set(ip, m); if (sharedSeen.size > 5000) sharedSeen.clear();
+  if (m.size >= 6) secLog('shared-ip', ip, 'warning: ' + m.size + ' different accounts rode from this address in 10 minutes; check that the proxy headers give each player\'s own address');
+}
+// security 6: new connections per address in the last minute
+const connTimes = new Map();
+function connRate(ip) { const now = Date.now(), a = (connTimes.get(ip) || []).filter(t => now - t < 60e3); a.push(now); connTimes.set(ip, a); return a.length; }
+setInterval(() => { const now = Date.now(); for (const [ip, a] of connTimes) if (!a.length || now - a[a.length - 1] > 60e3) connTimes.delete(ip); }, 60e3).unref();
+// security 6: every few seconds, ping each page and close connections that went silent, that can't keep up, or
+// (only when IDLE_MINUTES is set) riders who have sent nothing for that long
+setInterval(() => {
+  const now = Date.now(); let dead = 0, riding = 0;
+  for (const c of clients) if (c.joined) riding++;
+  for (const c of clients) {
+    const ws = c.ws; if (!ws.open) continue;
+    if (now - ws.lastPing >= DEAD_MS / 3) { ws.lastPing = now; try { ws.socket.write(Buffer.from([0x89, 0])); } catch (e) { } }
+    if (now - ws.lastIn > DEAD_MS) { dead++; secLog('dead', c.ip, 'closed a connection that stopped answering'); ws.close(1001); continue; }
+    if (ws.socket.writableLength > 1 << 20) { ws.slowSince = ws.slowSince || now; if (now - ws.slowSince > SLOW_MS) { secLog('slow', c.ip, 'closed a connection that could not keep up'); ws.close(1008); continue; } }
+    else ws.slowSince = 0;
+    if (IDLE_MIN > 0 && c.joined) {
+      const idle = now - c.lastAct, limit = IDLE_MIN * 60e3, warnAt = Math.max(limit - 120e3, limit * 0.8);
+      if (idle > limit) { try { ws.send(JSON.stringify({ t: 'err', txt: 'You were away for ' + IDLE_MIN + ' minutes, so you rode out of town. Your rider is saved. Reload the page to ride again.' }), true); } catch (e) { } ws.close(4004); continue; }
+      if (idle > warnAt && !c.idleWarned) {
+        c.idleWarned = true; const left = Math.max(1, Math.round((limit - idle) / 60e3));
+        try { ws.send(JSON.stringify({ t: 'err', txt: 'You have been still a while. Move or type in the next ' + left + ' minute' + (left > 1 ? 's' : '') + ' to stay in town.' })); } catch (e) { }
+        try { world.msg(c.pid, 'Still there, partner? Move or type in the next ' + left + ' minute' + (left > 1 ? 's' : '') + ', or you ride out of town (your rider is saved).', 'err'); } catch (e) { }
+      }
+    }
+  }
+  if (dead >= 5 && dead * 2 >= riding) console.error('security: warning: ' + dead + ' of ' + riding + ' riders went silent at once; if this repeats, pings or keep-alives may not be getting through the proxy');
+}, 2000).unref();
 server.on('upgrade', (req, socket) => {
   socket.on('error', () => { });
   if ((req.url || '').split('?')[0] !== '/ws' || String(req.headers.upgrade || '').toLowerCase() !== 'websocket') { socket.destroy(); return; }
-  const origin = String(req.headers.origin || '').replace(/\/+$/, '').toLowerCase();
-  if (ALLOWED_ORIGINS.length && !ALLOWED_ORIGINS.includes(origin)) { socket.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return; }
+  // only the game's own page may open a connection: exact match on the normalized Origin; no Origin header is refused
+  const origin = req.headers.origin === undefined ? '' : String(req.headers.origin).trim().toLowerCase();
+  if (ALLOWED_ORIGINS.length && !ALLOWED_ORIGINS.includes(origin)) { secLog('origin', ipOf(req), 'refused a connection from ' + (origin ? origin.slice(0, 80) : 'a page with no Origin header')); socket.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return; }
   const ip = ipOf(req);   // 0.70.3: a barred address may still sign in to read its ban and appeal; riding and new accounts are refused in join()
-  if (clients.size >= MAX_CLIENTS || (perIp.get(ip) || 0) >= MAX_PER_IP) { socket.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
-  const ws = wsAccept(req, socket); if (!ws) return;
+  const known = ip !== 'unknown';
+  if (known && connRate(ip) > CONN_PER_MIN) { secLog('conn-rate', ip, 'refused: more than ' + CONN_PER_MIN + ' new connections in a minute'); socket.end('HTTP/1.1 429 Too Many Requests\r\n\r\n'); return; }
+  if (clients.size >= MAX_CLIENTS) { secLog('full', ip, 'refused: the server is full (' + MAX_CLIENTS + ')'); socket.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
+  if (known && (perIp.get(ip) || 0) >= MAX_PER_IP) { secLog('per-ip', ip, 'refused: ' + MAX_PER_IP + ' connections already open from this address'); socket.end('HTTP/1.1 503 Service Unavailable\r\n\r\n'); return; }
+  const ws = wsAccept(req, socket, ip); if (!ws) return;
   perIp.set(ip, (perIp.get(ip) || 0) + 1);
-  const c = { ws, ip, pid: 0, h: '', joined: false, lastPos: 0 };
+  const c = { ws, ip, pid: 0, h: '', joined: false, lastPos: 0, lastAct: Date.now() };
   clients.add(c);
   const jt = setTimeout(() => { if (!c.joined) ws.close(1008); }, JOIN_TIMEOUT); jt.unref();
   ws.onmessage = (m) => {
     if (!c.joined) return join(ws, c, m);
     if (!m || typeof m.c !== 'string') return;
+    if (m.c === 'hb') return;                                  // the page's keep-alive: a sign of life (any frame is), not of play
+    c.lastAct = Date.now(); c.idleWarned = false;
     let dt = 0.1;
-    if (m.c === 'pos') { const now = Date.now(); dt = Math.min(0.5, Math.max(0.03, (now - c.lastPos) / 1000)); c.lastPos = now; }
+    if (m.c === 'pos') { const now = Date.now(); dt = Math.min(0.5, Math.max(0, (now - c.lastPos) / 1000)); c.lastPos = now; }   // real time since the last position (sim.setPos keeps the allowance)
     else if (m.c === 'chat') logChat(c, m.txt);
     host.command(c.pid, m, dt);
   };
@@ -637,8 +756,11 @@ function shutdown() {
 }
 process.on('SIGINT', shutdown); process.on('SIGTERM', shutdown);
 // a crash still saves everyone before the host restarts the server
+// security 5: a failed promise somewhere (a sign-in, a keeper call) is logged, not allowed to stop the server for everyone
+process.on('unhandledRejection', (e) => console.error('unhandled error', e && e.message));
 process.on('uncaughtException', (e) => { console.error('crash', e && e.stack); if (!stopping) { stopping = true; saveAll(); } process.exit(1); });
 
 prewarm();
+
 server.listen(PORT, () => console.log(`Tombstone: Americana ${D.VERSION} server on port ${PORT}` + (SERVE_STATIC ? ` (game at http://localhost:${PORT})` : ' (matches only)') + `, saves in ${DATA_DIR}` +
-  `, compression ${NO_DEFLATE ? 'off' : 'on'}` + (REQUIRE_LOGIN ? ', accounts required' : ', rider keys allowed') + (CASES.aiOn ? ', AI review on (' + AI.model + ')' : ', AI review off') + (ON_AZURE ? ', on Azure' : '') + (ADMIN_KEY.length >= 16 ? ', keeper tools on' : ADMIN_KEY ? ', keeper tools OFF (ADMIN_KEY needs 16+ characters)' : '')));
+  `, compression ${NO_DEFLATE ? 'off' : 'on'}` + (REQUIRE_LOGIN ? ', accounts required' : ', rider keys allowed') + (CASES.aiOn ? ', AI review on (' + AI.model + ')' : ', AI review off') + (ON_AZURE ? ', on Azure' : '') + (ADMIN_STRONG ? ', keeper tools on' : ADMIN_KEY ? ', keeper tools OFF (ADMIN_KEY needs 16+ characters with at least 8 different ones)' : '')));

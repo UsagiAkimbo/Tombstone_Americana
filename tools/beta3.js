@@ -1,6 +1,6 @@
 // 0.70.3 accounts, chat filter, Terms, cases, AI review and appeals (node): the real server with a stand-in for the
 // Anthropic API (when the @anthropic-ai/sdk package can be found, e.g. NODE_PATH=<folder with node_modules>).
-const base = process.argv[2];
+const base = require('path').resolve(process.argv[2] || '.');   // a relative path works too (npm test passes .)
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process'), http = require('http');
 const S = require(base + '/shared/sim.js');
 for (const f of fs.readFileSync(base + '/server/server.js', 'utf8').match(/require\('\.\.\/shared\/([a-z0-9-]+)\.js'\)/g).map(s => s.match(/shared\/([a-z0-9-]+)/)[1])) require(base + '/shared/' + f + '.js');
@@ -63,7 +63,8 @@ const api = http.createServer((req, res) => {
   });
 }).listen(apiPort);
 let hasSdk = true; try { require.resolve('@anthropic-ai/sdk', { paths: [path.join(base, 'server')].concat((process.env.NODE_PATH || '').split(path.delimiter).filter(Boolean)) }); } catch (e) { hasSdk = false; }
-const srv = cp.spawn(process.execPath, [path.join(base, 'server/server.js')], { env: Object.assign({}, process.env, { PORT: String(port), DATA_DIR: tmp, ADMIN_KEY: KEY, ANTHROPIC_API_KEY: 'sk-test', ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + apiPort, TOS_OPERATOR: 'The Test Keeper' }), stdio: ['ignore', 'pipe', 'pipe'] });
+// (CONN_PER_MIN: this test opens hundreds of connections from one address in a minute; the default is 60)
+const srv = cp.spawn(process.execPath, [path.join(base, 'server/server.js')], { env: Object.assign({}, process.env, { PORT: String(port), DATA_DIR: tmp, ADMIN_KEY: KEY, ANTHROPIC_API_KEY: 'sk-test', ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + apiPort, TOS_OPERATOR: 'The Test Keeper', CONN_PER_MIN: '1000' }), stdio: ['ignore', 'pipe', 'pipe'] });
 srv.stdout.on('data', d => log += d); srv.stderr.on('data', d => log += d);
 function pre(msg) { return new Promise((res) => { const ws = new WebSocket('ws://127.0.0.1:' + port + '/ws'); ws.onopen = () => ws.send(JSON.stringify(msg)); ws.onmessage = (ev) => res(JSON.parse(ev.data)); ws.onclose = () => res(null); }); }
 function rider(name, token) {
@@ -93,7 +94,8 @@ function get(p, method, body) {
   const r1 = await pre({ c: 'register', user: 'rowdy1', pass: 'whiskey-and-dust', agree: true, tos: TOS });
   ok(r1 && r1.t === 'auth' && /^[a-f0-9]{48}$/.test(r1.token) && r1.user === 'rowdy1', 'signing up gives a session');
   ok(/taken/.test((await pre({ c: 'register', user: 'ROWDY1', pass: 'another-long-pass', agree: true, tos: TOS })).txt), 'usernames are unique, whatever the capitals');
-  const acc = JSON.parse(fs.readFileSync(path.join(tmp, 'accounts.json'), 'utf8')).users.rowdy1;
+  // accounts.json is written in the background after sign-up; wait for it (up to 5 s) before reading it
+  let acc = null; for (let i = 0; i < 100 && !acc; i++) { try { acc = JSON.parse(fs.readFileSync(path.join(tmp, 'accounts.json'), 'utf8')).users.rowdy1 || null; } catch (e) { } if (!acc) await wait(50); }
   ok(acc && acc.hash && acc.salt && !JSON.stringify(acc).includes('whiskey'), 'the password is stored only as a salted hash');
   ok((await pre({ c: 'login', user: 'rowdy1', pass: 'wrong-one' })).txt === 'Wrong username or password.' && (await pre({ c: 'login', user: 'nobody9', pass: 'wrong-one' })).txt === 'Wrong username or password.', 'a wrong password and an unknown user get the same answer');
   const l1 = await pre({ c: 'login', user: 'Rowdy1', pass: 'whiskey-and-dust' }); ok(l1.t === 'auth' && l1.token !== r1.token, 'signing in works with any capitals and gives a new session');
