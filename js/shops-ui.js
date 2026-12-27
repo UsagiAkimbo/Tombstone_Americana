@@ -35,7 +35,8 @@ function buildStall(G, S0) {
 }
 const W2 = () => WWW;
 const g0 = gfx();
-if (g0) g0.buildShops = function () { for (const id in D.SHOPS) { try { buildStall(g0, D.SHOPS[id]); } catch (e) { console.warn('stall', id, e); } } };
+if (g0) g0.buildShops = function () { for (const id in D.SHOPS) { if (D.SHOPS[id].indoors) continue;   // the keeper has a room (shared/walkins.js)
+  try { buildStall(g0, D.SHOPS[id]); } catch (e) { console.warn('stall', id, e); } } };
 
 // ---------------- talking to a shopkeeper ----------------
 const prevDlg = U.dlgExtra;

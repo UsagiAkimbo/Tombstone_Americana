@@ -12,21 +12,21 @@ const needs = W.INTERIOR_NEEDS || [], elsewhere = W.INTERIOR_ELSEWHERE || [];
 const maps = [...new Set(needs.map(r => r.map))];
 const types = {}; for (const r of needs) if (!r.hasRooms) types[r.type] = (types[r.type] || 0) + 1;
 const out = [];
-out.push('# Buildings that need an interior');
+out.push('# Building interiors');
 out.push('');
-out.push('Made by `node tools/interiors-doc.js .` from shared/indoors.js (0.72.1). Townsfolk who stood in the street in front of a building now stand just inside it, behind the front wall and facing the door. Their name plates and quest marks still show over the door, and talking, shops and quests work from the street. Each building below is flagged with the room it needs (`needsInterior` and `interior` on the building, and `W.INTERIOR_NEEDS`). No rooms are built yet.');
+out.push('Made by `node tools/interiors-doc.js .` from shared/indoors.js (0.74). Townsfolk who stood in the street in front of a building are inside it, and every building below has a walk-in room through an open doorway. The rooms are planned in shared/walkins.js (collision, floor, where people stand, furniture; used by the server and solo play alike) and drawn by js/walkins-gfx.js, which also cuts the doorway out of the exterior. The kind of room is on the building (`interior`) and in `W.INTERIOR_NEEDS`; the rooms themselves are `W.WALKINS`. `node tools/interiorsui.js .` walks from the street to every person through the real collision and checks in the page that nothing drawn crosses a doorway.');
 out.push('');
 out.push('Street people (newsboys, organ grinders, the watch, sentries), the street\'s ambient characters and holiday hosts stay outside. So does anyone whose own trade belongs in a different building: they are listed at the end, waiting for a building of their own.');
 out.push('');
-out.push('**' + needs.filter(r => !r.hasRooms).length + ' buildings need an interior, in ' + maps.length + ' maps; ' + needs.reduce((a, r) => a + r.npcs.length, 0) + ' people moved inside.**');
+out.push('**' + needs.filter(r => !r.hasRooms).length + ' buildings have walk-in rooms, in ' + maps.length + ' maps; ' + needs.reduce((a, r) => a + r.npcs.length, 0) + ' people moved inside.**');
 out.push('');
-out.push('| Room needed | Buildings |'); out.push('|---|---|');
+out.push('| Room | Buildings |'); out.push('|---|---|');
 for (const t of Object.keys(types).sort((a, b) => types[b] - types[a] || a.localeCompare(b))) out.push('| ' + t + ' | ' + types[t] + ' |');
 out.push('');
 for (const m of maps) {
   out.push('## ' + name(m));
   out.push('');
-  out.push('| Building | Kind | Room needed | Who is inside |'); out.push('|---|---|---|---|');
+  out.push('| Building | Kind | Room | Who is inside |'); out.push('|---|---|---|---|');
   for (const r of needs.filter(x => x.map === m)) {
     const label = r.label || ('unnamed ' + r.kind + ' at ' + Math.round(r.x) + ', ' + Math.round(r.z));
     const room = r.hasRooms ? r.type + ' (already has rooms)' : r.type;

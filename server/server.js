@@ -88,6 +88,7 @@ require('../shared/seasons.js');            // seasons by the real date, climate
 require('../shared/seasons-fish.js'); require('../shared/seasons-plants.js'); require('../shared/seasons-creatures.js');
 require('../shared/weather-play.js');       // weather's small, friendly effects on play (0.72)
 require('../shared/indoors.js');            // townsfolk who stood out front move just inside their building (0.72.1)
+require('../shared/walkins.js');                // and each of those buildings has a room to walk into (0.74)
 const H = require('../shared/host.js');
 const { D, W } = S;
 

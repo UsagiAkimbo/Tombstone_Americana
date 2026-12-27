@@ -58,7 +58,8 @@ function anchors(map, P) {
     const n = W.NPCS.find(x => x.id === id); if (!n) continue;
     let x = n.x, z = n.z;
     const B = W.insideOf && W.insideOf(map, x, z);   // a barkeep behind the bar: the decor goes out front of the door
-    if (B) { x = B.cx + ((B.door && B.door.lx) || 0); z = B.cz + (B.face || 1) * (B.d / 2 + 6); }
+    if (B && B.front) { x = B.front[0]; z = B.front[1]; }   // a door that may face any way (shared/walkins.js)
+    else if (B) { x = B.cx + ((B.door && B.door.lx) || 0); z = B.cz + (B.face || 1) * (B.d / 2 + 6); }
     out.push({ x, z, list: P.decor.town, key: id });
   }
   return out;
@@ -82,7 +83,7 @@ function layout(map, P) {
         let best = null;
         if (r === 0 && list.length === 1) {   // a big centerpiece keeps clear of the host
           let x = A.x + Math.max(RING[0], rad + 2), z = A.z + 1.5;
-          if (W.freeSpot) { const f = W.freeSpot(map, x, z, rad); x = f[0]; z = f[1]; }
+          if (W.freeSpot) { const f = W.freeSpot(map, x, z, Math.max(rad, 0.9)); x = f[0]; z = f[1]; }   // 0.9 and up also keeps off the walk-in rooms
           best = [x, z];
         } else {
           const base = h0 + k / list.length * Math.PI * 2;
@@ -91,7 +92,7 @@ function layout(map, P) {
             for (let t = 0; t < 8 && !best; t++) {
               const a = base + (t % 2 ? 1 : -1) * Math.ceil(t / 2) * (Math.PI / 10);
               let x = A.x + Math.cos(a) * R, z = A.z + Math.sin(a) * R;
-              if (W.freeSpot) { const f = W.freeSpot(map, x, z, rad); x = f[0]; z = f[1]; }
+              if (W.freeSpot) { const f = W.freeSpot(map, x, z, Math.max(rad, 0.9)); x = f[0]; z = f[1]; }   // 0.9 and up also keeps off the walk-in rooms
               if (clear(x, z, rad)) best = [x, z];
             }
           }

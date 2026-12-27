@@ -14,14 +14,16 @@ const lists = { zone: W.BUILDINGS, basin: W.BASIN_BUILDINGS }; for (const id in 
 ok(moved.length >= 300 && needs.length >= 250, 'townsfolk who stood out front are inside (' + moved.length + ' people, ' + needs.length + ' buildings, ' + new Set(needs.map(r => r.map)).size + ' maps)');
 // each one is inside the building that was flagged for them, within reach of where they stood
 let outside = 0, far = 0, blockedFrom = 0;
+// 0.74: where a building now has a walk-in room you go in to them (tools/interiorsui.js walks every one)
+const spots = {}; for (const B of Object.values(W.WALKINS || {}).flat()) for (const p of B.talk) spots[p.id] = p;
 for (const n of moved) {
   const B = lists[n.inside.map][n.inside.b], m = n.map || 'zone';
   if (!(n.x > B[0] - B[2] / 2 && n.x < B[0] + B[2] / 2 && n.z > B[1] - B[3] / 2 && n.z < B[1] + B[3] / 2)) outside++;
-  if (Math.hypot(n.x - n.from.x, n.z - n.from.z) > 7.5) far++;
-  if (W.blocked(n.from.x, n.from.z, 0.5, m)) blockedFrom++;
+  if (!spots[n.id] && Math.hypot(n.x - n.from.x, n.z - n.from.z) > 7.5) far++;
+  if (!spots[n.id] && W.blocked(n.from.x, n.from.z, 0.5, m)) blockedFrom++;
 }
 ok(!outside, 'every moved NPC stands inside the building flagged for them');
-ok(!far && !blockedFrom, 'every moved NPC is within 7.5 yards of the open spot they stood on, so talk (10), shop (8 to 12) and quest ranges reach them from the street');
+ok(!far && !blockedFrom, 'a moved NPC whose building has no walk-in room is within 7.5 yards of the open spot they stood on');
 // the buildings
 const noType = needs.filter(r => !r.type || !r.npcs.length).length, flagged = needs.filter(r => !r.hasRooms);
 ok(!noType && flagged.every(r => { const B = lists[r.map][r.i]; return B.needsInterior === true && typeof B.interior === 'string' && B.interior === r.type; }), 'each flagged building carries needsInterior and the room it needs (' + flagged.length + ' buildings, ' + new Set(flagged.map(r => r.type)).size + ' kinds of room)');
@@ -48,12 +50,12 @@ let talked = 0, tried = 0;
 const evs = []; const ev0 = w.ev.bind(w); w.ev = (e) => { evs.push(e); return ev0(e); };
 for (const n of moved) {
   const e = ent(n.id); if (!e) continue; tried++;
-  P.map = e.map; P.inst = 0; P.x = n.from.x; P.z = n.from.z; P.y = W.heightAt(P.map, P.x, P.z);
+  const at = spots[n.id] ? n : n.from; P.map = e.map; P.inst = 0; P.x = at.x; P.z = at.z; P.y = W.heightAt(P.map, P.x, P.z);
   const side = (D.SIDE_GROUND && D.SIDE_GROUND[e.map]) || 'union'; P.side = side; P.ch.side = side;   // townsfolk on Union or Confederate ground talk only to their own side
   evs.length = 0; host.command(pid, { c: 'talk', id: e.id }, 0.1);
   if (evs.some(x => x.e === 'dlg' && x.to === pid && x.id === e.id)) talked++;
 }
-ok(tried && talked === tried, 'from the spot where each one used to stand, a rider can talk to every moved NPC (' + talked + ' of ' + tried + ')');
+ok(tried && talked === tried, 'from inside the room (or the old spot, where there is no walk-in room) a rider can talk to every moved NPC (' + talked + ' of ' + tried + ')');
 // a vendor sells from the street
 const vend = moved.find(n => n.vendor && n.map === 'deathvalley') || moved.find(n => n.vendor);
 if (vend) {

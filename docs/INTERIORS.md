@@ -1,12 +1,12 @@
-# Buildings that need an interior
+# Building interiors
 
-Made by `node tools/interiors-doc.js .` from shared/indoors.js (0.72.1). Townsfolk who stood in the street in front of a building now stand just inside it, behind the front wall and facing the door. Their name plates and quest marks still show over the door, and talking, shops and quests work from the street. Each building below is flagged with the room it needs (`needsInterior` and `interior` on the building, and `W.INTERIOR_NEEDS`). No rooms are built yet.
+Made by `node tools/interiors-doc.js .` from shared/indoors.js (0.74). Townsfolk who stood in the street in front of a building are inside it, and every building below has a walk-in room through an open doorway. The rooms are planned in shared/walkins.js (collision, floor, where people stand, furniture; used by the server and solo play alike) and drawn by js/walkins-gfx.js, which also cuts the doorway out of the exterior. The kind of room is on the building (`interior`) and in `W.INTERIOR_NEEDS`; the rooms themselves are `W.WALKINS`. `node tools/interiorsui.js .` walks from the street to every person through the real collision and checks in the page that nothing drawn crosses a doorway.
 
 Street people (newsboys, organ grinders, the watch, sentries), the street's ambient characters and holiday hosts stay outside. So does anyone whose own trade belongs in a different building: they are listed at the end, waiting for a building of their own.
 
-**316 buildings need an interior, in 31 maps; 364 people moved inside.**
+**316 buildings have walk-in rooms, in 31 maps; 364 people moved inside.**
 
-| Room needed | Buildings |
+| Room | Buildings |
 |---|---|
 | Inn | 38 |
 | General store | 30 |
@@ -35,7 +35,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## Sundown Reach
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Sheriff | sheriff | Sheriff's office (already has rooms) | Sheriff Ada Holloway (Sheriff of Saltlick) |
 | unnamed church at -35, 126 | church | Church (already has rooms) | Sister Prudence Gale (Lamplighter Trainer) |
@@ -43,7 +43,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## Phoenix
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Territorial Capitol | capitol | Government hall | Captain Silas Byrd (Mentor of Every Calling); Governor Thaddeus Marrow (Arizona Territory); Professor Amelia Vasquez (Territorial Archive) |
 | Territorial Bank of Phoenix | bank | Bank | Horace Gilder (Territorial Bank of Phoenix) |
@@ -54,7 +54,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## Hudson Valley
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Kaaterskill Livery | stable | Stable | Sergeant Hal Bogardus (Mentor of Every Calling); Jacob Hoes (Livery) |
 | Van Allen Dry Goods | store | General store | Hendrick Van Allen (Dry Goods) |
@@ -72,7 +72,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## New York City
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Gotham Savings Bank | bank | Bank | Josiah Cartwright (Gotham Savings Bank) |
 | Merchants' Exchange | exchange | Trading post | Cornelia Stuyvesant (Merchants' Exchange) |
@@ -86,7 +86,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## Bayou Teche
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | St. Martin de Tours | cathedral1 | Church | Père Antoine Leblanc (St. Martin de Tours) |
 | Champagne's General Store | creole | General store | Mme. Céleste Champagne (General Store) |
@@ -102,7 +102,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## New Orleans
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | The Cabildo | cabildo | Government hall | Mayor Aristide Boisclair (City of New Orleans) |
 | Citizens' Bank | bank | Bank | Mr. Solomon Delacroix (Citizens' Bank) |
@@ -114,7 +114,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## Illinois Prairie
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | LaSalle County Courthouse | courthouse | Government hall | Doc Ambrose Pettibone (Mentor of Every Calling) |
 | The Canal Saloon | saloon | Saloon | Big Jim Coyle (The Canal Saloon) |
@@ -132,7 +132,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## Chicago
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | First National Bank | bank | Bank | Mr. Lyman Thorne (First National Bank) |
 | Board of Trade | exchange | Trading post | Mr. Barnabas Kett (Board of Trade) |
@@ -145,7 +145,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## Minnesota Frontier
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Camp Office | cabin | Office | Brother Matthias (Mentor of Every Calling) |
 | Land Office | frame | Office | Nils Bergstrom (Land Office); Agnes Wold (Postmistress) |
@@ -163,7 +163,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## Minneapolis
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | First National Bank | bank | Bank | Mr. Anders Fjeld (First National Bank) |
 | Chamber of Commerce | exchange | Trading post | Mr. Cyrus Whitcomb (Chamber of Commerce) |
@@ -176,7 +176,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## Ogeechee Country
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Baldwin County Courthouse | courthouse | Government hall | Josiah Whitfield (Clerk of the Superior Court) |
 | Brantley Dry Goods | store | General store | Hattie Brantley (Brantley Dry Goods) |
@@ -194,7 +194,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## Savannah
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | City Exchange | cityhall | Bank | Mayor Augustus Ward (City of Savannah) |
 | Merchants' National Bank | bank | Bank | Mr. Lucius Pendarvis (Merchants' National Bank) |
@@ -209,7 +209,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## The Pine Barrens
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Ironmaster's Mansion | mansion | Home | Ironmaster Benjamin Crowell (Batsto Iron Works) |
 | Batsto Store | store | General store | Rebecca Sooy (Batsto Store) |
@@ -222,7 +222,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## The Okefenokee
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Hilliard's Store | store | General store | Colonel Josiah Hilliard (Waycross Land Company); Nancy Hilliard (Hilliard's Store) |
 | Tebeau House | hotel | Inn | Mrs. Beulah Tebeau (Tebeau House) |
@@ -236,7 +236,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## The Red River Valley
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Land Office | frame | Office | Mr. Thaddeus Ryland (Northern Pacific Land Office) |
 | Headquarters Hotel | hotel | Inn | Mrs. Clara Hendricks (Headquarters Hotel) |
@@ -251,7 +251,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## The Lake Michigan Shore
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Jewell House | hotel | Inn | Mrs. Ellen Jewell (Jewell House) |
 | Barker's Store | store | General store | John Barker (Barker's Store) |
@@ -265,7 +265,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## The Atchafalaya Basin
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Sheriff's Office | frame | Sheriff's office | Sheriff Aurelien Theriot (St. Mary Parish Sheriff) |
 | Morgan Line Office | frame | Office | Captain Lucien Breaux (Morgan Line Agent) |
@@ -281,7 +281,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## The Bowery Below
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Precinct Station | frame | Sheriff's office | Inspector Cornelius Vandermeer (Metropolitan Police) |
 | Grating Town Lodging | hotel | Inn | Mother Mandelbaum's Cousin Rose (Grating Town Lodging) |
@@ -297,7 +297,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## The Sea Islands
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | First African Baptist Church | church | Church | Mother Hagar Bailey (Hog Hammock) |
 | Hog Hammock Store | store | General store | Mr. Cuffee Walker (Hog Hammock Store) |
@@ -316,7 +316,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## The Boundary Waters
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Recorder of Claims | frame | Office | Mr. Horace Pratt (Recorder of Claims) |
 | Vermilion Outfitters | store | General store | Mrs. Ingrid Haugen (Vermilion Outfitters) |
@@ -336,7 +336,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## Little Egypt
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Cobb House | frame | Home | Aunt Delphine Cobb (Cobb House) |
 | Makanda General Store | store | General store | Mr. Lafe Hileman (Makanda General Store) |
@@ -353,7 +353,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## The Delta Ruins
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Plaquemines Parish Courthouse | hall | Government hall | Sheriff Celestin Ronquillo (Plaquemines Parish) |
 | Pointe a la Hache Store | store | General store | Mr. Lucien Barthelemy (Pointe a la Hache Store) |
@@ -373,7 +373,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## Mammoth Cave
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Cave City Spur | depot | Station | Mr. Lyman Proctor (Cave City Spur) |
 | Mammoth Cave Hotel | hotel | Inn | Mrs. Della Gaines (Mammoth Cave Hotel) |
@@ -384,7 +384,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## Tombstone
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Crystal Palace | saloon | Saloon | Captain Josephine Ambrose (Mentor of Every Calling) |
 | Tombstone Spur Depot | station | Station | Station Agent Nell Brannigan (Tombstone Spur) |
@@ -402,7 +402,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## The Comstock
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Masonic Hall | brick | Office | Major Cordelia Vance (Mentor of Every Calling) |
 | Virginia & Truckee Depot | station | Station | Station Agent Wilbur Crandall (Virginia & Truckee Railroad) |
@@ -422,7 +422,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## The Altamaha
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Darien Timber Exchange | office | Bank | Doctor Nathaniel Ives (Mentor of Every Calling) |
 | Darien Landing Office | depot | Landing office | Wharfinger Lemuel Pike (Darien Landing) |
@@ -443,7 +443,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## Death Valley
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Pacific Coast Borax Office | office | Office | Captain Josephine Abernathy (Mentor of Every Calling); Superintendent Amos Whitlock (Pacific Coast Borax Office); Master Artisan Philomena Ashby (Master of Every Trade) |
 | Stage Office | office | Station | Stage Agent Horace Lindqvist (Furnace Creek Stage Office) |
@@ -460,7 +460,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## Adams County
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Quartermaster | frame | General store | Quartermaster Abner Fry (Quartermaster) |
 | Mess Hall | barn | Eatery | Old Hannibal (Camp Cook) |
@@ -474,7 +474,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## Washington City
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | The Willard | hotel | Inn | General James Garfield (War Department); Mr. Henry Willard (The Willard) |
 | Riggs and Company | bank | Bank | Mr. George Riggs (Riggs and Company) |
@@ -486,7 +486,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## The Wilderness
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Spotsylvania Courthouse | cityhall | Government hall | Mother Agnes Tyree (Mentor of Every Calling); Judge Alexander Pendleton (Spotsylvania Courthouse) |
 | Quartermaster | frame | General store | Quartermaster Jubal Tate (Quartermaster) |
@@ -497,7 +497,7 @@ Street people (newsboys, organ grinders, the watch, sentries), the street's ambi
 
 ## Richmond
 
-| Building | Kind | Room needed | Who is inside |
+| Building | Kind | Room | Who is inside |
 |---|---|---|---|
 | Exchange Bank | exchange | Bank | Mr. Thomas Branch (Exchange Bank) |
 | unnamed brickrow at 93, 29 | brickrow | Trading post | Mr. Lewis Ginter (Shockoe Tobacco Exchange) |

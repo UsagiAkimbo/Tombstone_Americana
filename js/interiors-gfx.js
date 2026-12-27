@@ -127,6 +127,8 @@ const HOUSES = {
     ] },
 };
 G.HOUSES = HOUSES;
+// the same kit furnishes the walk-in rooms of the regions (js/walkins-gfx.js)
+G.interiorKit = () => ({ kit, frame, pictures, load, TEXEL, TILE });
 
 // ---------------- painted textures ----------------
 const TILE = { wallpaper: 3.2, boards: 4, plaster: 5, adobe: 5, brick: 3.6, stone: 4, floor: 4.5 };

@@ -173,7 +173,9 @@ G.townFrame = function (dt, s, map) {
     // the door beam: sunlight by day (warm at sundown), moonlight at night, falling into the room from the doorway
     if (beam && beam.visible) {
       const zf = B.face > 0 ? B.z1 : B.z0, dc = B.cx + B.face * B.door.lx;
-      beam.position.set(dc, B.floorY + 2.6, zf - B.face * 0.45); beamTgt.position.set(dc, B.floorY, zf - B.face * Math.min(6, B.idp * 0.55)); beamTgt.updateMatrixWorld();
+      if (B.beam) { beam.position.set(B.beam.x, B.floorY + 2.6, B.beam.z); beamTgt.position.set(B.beam.tx, B.floorY, B.beam.tz); }   // a door that faces any way
+      else { beam.position.set(dc, B.floorY + 2.6, zf - B.face * 0.45); beamTgt.position.set(dc, B.floorY, zf - B.face * Math.min(6, B.idp * 0.55)); }
+      beamTgt.updateMatrixWorld();
       if (day > 0.05) beam.color.copy(dayCol).lerp(tmpC.setHex(0xfff4e0), 0.3); else beam.color.copy(moonCol);
       beam.intensity = k * (day > 0.05 ? 10 + day * 40 : 9 * G.night); beam.distance = B.idp + 6;
     }
@@ -200,7 +202,7 @@ G.camClip = function (head, cam, map) {
   dir.subVectors(cam, head); let t = 1;
   const B = W.insideOf(map, head.x, head.z);
   if (B) {
-    const m = 0.38, q = B.inner, y1 = B.floorY + B.ceil - 0.3;
+    const m = 0.38, q = B.rectAt ? B.rectAt(head.x, head.z) : B.inner, y1 = B.floorY + B.ceil - 0.3;
     const ex = (lo, hi, p, d) => d > 1e-6 ? (hi - p) / d : d < -1e-6 ? (lo - p) / d : Infinity;
     t = Math.min(1, ex(q.x0 + m, q.x1 - m, head.x, dir.x), ex(q.z0 + m, q.z1 - m, head.z, dir.z), ex(-1e9, y1, head.y, dir.y));
   } else {
