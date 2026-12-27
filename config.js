@@ -3,7 +3,7 @@
 // realm: 'online' starts new players on the Online realm instead of solo (the game server adds this for you).
 // realmName: what the menu calls the Online realm, e.g. 'Westus3-01' or 'Tombstone'. Leave empty to show the server's
 // short name (for an Azure address, its region part, like westus3-01). The full address is still used to connect.
-window.SR_CONFIG = { server: '', realm: '', realmName: '' };
+window.SR_CONFIG = { server: 'wss://tombstone-americana-bmeae9hcdpaza7bb.westus3-01.azurewebsites.net', realm: 'online', realmName: 'westus3-01' };
 // Storage that works inside sandboxed frames: localStorage when allowed, memory otherwise,
 // and a page-reload snapshot (claude.hot) so riders survive a new version of the page.
 window.LS = (() => {
