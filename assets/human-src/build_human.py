@@ -910,25 +910,198 @@ def beard_style(P, st):
 BEARDS = ['mustache', 'handlebar', 'chops', 'full', 'goatee', 'horseshoe', 'long'] if MALE else []
 
 # ---------------- clothing geosets ----------------
-def build_coat(P):
-    """the duster: a shell over the torso and arms, open at the front, a stand-up collar, and a long split skirt"""
-    n = 20; gap = 0.30
+# The trim cells: hardware, fur, straps and linings of the clothing pieces and their tier add-ons. They live in the atlas
+# corner the hair and beard are no longer read from (human-paint.js paints them, human.js gives each cell its item's tier
+# and material and leaves these UVs where they are).
+TRIM = ['coat_fur', 'coat_metal', 'coat_leather', 'coat_lining', 'belt_metal', 'belt_leather', 'chest_fur', 'chest_metal',
+        'legs_metal', 'legs_leather', 'hands_metal', 'hands_leather', 'feet_fur', 'feet_metal', 'feet_leather', 'chest_leather']
+def uv_trim(cell, s=0.5, t=0.5):
+    i = TRIM.index(cell)
+    return ((448 + 32 * (i % 2) + 4 + 24 * clamp(s)) / 512.0, 1.0 - (32 * (i // 2) + 4 + 24 * (1 - clamp(t))) / 512.0)
+
+def V(*a): return Vector(a)
+def body_pt(a, z, infl):
+    return Vector((*torso_xy(a, z, infl), Z(z)))
+def body_n(a, z, infl=0.0):
+    p = body_pt(a, z, infl)
+    return Vector((p.x, p.y * 1.6, 0)).normalized()
+def one(P, pts, w, cell, kind, uvs=None):
+    """a face with its own vertices (hard edges, its own trim cell)"""
+    ws = w if isinstance(w, list) else [w] * len(pts)
+    ids = [P.add(p, ww, kind) for p, ww in zip(pts, ws)]
+    P.face(ids, uvs or [uv_trim(cell, 0.5 + 0.45 * S(TAU * k / len(pts) - 2.3), 0.5 + 0.45 * C(TAU * k / len(pts) - 2.3)) for k in range(len(pts))])
+def stud_(P, p, n, r, w, cell, kind, seg=4, h=None):
+    """a button, rivet or concho: a low pyramid facing n"""
+    p, n = Vector(p), Vector(n).normalized()
+    u = n.cross(Vector((0, 0, 1))); u = u.normalized() if u.length > 1e-4 else Vector((1, 0, 0)); v = u.cross(n)
+    ring = [p + (u * S(TAU * k / seg) + v * C(TAU * k / seg)) * r for k in range(seg)]
+    tip = p + n * (h if h is not None else r * 0.65)
+    for k in range(seg): one(P, [ring[k], ring[(k + 1) % seg], tip], w, cell, kind)
+def plate_(P, p, n, wd, ht, th, w, cell, kind, up=(0, 0, 1)):
+    """a small raised plate (buckle, strap end, pouch): a front and four bevelled sides"""
+    p, n = Vector(p), Vector(n).normalized()
+    v = Vector(up); v = (v - n * v.dot(n)).normalized(); u = v.cross(n)
+    back = [p + u * (x * wd / 2) + v * (y * ht / 2) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    front = [p + n * th + u * (x * wd * 0.36) + v * (y * ht * 0.36) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    one(P, front, w, cell, kind)
+    for k in range(4): one(P, [back[k], back[(k + 1) % 4], front[(k + 1) % 4], front[k]], w, cell, kind)
+def band_(P, path, half, w, cell, kind, closed=False, lift=0.0):
+    """a flat strap along a path of (point, normal); w a weight or one per path point"""
+    n = len(path); ws = w if isinstance(w, list) else [w] * n
+    lo, hi = [], []
+    for i, (p, nn) in enumerate(path):
+        d = (Vector(path[(i + 1) % n if closed else min(n - 1, i + 1)][0]) - Vector(path[(i - 1) % n if closed else max(0, i - 1)][0])).normalized()
+        side = Vector(nn).normalized().cross(d).normalized()
+        q = Vector(p) + Vector(nn).normalized() * lift
+        lo.append(P.add(q - side * half, ws[i], kind)); hi.append(P.add(q + side * half, ws[i], kind))
+    for i in range(n if closed else n - 1):
+        j = (i + 1) % n
+        P.face([lo[i], lo[j], hi[j], hi[i]], [uv_trim(cell, 0.1, 0.1), uv_trim(cell, 0.9, 0.1), uv_trim(cell, 0.9, 0.9), uv_trim(cell, 0.1, 0.9)])
+def ruff(P, path, r, w, cell, kind, closed=False, shag=0.3):
+    """a roll of fur along a path of (point, normal): three faces round, every other ring fuller, so the edge is shaggy"""
+    n = len(path); ws = w if isinstance(w, list) else [w] * n
+    rings = []
+    for i, (p, nn) in enumerate(path):
+        p, nn = Vector(p), Vector(nn).normalized()
+        d = (Vector(path[(i + 1) % n if closed else min(n - 1, i + 1)][0]) - Vector(path[(i - 1) % n if closed else max(0, i - 1)][0])).normalized()
+        e = d.cross(nn).normalized()
+        k = r * (1 + (shag if i % 2 else -shag)) * (0.55 if not closed and i in (0, n - 1) else 1.0)
+        rings.append([P.add(p + nn * k * 1.1, ws[i], kind), P.add(p + e * k - nn * k * 0.35, ws[i], kind), P.add(p - e * k - nn * k * 0.35, ws[i], kind)])
+    for i in range(n if closed else n - 1):
+        j = (i + 1) % n
+        for c in range(3):
+            c2 = (c + 1) % 3
+            s0, s1 = (i % 4) / 4.0, (i % 4 + 1) / 4.0
+            P.face([rings[i][c], rings[j][c], rings[j][c2], rings[i][c2]], [uv_trim(cell, s0, c / 3), uv_trim(cell, s1, c / 3), uv_trim(cell, s1, (c + 1) / 3), uv_trim(cell, s0, (c + 1) / 3)])
+
+# ---------------- the duster ----------------
+COAT_N = 20; COAT_GAP = 0.30
+def coat_zs():
     zs = [z for z in ZT if 1.24 <= z <= 1.88]
-    zs = [z for i, z in enumerate(zs) if z < 1.6 or i % 2 == 0 or i == len(zs) - 1]
+    return [z for i, z in enumerate(zs) if z < 1.6 or i % 2 == 0 or i == len(zs) - 1]
+def coat_inf(z): return 0.028 + (0.008 if z > 1.7 else 0)
+def collar_pt(a, k):
+    """the stand collar: k 0 where it leaves the shoulders, 1 its lip (flared, and lower at the throat)"""
+    r = NECK_R * (1.28 + 0.24 * k) + 0.018 + 0.012 * k
+    open_ = smooth((abs(wrap_a(a)) - 0.3) / 1.0)
+    z = 1.955 + 0.078 * k - (1 - open_) * 0.035 * k - 0.012 * (1 - open_)
+    return Vector((r * S(a), -0.004 - r * C(a), Z(z)))
+COAT_W = {'chest': 0.5, 'neck': 0.5}
+
+# the capelet over the shoulders: (height, half width, depth in front, behind, front opening)
+CAPE = {'m': [(1.945, 0.150, 0.130, 0.140, 0.42), (1.900, 0.345, 0.170, 0.205, 0.52), (1.825, 0.482, 0.225, 0.240, 0.66), (1.690, 0.530, 0.235, 0.265, 0.80)],
+        'f': [(1.935, 0.100, 0.100, 0.105, 0.45), (1.895, 0.235, 0.135, 0.150, 0.58), (1.830, 0.345, 0.190, 0.180, 0.75), (1.700, 0.385, 0.225, 0.200, 0.92)],
+        'c': [(1.935, 0.110, 0.100, 0.105, 0.45), (1.900, 0.240, 0.120, 0.140, 0.55), (1.830, 0.330, 0.155, 0.165, 0.68), (1.730, 0.350, 0.165, 0.175, 0.80)]}[SEX]
+def cape_pt(a, r, grow=0.0):
+    z, hx, df, db, g = CAPE[r]
+    ca = C(a)
+    x = (hx + grow) * sel(S(a), 2.3); y = -((df if ca > 0 else db) + grow) * sel(ca, 2.2)
+    bx, by = torso_xy(a, min(z, 1.90), 0.05 + grow)
+    if math.hypot(bx, by) > math.hypot(x, y) and z < 1.91: x, y = bx, by
+    drop = 0.035 * smooth((-ca - 0.2) / 0.8) if r == 3 else 0.0     # the back hangs a little lower
+    return Vector((x, y, Z(z - drop)))
+def cape_angs(r, n=18):
+    g = CAPE[r][4]
+    return [g + (TAU - 2 * g) * j / n for j in range(n + 1)]
+def cape_w(v):
+    base = torso_w(Vector((v.x * 0.5, v.y, min(v.z, Z(1.84)))))
+    base = norm_w({b: w for b, w in base.items() if not b.startswith(('upperarm', 'clav'))})
+    k = smooth((abs(v.x) - JX[0] * 0.55) / (JX[0] * 0.75))
+    side = 'L' if v.x > 0 else 'R'
+    w = {b: x * (1 - k) for b, x in base.items()}
+    w['upperarm.' + side] = k * 0.62; w['clav.' + side] = k * 0.38
+    return norm_w(w)
+
+def coat_skirt_w(v, z0, z1):
+    """the tails follow the thighs, the back of them much less, so they trail the stride and lie over a horse's back"""
+    w = skirt_w(v, z0, z1)
+    back = smooth((v.y - 0.01) / 0.14)
+    if back > 0:
+        cut = 0.62 * back
+        th = {b: x for b, x in w.items() if b.startswith('thigh')}
+        for b, x in th.items(): w[b] = x * (1 - cut); w['hips'] = w.get('hips', 0) + x * cut
+    return norm_w(w)
+
+TAIL_T = (0, 0.09, 0.19, 0.31, 0.47, 0.65, 0.83, 1.0)
+def tail_grid():
+    """the right half of the long skirt as rows of (point, angle): open at the front, split up the back to the seat,
+    and cut longer behind (a riding tail). The left half is its mirror."""
+    z0 = coat_zs()[0] + 0.035
+    n = 11; margin = 0.038
+    w1 = {'m': 0.43, 'f': 0.46, 'c': 0.33}[SEX]
+    f1, b1 = (0.27, 0.34) if not CHILD else (0.21, 0.22)
+    reach = [0.0] * (n + 1); rows = []
+    for r, t in enumerate(TAIL_T):
+        g = COAT_GAP + (0.56 - COAT_GAP) * t
+        slit = 0.0 if t < 0.3 else 0.012 + 0.20 * smooth((t - 0.3) / 0.7)
+        row = []
+        for j in range(n + 1):
+            a = g + (math.pi - slit - g) * j / n
+            tail = smooth((a - 1.7) / 1.1) if not CHILD else 0.0
+            z1 = (0.55 if CHILD else 0.53) - 0.14 * tail
+            z = z0 + (z1 - z0) * t
+            x, y = torso_xy(a, clamp(z, 1.09, 1.9), margin)
+            body = max(math.hypot(x, y), leg_extent(z, a) + margin)
+            fl = 1.0 / math.sqrt((S(a) / w1) ** 2 + (C(a) / (f1 if C(a) > 0 else b1)) ** 2)
+            rad = max(body, reach[j], body + (fl - body) * (t ** 1.3))
+            fold = 1 + 0.035 * (1 if j % 2 else -1) * smooth(t * 1.5)
+            rad *= fold
+            reach[j] = max(reach[j], rad / fold)
+            d = math.atan2(x, -y) if t < 0.3 else a
+            row.append((Vector((rad * S(d), -rad * C(d), Z(z))), a))
+        rows.append(row)
+    return rows
+def tail_at(rows, a, t, out=0.0):
+    """a point on the skirt (a > 0 the rider's left, a < 0 the right), with its normal and weights"""
+    sg = 1 if a >= 0 else -1; a = abs(a)
+    i = 0
+    while i < len(TAIL_T) - 2 and TAIL_T[i + 1] < t: i += 1
+    ft = clamp((t - TAIL_T[i]) / (TAIL_T[i + 1] - TAIL_T[i]))
+    def on(row):
+        j = 0
+        while j < len(row) - 2 and row[j + 1][1] < a: j += 1
+        f = clamp((a - row[j][1]) / (row[j + 1][1] - row[j][1]))
+        return row[j][0].lerp(row[j + 1][0], f)
+    p = on(rows[i]).lerp(on(rows[i + 1]), ft)
+    nn = Vector((p.x, p.y * 1.4, 0)).normalized()
+    z0, z1 = rows[0][0][0].z, rows[-1][0][0].z
+    w = coat_skirt_w(p, z0, z1)
+    q = p + nn * out; q.x *= sg; nn.x *= sg
+    if sg < 0: w = {b.replace('.L', '.?').replace('.R', '.L').replace('.?', '.R'): v for b, v in w.items()}
+    return q, nn, w
+
+def build_tail(P):
+    rows = tail_grid()
+    z0, z1 = rows[0][0][0].z, rows[-1][0][0].z
+    for sg in (1, -1):
+        prev = None
+        for r, row in enumerate(rows):
+            t = TAIL_T[r]
+            pts = [Vector((p.x * sg, p.y, p.z)) for p, a in row]
+            cur = P.ring(pts, [coat_skirt_w(v, z0, z1) for v in pts], 'coat')
+            uu = [uv_cyl('skirt', a * sg, 1 - t) for p, a in row]
+            if prev is not None:
+                for j in range(len(row) - 1):
+                    q = [prev[0][j], prev[0][j + 1], cur[j + 1], cur[j]]; u = [prev[1][j], prev[1][j + 1], uu[j + 1], uu[j]]
+                    if sg < 0: q, u = q[::-1], u[::-1]
+                    P.face(q, u)
+            prev = (cur, uu)
+    return rows
+
+def build_coat(P):
+    """the duster: a shell over the torso and arms, open at the front, a tall flared collar, lapels, a shoulder capelet,
+    turned-back cuffs, pocket flaps and a long split riding tail"""
+    n = COAT_N; gap = COAT_GAP
+    zs = coat_zs()
     angs = [gap + (TAU - 2 * gap) * j / n for j in range(n + 1)]
     rows, wts = [], []
     for z in zs:
-        inf = 0.028 + (0.008 if z > 1.7 else 0)
-        row = torso_ring(z, inf, angs)
+        row = torso_ring(z, coat_inf(z), angs)
         rows.append(row); wts.append([torso_w(v) for v in row])
     uvs = [[uv_cyl('coat', wrap_a(a), (z - zs[0]) / (zs[-1] - zs[0])) for a in angs] for z in zs]
-    top = rows[-1]
-    for k, (z, r) in enumerate([(1.965, NECK_R * 1.28 + 0.018), (2.0, NECK_R * 1.34 + 0.02)]):
-        row = []
-        for a, v in zip(angs, top):
-            open_ = smooth((abs(wrap_a(a)) - 0.3) / 1.0)
-            row.append(Vector((r * S(a), -0.004 - r * C(a), Z(z) - (1 - open_) * 0.02)))
-        rows.append(row); wts.append([{'chest': 0.5, 'neck': 0.5}] * len(row)); uvs.append([(u[0], u[1] + 0.012 * (k + 1)) for u in uvs[len(zs) - 1]])
+    for k in (0.0, 1.0):
+        rows.append([collar_pt(a, k) for a in angs]); wts.append([COAT_W] * len(angs))
+        uvs.append([(u[0], u[1] + 0.012 * (k + 1)) for u in uvs[len(zs) - 1]])
     prev = None
     for row, w, uv in zip(rows, wts, uvs):
         cur = P.ring(row, w, 'coat')
@@ -940,9 +1113,326 @@ def build_coat(P):
                 u = [u[0]] + [(x + turn * round((u[0][0] - x) / turn), y) for x, y in u[1:]]
                 P.face(q, u)
         prev = (cur, uv)
+    # the collar's lip, a narrow binding
+    band_(P, [(collar_pt(a, 1.0), (S(a), -C(a), 0.3)) for a in angs], 0.008, COAT_W, 'coat_leather', 'coat', lift=0.004)
     for side in ('L', 'R'):
         build_arm(P, side, inflate=0.017, region=('sleeve1', 'sleeve2'), kind='coat', end=0.90, cuff=0.020, caps=False, first=1)
-    build_skirt(P, 'skirt', zs[0] + 0.035, 0.50 if not CHILD else 0.55, gap0=0.30, gap1=0.55, kind='coat', margin=0.036)
+        # the turned-back cuff
+        sh, el, wr, ua, fa = arm_axes(side); W = arm_w(side); prev = None
+        for t, extra in ((0.70, 0.030), (0.72, 0.046), (0.91, 0.060)):
+            rx, rf = spline(t, FORE, 1), spline(t, FORE, 2)
+            pts, aa = arm_ring(el + fa * t, fa, side, rx + extra, rf + extra)
+            cur = P.ring(pts, [W(p, 1, t) for p in pts], 'coat')
+            uv = [uv_trim('coat_leather', 0.5 + a / TAU, (t - 0.70) / 0.21) for a in aa]
+            if prev is not None:
+                for k in range(NL):
+                    k2 = (k + 1) % NL
+                    u = [prev[1][k], prev[1][k2], uv[k2], uv[k]]
+                    if k == NL - 1: u = [u[0], (u[0][0] + 0.004, u[1][1]), (u[3][0] + 0.004, u[2][1]), u[3]]
+                    P.face([prev[0][k], prev[0][k2], cur[k2], cur[k]], u)
+            prev = (cur, uv)
+    grid = build_tail(P)
+    if CHILD: return      # a child's coat is an ordinary coat: no capelet, no trim
+    # lapels, folded back off the front edges
+    for sg in (1, -1):
+        edge = []
+        for z, wide in ((1.42, 0.02), (1.54, 0.13), (1.66, 0.25), (1.74, 0.38), (1.775, 0.22), (1.81, 0.40), (1.89, 0.24)):
+            i0, i1 = body_pt(sg * gap, z, coat_inf(z) + 0.010), body_pt(sg * (gap + wide), z, coat_inf(z) + 0.022)
+            edge.append((i0, i1, z))
+        for (a0, a1, za), (b0, b1, zb) in zip(edge, edge[1:]):
+            pts = [a0, a1, b1, b0] if sg > 0 else [a1, a0, b0, b1]
+            one(P, pts, [torso_w(v) for v in pts], 'coat_leather', 'coat')
+    # the capelet: shoulder cloth in the coat's own stuff, bound along its hem
+    prev = None
+    for r in range(4):
+        aa = cape_angs(r)
+        pts = [cape_pt(a, r) for a in aa]
+        cur = P.ring(pts, [cape_w(v) for v in pts], 'coat')
+        uu = [uv_cyl('coat', wrap_a(a), (0.985, 0.93, 0.82, 0.62)[r]) for a in aa]
+        if prev is not None:
+            turn = REG['coat'][2] * WRAP / 512.0
+            for j in range(len(aa) - 1):
+                u = [prev[1][j], prev[1][j + 1], uu[j + 1], uu[j]]
+                u = [u[0]] + [(x + turn * round((u[0][0] - x) / turn), y) for x, y in u[1:]]
+                P.face([prev[0][j], prev[0][j + 1], cur[j + 1], cur[j]], u)
+        prev = (cur, uu)
+    hem = [(cape_pt(a, 3), (S(a), -C(a), 0.25)) for a in cape_angs(3)]
+    band_(P, hem, 0.014, [cape_w(Vector(p)) for p, n in hem], 'coat_leather', 'coat', lift=0.004)
+    for sg in (1, -1):   # pocket flaps
+        q = [tail_at(grid, sg * a, t, 0.010) for a, t in ((0.95, 0.135), (1.55, 0.135), (1.52, 0.215), (0.98, 0.215))]
+        if sg < 0: q = q[::-1]
+        one(P, [x[0] for x in q], [x[2] for x in q], 'coat_leather', 'coat')
+
+def build_coat_t2(P):
+    """oilskin: a throat latch with its buckle, buckled cuff straps, buttons down the front, a half belt at the back"""
+    lo = [(collar_pt(a, 0.12), (S(a), -C(a), 0)) for a in (-0.62, -0.31, 0.0, 0.31, 0.62)]
+    band_(P, lo, 0.014, COAT_W, 'coat_leather', 'coat', lift=0.008)
+    plate_(P, collar_pt(0.34, 0.12) + Vector((0, -0.012, 0)), (0.25, -1, 0), 0.036, 0.036, 0.012, COAT_W, 'coat_metal', 'coat')
+    for sg in (1, -1):
+        for z in (1.66, 1.53, 1.41, 1.29):
+            stud_(P, body_pt(sg * 0.40, z, coat_inf(z) + 0.012), body_n(sg * 0.40, z), 0.016, torso_w(body_pt(sg * 0.40, z, 0)), 'coat_metal', 'coat')
+    for side in ('L', 'R'):
+        sh, el, wr, ua, fa = arm_axes(side); W = arm_w(side)
+        t = 0.79; rx, rf = spline(t, FORE, 1), spline(t, FORE, 2)
+        pts, aa = arm_ring(el + fa * t, fa, side, rx + 0.058, rf + 0.058)
+        ax = el + fa * t
+        band_(P, [(p, p - ax) for p in pts], 0.014, [W(p, 1, t) for p in pts], 'coat_leather', 'coat', closed=True)
+        k = 7 if side == 'L' else 3
+        plate_(P, pts[k], pts[k] - ax, 0.034, 0.040, 0.012, W(pts[k], 1, t), 'coat_metal', 'coat', up=fa)
+    belt = [(body_pt(a, 1.30, coat_inf(1.30) + 0.012), body_n(a, 1.30)) for a in (math.pi - 0.75, math.pi - 0.38, math.pi, math.pi + 0.38, math.pi + 0.75)]
+    band_(P, belt, 0.024, [torso_w(p) for p, n in belt], 'coat_leather', 'coat')
+    for a in (math.pi - 0.62, math.pi + 0.62):
+        stud_(P, body_pt(a, 1.30, coat_inf(1.30) + 0.018), body_n(a, 1.30), 0.022, torso_w(body_pt(a, 1.30, 0)), 'coat_metal', 'coat')
+
+def build_coat_t3(P):
+    """fine leather: a thick fur collar running down onto the lapels, buttoned pockets and tail"""
+    path = []
+    for z, a in ((1.74, 0.58), (1.81, 0.56), (1.885, 0.50)):
+        path.append((body_pt(a, z, coat_inf(z) + 0.035), body_n(a, z) + Vector((0, 0, 0.3))))
+    for k in range(11):
+        a = 0.52 + (TAU - 1.04) * k / 10
+        r = NECK_R * 1.5 + 0.052 + 0.02 * max(0, -C(a))
+        path.append((Vector((r * S(a) * 1.18, -0.004 - r * C(a), Z(1.955 + 0.018 * max(0, -C(a))))), Vector((S(a), -C(a), 0.75))))
+    for z, a in ((1.885, -0.50), (1.81, -0.56), (1.74, -0.58)):
+        path.append((body_pt(a, z, coat_inf(z) + 0.035), body_n(a, z) + Vector((0, 0, 0.3))))
+    ruff(P, path, 0.040 if MALE else 0.031, [norm_w({'chest': 0.75, 'neck': 0.25})] * len(path), 'coat_fur', 'coat')
+    grid = tail_grid()
+    for sg in (1, -1):
+        for a, t in ((1.25, 0.20), (2.93, 0.36)):
+            p, n, w = tail_at(grid, sg * a, t, 0.018)
+            stud_(P, p, n, 0.019, w, 'coat_metal', 'coat')
+
+def build_coat_t4(P):
+    """the rich coat: a fur edge to capelet and tails, silver or gold conchos, a chain across the breast, a great concho
+    between the shoulders"""
+    hem = [(cape_pt(a, 3, 0.012) + Vector((0, 0, -0.022)), (S(a), -C(a), 0.0)) for a in cape_angs(3, 16)]
+    ruff(P, hem, 0.028 if MALE else 0.022, [cape_w(Vector(p)) for p, n in hem], 'coat_fur', 'coat')
+    for a in cape_angs(3, 18)[2:17:2]:
+        p = cape_pt(a, 3, 0.012) + Vector((0, 0, 0.032))
+        stud_(P, p, (S(a), -C(a), 0.3), 0.021, cape_w(p), 'coat_metal', 'coat', seg=5)
+    grid = tail_grid()
+    for sg in (1, -1):
+        path = [tail_at(grid, sg * (0.60 + (2.90 - 0.60) * k / 7), 0.985, 0.012) for k in range(8)]
+        ruff(P, [(p, n) for p, n, w in path], 0.026, [w for p, n, w in path], 'coat_fur', 'coat')
+        for t in (0.42, 0.66, 0.88):
+            p, n, w = tail_at(grid, sg * (0.34 + 0.24 * t), t, 0.008)
+            stud_(P, p, n, 0.019, w, 'coat_metal', 'coat', seg=5)
+    chain = [(body_pt(a, z, coat_inf(z) + 0.02), body_n(a, z)) for a, z in ((-0.42, 1.70), (-0.22, 1.655), (0.0, 1.64), (0.22, 1.655), (0.42, 1.70))]
+    band_(P, chain, 0.007, [torso_w(p) for p, n in chain], 'coat_metal', 'coat', lift=0.012)
+    for a in (-0.42, 0.42):
+        stud_(P, body_pt(a, 1.70, coat_inf(1.70) + 0.03), body_n(a, 1.70), 0.028, torso_w(body_pt(a, 1.70, 0)), 'coat_metal', 'coat', seg=6)
+    p = cape_pt(math.pi, 1, 0.01)
+    stud_(P, p, (0, 1, 0.55), 0.046, cape_w(p), 'coat_metal', 'coat', seg=8, h=0.022)
+
+# ---------------- body armour, belts, boot and cuff trim: the pieces that make the tiers stand out ----------------
+def ring_pts(z, infl, n, a0=0.0):
+    out = []
+    for k in range(n):
+        a = a0 + TAU * k / n
+        out.append((body_pt(a, z, infl), body_n(a, z)))
+    return out
+def hip_w(v, k=0.45):
+    w = torso_w(Vector((v.x * 0.6, v.y, v.z)))
+    z = v.z / FZ
+    t = clamp((1.20 - z) / 0.25) * k
+    if t > 0:
+        w = {b: x * (1 - t) for b, x in w.items()}; side = 'L' if v.x > 0 else 'R'; w['thigh.' + side] = w.get('thigh.' + side, 0) + t
+    return norm_w(w)
+
+def build_plate(P):
+    """a gorget at the throat and two lames of fauld below the breastplate"""
+    n = 16
+    for z0, z1, i0, i1, cell in ((1.855, 1.935, 0.040, 0.012, 'chest_metal'), (1.30, 1.215, 0.022, 0.045, 'chest_metal'), (1.235, 1.14, 0.032, 0.060, 'chest_metal')):
+        lo, hi = [], []
+        for k in range(n):
+            a = TAU * k / n
+            p0 = body_pt(a, z0, i0); p1 = body_pt(a, z1, i1)
+            if z0 > 1.8:
+                r = NECK_R * 1.28 + 0.022
+                p1 = Vector((r * S(a), -0.006 - r * C(a), Z(z1 + 0.02 * max(0, -C(a)))))
+            lo.append(P.add(p0, hip_w(p0) if z0 < 1.5 else torso_w(p0), 'torso')); hi.append(P.add(p1, hip_w(p1) if z1 < 1.5 else torso_w(p1), 'torso'))
+        for k in range(n):
+            k2 = (k + 1) % n; s0, s1 = (k % 2) * 0.5, (k % 2) * 0.5 + 0.5
+            P.face([lo[k], lo[k2], hi[k2], hi[k]], [uv_trim(cell, s0, 0.95), uv_trim(cell, s1, 0.95), uv_trim(cell, s1, 0.1), uv_trim(cell, s0, 0.1)])
+def build_plate_t2(P):
+    for a in (-2.6, -1.9, -0.9, -0.3, 0.3, 0.9, 1.9, 2.6):
+        p = body_pt(a, 1.20, 0.056)
+        stud_(P, p, body_n(a, 1.2), 0.015, hip_w(p), 'chest_metal', 'torso')
+    p = body_pt(0, 1.88, 0.034); stud_(P, p, (0, -1, 0.4), 0.026, torso_w(p), 'chest_metal', 'torso', seg=6)
+def build_plate_t3(P):
+    """tassets hung over the thighs"""
+    for sg in (1, -1):
+        rows = [(1.20, 0.064), (1.08, 0.082), (0.96, 0.078), (0.87, 0.068)]
+        prev = None
+        for i, (z, inf) in enumerate(rows):
+            angs = [sg * a for a in (0.22, 0.52, 0.86)]
+            if i == 3: angs = [sg * a for a in (0.36, 0.53, 0.70)]
+            pts = []
+            for a in angs:
+                x, y = torso_xy(a, max(z, 1.09), inf)
+                if z < 1.09:
+                    r = max(math.hypot(x, y), leg_extent(z, a) + inf * 0.6)
+                    d = math.atan2(x, -y); x, y = r * S(d), -r * C(d)
+                pts.append(Vector((x, y, Z(z))))
+            ids = [P.add(p, hip_w(p, 0.95), 'leg') for p in pts]
+            if prev is not None:
+                for k in range(2):
+                    q = [prev[k], prev[k + 1], ids[k + 1], ids[k]]
+                    u = [uv_trim('chest_metal', k / 2, 1 - (i - 1) / 3), uv_trim('chest_metal', (k + 1) / 2, 1 - (i - 1) / 3), uv_trim('chest_metal', (k + 1) / 2, 1 - i / 3), uv_trim('chest_metal', k / 2, 1 - i / 3)]
+                    if sg < 0: q, u = q[::-1], u[::-1]
+                    P.face(q, u)
+            prev = ids
+        p = body_pt(sg * 0.52, 1.17, 0.085); stud_(P, p, body_n(sg * 0.52, 1.17), 0.022, hip_w(p, 0.9), 'chest_metal', 'leg', seg=5)
+def build_plate_t4(P):
+    """a high standing neck guard and a sunburst on the breast"""
+    pts = []
+    for k in range(9):
+        a = 0.95 + (TAU - 1.9) * k / 8; r = NECK_R * 1.28 + 0.030; h = 0.06 + 0.055 * max(0, -C(a))
+        pts.append((Vector((r * S(a), -0.006 - r * C(a), Z(1.925))), Vector((r * 1.35 * S(a), -0.006 - r * 1.35 * C(a), Z(1.925 + h)))))
+    w = {'chest': 0.8, 'neck': 0.2}
+    for (a0, a1), (b0, b1) in zip(pts, pts[1:]):
+        one(P, [a0, b0, b1, a1], w, 'chest_metal', 'torso')
+    p = body_pt(0, 1.74, 0.02); p.y -= 0.0
+    for k in range(10):
+        a = TAU * k / 10; r = 0.062 if k % 2 == 0 else 0.028; a2 = TAU * (k + 1) / 10; r2 = 0.062 if k % 2 else 0.028
+        one(P, [p + Vector((r * S(a), -0.012, r * C(a))), p + Vector((r2 * S(a2), -0.012, r2 * C(a2))), p + Vector((0, -0.04, 0))], torso_w(p), 'chest_metal', 'torso')
+
+def build_greaves(P):
+    """knee cops"""
+    for side in ('L', 'R'):
+        sx = 1 if side == 'L' else -1
+        c, ax = leg_point(side, 1, 0.0)
+        w = {'shin.' + side: 0.6, 'thigh.' + side: 0.4}
+        tip = c + Vector((0, -(SHIN[0][2] + 0.055), 0))
+        ring = [c + Vector((S(a) * 0.085, -(SHIN[0][2] + 0.008) + 0.02 * abs(S(a)), C(a) * 0.095)) for a in [TAU * k / 8 for k in range(8)]]
+        if FEM: ring = [c + (p - c) * 0.82 for p in ring]; tip = c + (tip - c) * 0.86
+        for k in range(8): one(P, [ring[(k + 1) % 8], ring[k], tip], w, 'legs_metal', 'leg')
+def build_greaves_t3(P):
+    for side in ('L', 'R'):
+        sx = 1 if side == 'L' else -1
+        c, ax = leg_point(side, 1, 0.0); k = 0.82 if FEM else 1.0
+        w = {'shin.' + side: 0.6, 'thigh.' + side: 0.4}
+        base = c + Vector((sx * 0.085 * k, -0.045, 0))
+        fan = [base + Vector((sx * 0.07 * k, 0.01, 0.07)), base + Vector((sx * 0.095 * k, 0.02, 0.0)), base + Vector((sx * 0.06 * k, 0.015, -0.06))]
+        for a, b in zip(fan, fan[1:]): one(P, [base, a, b] if sx > 0 else [base, b, a], w, 'legs_metal', 'leg')
+        stud_(P, c + Vector((0, -(SHIN[0][2] + 0.056) * k, 0)), (0, -1, 0), 0.024 * k, w, 'legs_metal', 'leg', seg=6)
+def build_greaves_t4(P):
+    for side in ('L', 'R'):
+        c, ax = leg_point(side, 1, 0.0); k = 0.82 if FEM else 1.0
+        w = {'shin.' + side: 0.6, 'thigh.' + side: 0.4}
+        stud_(P, c + Vector((0, -(SHIN[0][2] + 0.02) * k, 0.07 * k)), (0, -0.5, 1), 0.035 * k, w, 'legs_metal', 'leg', seg=5, h=0.085 * k)
+        for t in (0.35, 0.6):
+            cc, _ = leg_point(side, 1, t)
+            stud_(P, cc + Vector((0, -(spline(t, SHIN, 2) + 0.004), 0)), (0, -1, 0), 0.018, leg_w(side)(cc, 1, t), 'legs_metal', 'leg')
+
+BELT_Z = 1.36
+def build_belt(P):
+    """the buckle"""
+    p = body_pt(0, BELT_Z, 0.010)
+    plate_(P, p, (0, -1, 0), 0.085 if MALE else 0.068, 0.062 if MALE else 0.052, 0.014, torso_w(p), 'belt_metal', 'torso')
+def build_belt_t2(P):
+    p = body_pt(0, BELT_Z, 0.026)
+    stud_(P, p, (0, -1, 0), 0.022, torso_w(p), 'belt_metal', 'torso', seg=6)
+    for a in (-0.42, 0.42):
+        p = body_pt(a, BELT_Z, 0.012); stud_(P, p, body_n(a, BELT_Z), 0.018, torso_w(p), 'belt_metal', 'torso', seg=5)
+def build_belt_t3(P):
+    p = body_pt(0, BELT_Z - 0.008, 0.012)
+    k = 1.0 if MALE else 0.8
+    for x, z in ((-0.062, 0), (0.062, 0), (0, 0.048), (0, -0.048)):
+        stud_(P, p + Vector((x * k, -0.008, z * k)), (x, -0.3, z), 0.022 * k, torso_w(p), 'belt_metal', 'torso', seg=4)
+    tail = [(body_pt(0.16, z, 0.022), body_n(0.16, z)) for z in (1.345, 1.27, 1.19, 1.12)]
+    band_(P, tail, 0.020, [hip_w(p) for p, n in tail], 'belt_leather', 'torso', lift=0.004)
+    stud_(P, tail[-1][0] + tail[-1][1] * 0.01, tail[-1][1], 0.022, hip_w(tail[-1][0]), 'belt_metal', 'torso')
+def build_belt_t4(P):
+    for a in (-2.7, -2.15, -1.55, -0.95, -0.66, 0.66, 0.95, 1.55, 2.15, 2.7):
+        p = body_pt(a, BELT_Z, 0.010); stud_(P, p, body_n(a, BELT_Z), 0.024, torso_w(p), 'belt_metal', 'torso', seg=6, h=0.010)
+    for sg in (1, -1):
+        drape = [(body_pt(sg * a, z, 0.030), body_n(sg * a, z)) for a, z in ((0.14, 1.345), (0.30, 1.27), (0.50, 1.245), (0.72, 1.275), (0.90, 1.33))]
+        band_(P, drape, 0.008, [hip_w(p) for p, n in drape], 'belt_metal', 'torso')
+def build_pouch(P):
+    """two cartridge pouches (only without a coat, which would hide them)"""
+    for a in (-1.05, 2.25):
+        p = body_pt(a, 1.31, 0.006)
+        plate_(P, p, body_n(a, 1.31), 0.085, 0.10, 0.042, hip_w(p), 'belt_leather', 'torso')
+        stud_(P, p + body_n(a, 1.31) * 0.046 + Vector((0, 0, 0.022)), body_n(a, 1.31), 0.014, hip_w(p), 'belt_metal', 'torso')
+
+def build_vest_t3(P):
+    """collar points and a watch chain on a fine shirt, vest or jacket (seen without a duster)"""
+    for sg in (1, -1):
+        a = [body_pt(sg * 0.05, 1.885, 0.022), body_pt(sg * 0.55, 1.91, 0.022), body_pt(sg * 0.33, 1.80, 0.026)]
+        one(P, a if sg < 0 else a[::-1], [torso_w(v) for v in (a if sg < 0 else a[::-1])], 'chest_leather', 'torso')
+        stud_(P, body_pt(sg * 0.33, 1.815, 0.034), body_n(sg * 0.33, 1.815), 0.013, torso_w(body_pt(sg * 0.33, 1.815, 0)), 'chest_metal', 'torso')
+    chain = [(body_pt(a, z, 0.016), body_n(a, z)) for a, z in ((0.0, 1.55), (0.14, 1.50), (0.28, 1.50), (0.42, 1.53), (0.56, 1.57))]
+    band_(P, chain, 0.006, [torso_w(p) for p, n in chain], 'chest_metal', 'torso', lift=0.008)
+def build_vest_t4(P):
+    """a fur stole over the shoulders, held by two great conchos"""
+    path = []
+    for z, a in ((1.68, 0.55), (1.77, 0.62), (1.85, 0.75)): path.append((body_pt(a, z, 0.035), body_n(a, z) + Vector((0, 0, 0.3))))
+    for k in range(11):
+        a = 1.0 + (TAU - 2.0) * k / 10
+        path.append((body_pt(a, 1.875, 0.03 + 0.012 * max(0, -C(a))), body_n(a, 1.875) + Vector((0, 0, 0.9))))
+    for z, a in ((1.85, -0.75), (1.77, -0.62), (1.68, -0.55)): path.append((body_pt(a, z, 0.035), body_n(a, z) + Vector((0, 0, 0.3))))
+    ruff(P, path, 0.050 if MALE else 0.038, [torso_w(p) for p, n in path], 'chest_fur', 'torso')
+    for a in (-0.55, 0.55):
+        p = body_pt(a, 1.68, 0.075); stud_(P, p, body_n(a, 1.68), 0.032, torso_w(body_pt(a, 1.68, 0)), 'chest_metal', 'torso', seg=6)
+
+def shin_ring(side, t, extra, n=12):
+    c, ax = leg_point(side, 1, t)
+    rx, rf, rb = (spline(t, SHIN, j) for j in (1, 2, 3))
+    phis = [-math.pi + TAU * k / n for k in range(n)]
+    pts = leg_ring_at(c, ax, phis, rx + extra, rf + extra, rb + extra, side)
+    return c, pts
+def build_boots_t2(P):
+    for side in ('L', 'R'):
+        W = leg_w(side)
+        for t in (0.30, 0.70):
+            c, pts = shin_ring(side, t, 0.028 if t < 0.5 else 0.030, 8)
+            band_(P, [(p, p - c) for p in pts], 0.012, [W(p, 1, t) for p in pts], 'feet_leather', 'boot', closed=True)
+            sx = 1 if side == 'L' else -1
+            k = 5 if side == 'L' else 3
+            plate_(P, pts[k], pts[k] - c, 0.034, 0.038, 0.012, W(pts[k], 1, t), 'feet_metal', 'boot')
+def build_boots_t3(P):
+    for side in ('L', 'R'):
+        W = leg_w(side)
+        c, pts = shin_ring(side, 0.12, 0.040, 8)
+        ruff(P, [(p, p - c) for p in pts], 0.022, [W(p, 1, 0.12) for p in pts], 'feet_fur', 'boot', closed=True)
+def build_boots_t4(P):
+    for side in ('L', 'R'):
+        W = leg_w(side)
+        for t in (0.06, 0.30, 0.50, 0.70):
+            cc, pts = shin_ring(side, t, 0.030, 8)
+            for k in ((4,) if t < 0.1 else (6 if side == 'L' else 2,)):
+                p = pts[k]
+                stud_(P, p, p - cc, 0.030 if t < 0.1 else 0.018, W(p, 1, t), 'feet_metal', 'boot', seg=6 if t < 0.1 else 4)
+
+def fore_ring(side, t, extra):
+    sh, el, wr, ua, fa = arm_axes(side)
+    rx, rf = spline(t, FORE, 1), spline(t, FORE, 2)
+    pts, angs = arm_ring(el + fa * t, fa, side, rx + extra, rf + extra)
+    return el + fa * t, pts
+def build_cuffs_t2(P):
+    for side in ('L', 'R'):
+        W = arm_w(side)
+        c, pts = fore_ring(side, 0.74, 0.020)
+        band_(P, [(p, p - c) for p in pts], 0.011, [W(p, 1, 0.74) for p in pts], 'hands_leather', 'cuff', closed=True)
+        for k in (5, 7, 9) if side == 'L' else (5, 3, 1):
+            stud_(P, pts[k % NL] + (pts[k % NL] - c).normalized() * 0.006, pts[k % NL] - c, 0.012, W(pts[k % NL], 1, 0.74), 'hands_metal', 'cuff')
+def build_cuffs_t3(P):
+    """a flared fin up the outside of the gauntlet"""
+    for side in ('L', 'R'):
+        W = arm_w(side); sx = 1 if side == 'L' else -1
+        c0, p0 = fore_ring(side, 0.46, 0.040); c1, p1 = fore_ring(side, 0.72, 0.018)
+        k = 8 if side == 'L' else 2
+        tip = p0[k] + Vector((sx * 0.055, 0.02, 0.075))
+        for a, b in ((p0[(k - 1) % NL], p1[k]), (p1[k], p0[(k + 1) % NL]), (p0[(k + 1) % NL], p0[(k - 1) % NL])):
+            one(P, [a, b, tip], W(p0[k], 1, 0.46), 'hands_metal', 'cuff')
+def build_cuffs_t4(P):
+    for side in ('L', 'R'):
+        W = arm_w(side)
+        c, pts = fore_ring(side, 0.47, 0.044)
+        band_(P, [(p, p - c) for p in pts], 0.013, [W(p, 1, 0.47) for p in pts], 'hands_metal', 'cuff', closed=True)
+        for k in (4, 6, 8, 0, 2):
+            stud_(P, pts[k], pts[k] - c, 0.014, W(pts[k], 1, 0.47), 'hands_metal', 'cuff', h=0.024)
 
 def skirt_w(v, z0, z1):
     t = clamp((z0 - v.z) / (z0 - z1))
@@ -1273,6 +1763,15 @@ emit('geo_cuffs', 'cuff', build_cuffs)
 emit('geo_bandana', 'neck2', build_bandana)
 emit('geo_mask', 'mask', build_mask)
 emit('geo_glints', 'glint', build_glints)
+if not CHILD:      # tier add-ons and armour pieces are for grown riders only
+    for nm, kind, fn in (('coat_t2', 'coat', build_coat_t2), ('coat_t3', 'coat', build_coat_t3), ('coat_t4', 'coat', build_coat_t4),
+                         ('plate', 'torso', build_plate), ('plate_t2', 'torso', build_plate_t2), ('plate_t3', 'leg', build_plate_t3), ('plate_t4', 'torso', build_plate_t4),
+                         ('greaves', 'leg', build_greaves), ('greaves_t3', 'leg', build_greaves_t3), ('greaves_t4', 'leg', build_greaves_t4),
+                         ('belt', 'torso', build_belt), ('belt_t2', 'torso', build_belt_t2), ('belt_t3', 'torso', build_belt_t3), ('belt_t4', 'torso', build_belt_t4),
+                         ('pouch_t3', 'torso', build_pouch), ('vest_t3', 'torso', build_vest_t3), ('vest_t4', 'torso', build_vest_t4),
+                         ('boots_t2', 'boot', build_boots_t2), ('boots_t3', 'boot', build_boots_t3), ('boots_t4', 'boot', build_boots_t4),
+                         ('cuffs_t2', 'cuff', build_cuffs_t2), ('cuffs_t3', 'cuff', build_cuffs_t3), ('cuffs_t4', 'cuff', build_cuffs_t4)):
+        emit('geo_' + nm, kind, fn)
 
 # ---------------- animation ----------------
 pbs = arm.pose.bones

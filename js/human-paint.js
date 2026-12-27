@@ -61,6 +61,9 @@ function tile(kind, c1, c2) {
 // there): the head at twice the height, its front four and a half times the width, so eyes and lips have pixels.
 // The layout in logical px (512 wide): face patch at (0, 512) 384 x 320, hair and beard patch at (384, 512) 128 x 320.
 HP.W = 512; HP.H = 832;
+// the trim cells, 32 px each, two across from (448, 0): the order is build_human.py TRIM
+HP.TRIM = ['coat_fur', 'coat_metal', 'coat_leather', 'coat_lining', 'belt_metal', 'belt_leather', 'chest_fur', 'chest_metal',
+  'legs_metal', 'legs_leather', 'hands_metal', 'hands_leather', 'feet_fur', 'feet_metal', 'feet_leather', 'chest_leather'];
 const FACE_D0 = 192 * 0.86 * 1.08 / TAU, FACE_K = 128 / FACE_D0, FACE_K2 = 64 / (96 - FACE_D0);
 const faceDX = (du) => Math.abs(du) <= FACE_D0 ? du * FACE_K : Math.sign(du) * (128 + (Math.abs(du) - FACE_D0) * FACE_K2);
 // an atlas position (px in the 512 x 512 layout) to where the model now reads it
@@ -321,12 +324,12 @@ function paintFace(X, o) {
 }
 
 // ---------------- the painter ----------------
-// spec: { sex: 'm'|'f', look: [...], gv: { slot: [look, c1, c2, pattern, q] }, size, undead, skinCol, shirt, pants }
+// spec: { sex: 'm'|'f', look: [...], gv: { slot: [look, c1, c2, pattern, q, buttons, family] }, size, undead, skinCol, shirt, pants }
 HP.paint = function (cv, spec, H) {
   const S = cv.width / 512, X = cv.getContext('2d');
   // 0.62 the atlas starts opaque: its alpha is now a glow mask (human.js lights whatever is punched out at the end)
   X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1; X.fillStyle = '#6a6a6a'; X.fillRect(0, 0, cv.width, cv.height);
-  const GLOW = [];
+  const GLOW = [], SHINE = [];   // [x, y, radius (, strength 0..1)]
   const REG = H.reg, WRAP = H.wrap;
   const L = window.WWD.LOOK, lk = spec.look || [0, 0, 3, 0, 0, 1, 0, 0, 0, 0], sex = spec.sex;
   const r = rnd(spec.seed || 7);
@@ -359,6 +362,70 @@ HP.paint = function (cv, spec, H) {
   const dot = (x, y, rr, col) => { X.fillStyle = col; X.beginPath(); X.arc(x, y, Math.max(0.5, rr * S), 0, TAU); X.fill(); };
   const GV = spec.gv || {};
   const tierMetal = (q) => ['#7a7a80', '#b8923e', '#c4c4cc', '#d8b040', '#ffcf5a'][q || 0];
+
+  // ---- gear tiers on the clothes (docs/GEAR_TIERS.md): body-painted pieces get no shader shine, so it is all painted ----
+  const tierOf = (v) => spec.child ? 1 : GEARFX.tierOf(v), famOf = (v) => GEARFX.familyOf(v), SHINE_R = [], GLOWF = [];
+  const isPlate = (v) => v && (/^(plate|boiler|scale|greaves|sabatons|igauntlet|vambrace)$/.test(v[0]) || v[3] === 'plate');
+  // the stuff itself improves: faded and greyed at Common, deeper and richer from Rare
+  const better = (v) => { if (!v || isPlate(v)) return v; const t = tierOf(v), w = v.slice(); w[1] = GEARFX.mix(v[1], t === 1 ? '#8f887a' : '#160c06', [0.3, 0, 0.1, 0.2, 0.2][t - 1]); return w; };
+  const fit = (v) => GEARFX.METAL[Math.min(4, tierOf(v)) - 1].fit;
+  // a shining fitting: a dark seat, the metal, a spark of light (all brighter the better the piece)
+  const concho = (v, x, y, rr) => {
+    const t = Math.min(4, tierOf(v));
+    dot(x, y, rr * 1.28, 'rgba(20,10,4,0.75)'); dot(x, y, rr, fit(v));
+    if (t > 1) { dot(x - rr * 0.3 * S, y - rr * 0.3 * S, rr * 0.45, t > 3 ? '#fff4c0' : 'rgba(255,255,255,0.75)'); SHINE.push([x, y, rr, (t - 1) / 3]); }
+    if (t > 2) dot(x, y, rr * 0.22, 'rgba(60,30,8,0.85)');
+  };
+  // a band of the family's ornament across angles a0..a1 and heights t0..t1, wrapping round the back
+  const motifA = (g, v, kind, a0, a1, t0, t1, col) => clip(g, () => {
+    X.fillStyle = X.strokeStyle = col;
+    for (const k of [-1, 0, 1]) { const xa = AX(g, a0 + k * TAU), xb = AX(g, a1 + k * TAU); if (xb < g.x || xa > g.x + g.w) continue; GEARFX.motif(X, famOf(v), kind, xa, TY(g, t1), xb - xa, TY(g, t0) - TY(g, t1)); }
+  });
+  // a ward: the family's medallion in a ringed panel. Faint at Uncommon, inked at Rare, full and lit at Epic, glowing at Legendary
+  const ward = (g, v, a, t, ra, rt, back) => {
+    const tr = tierOf(v); if (tr < 2) return;
+    const rx = ra * BW(g), ry = rt * g.h * 0.94, cy = TY(g, t), ink = GEARFX.inkOf(v);
+    const draw = (col, k, lw) => { for (const w of [-1, 0, 1]) { const cx = AX(g, a + w * TAU); if (cx + rx < g.x || cx - rx > g.x + g.w) continue; X.save(); X.beginPath(); X.rect(g.x, g.y, g.w, g.h); X.clip();
+      X.strokeStyle = X.fillStyle = col; GEARFX.medal(X, famOf(v), cx, cy, rx * 2 * k, ry * 2 * k, lw * S);
+      if (tr >= 3) { X.lineWidth = lw * 0.8 * S; X.beginPath(); X.ellipse(cx, cy, rx * 1.08, ry * 1.08, 0, 0, TAU); X.stroke(); }
+      X.restore(); } };
+    if (tr === 2) { X.globalAlpha = 0.45; draw('#1a100a', 0.8, 1.1); X.globalAlpha = 1; return; }
+    for (const w of [-1, 0, 1]) { const cx = AX(g, a + w * TAU); if (cx + rx < g.x || cx - rx > g.x + g.w) continue; clip(g, () => { X.fillStyle = 'rgba(14,8,4,0.55)'; X.beginPath(); X.ellipse(cx, cy, rx * 1.12, ry * 1.12, 0, 0, TAU); X.fill(); }); }
+    draw(tr === 3 ? GEARFX.mix(ink, '#d8c8a0', 0.45) : ink, 0.95, tr === 3 ? 1.3 : 1.8);
+    if (tr >= 5) GLOWF.push(() => draw('#000', 0.95, 1.6));
+  };
+  // painted fur: tufts hanging from a line, pale tips on the finer ones
+  const furA = (g, v, a0, a1, t0, t1, col) => {
+    const tr = Math.min(4, tierOf(v)), base = col || GEARFX.mix('#8a6a48', v[1], 0.3);
+    fillA(g, a0, a1, t0, t1, GEARFX.mix(base, '#1a100a', 0.25));
+    const y0 = TY(g, t1), h = TY(g, t0) - y0, n = Math.round((a1 - a0) * BW(g) / S / 1.3);
+    for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * r(), x = AX(g, a), y = y0 + h * r() * 0.8; if (x < g.x || x > g.x + g.w) continue;
+      line(x, y, x + (r() - 0.5) * 2 * S, y + (3 + r() * 4) * S, r() < 0.4 ? GEARFX.mix(base, '#1a100a', 0.4) : GEARFX.mix(base, '#fff0d8', 0.12 * tr), 0.9); }
+  };
+  // period plate: hammered iron or steel as a set of lames. Light falls from the upper left, each lame has a lit lip and
+  // casts a shadow on the one below, rivets hold them, the better ones are edged in brass or gold and etched
+  const plateP = (g, v, a0, a1, t0, t1, o) => {
+    o = o || {};
+    const tr = tierOf(v), ti = Math.min(4, tr) - 1, M = GEARFX.METAL[ti];
+    let base = M.main; if (ti < 2) base = GEARFX.mix(base, v[1], 0.2); else base = GEARFX.mix(base, ti === 3 ? '#566078' : '#585850', ti === 3 ? 0.46 : 0.3);   // mirror silver is kept below white: its shine does the rest
+    const n = o.lames || 1, step = (a1 - a0) / Math.ceil((a1 - a0) / 0.14);
+    for (let a = a0; a < a1 - 1e-4; a += step) {   // the round of the body: a bright run, a second glint, darker sides
+      const m = a + step / 2, k = 0.56 + 0.3 * Math.max(0, Math.cos(m * 0.9)) + (ti + 1) * 0.11 * Math.pow(Math.max(0, Math.cos(m + 0.45)), 14) + 0.07 * (ti + 1) * Math.pow(Math.max(0, Math.cos(m - 1.25)), 20);
+      const c = hexRGB(base).map(q => k <= 1 ? q * k : q + (255 - q) * Math.min(1, (k - 1) * 1.4));
+      fillA(g, a, a + step + 0.012, t0, t1, rgb(c));
+    }
+    for (let i = 0; i < n; i++) {
+      const lo = t0 + (t1 - t0) * i / n, hi = t0 + (t1 - t0) * (i + 1) / n, h = hi - lo;
+      fillA(g, a0, a1, hi - h * 0.34, hi, 'rgba(255,255,255,' + (0.05 + ti * 0.025) + ')');
+      fillA(g, a0, a1, lo, lo + Math.min(0.03, h * 0.22), 'rgba(0,0,0,0.55)');
+      fillA(g, a0, a1, lo + Math.min(0.03, h * 0.22), lo + Math.min(0.055, h * 0.36), ti >= 2 ? M.fit : 'rgba(255,255,255,' + (0.16 + ti * 0.1) + ')');
+      if (o.rivets !== false) for (let a = a0 + 0.2; a < a1; a += o.gap || 0.75) { const x = AX(g, a); if (x > g.x && x < g.x + g.w) concho(v, x, TY(g, lo + Math.min(h * 0.55, 0.085)), 1.15); }
+    }
+    if (ti === 0) { for (let i = 0; i < 26; i++) { const x = AX(g, a0 + (a1 - a0) * r()), y = TY(g, t0 + (t1 - t0) * r()); if (x > g.x && x < g.x + g.w) dot(x, y, 0.5 + r() * 1.3, r() < 0.6 ? 'rgba(112,58,28,0.7)' : 'rgba(20,14,10,0.55)'); } }
+    for (let i = 0; i < 4; i++) { const a = a0 + (a1 - a0) * r(), t = t0 + (t1 - t0) * r(); line(AX(g, a), TY(g, t), AX(g, a + 0.12), TY(g, t - 0.02), ti > 1 ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.3)', 0.7); }
+    if (o.ridge) { const x = AX(g, 0); line(x - 1 * S, TY(g, t1), x - 1 * S, TY(g, t0), 'rgba(255,255,255,' + (0.2 + ti * 0.14) + ')', 1.6); line(x + 1.2 * S, TY(g, t1), x + 1.2 * S, TY(g, t0), 'rgba(0,0,0,0.4)', 1.4); }
+    if (ti >= 1) SHINE_R.push([g, a0, a1, t0, t1, [0, 0.1, 0.22, 0.34][ti]]);
+  };
 
   // ---- skin ----
   const toneHex = spec.skinCol || L.skins[lk[2]] || '#c58b62';
@@ -394,9 +461,9 @@ HP.paint = function (cv, spec, H) {
   // 0.62 buttons an item names for itself: gold, brass, bone, or galvanic glass that glows blue
   const BTN = { gold: '#eab84a', brass: '#c8a050', bone: '#ece6d4', glow: '#9af6ff' };
   const btnFor = (v) => BTN[v[5]] || metalFor(v);
-  const button = (v, x, y, rr) => { dot(x, y, v[5] === 'glow' ? rr * 1.35 : rr, btnFor(v)); if (v[5] === 'glow') GLOW.push([x, y, rr * 2.2]); };
+  const button = (v, x, y, rr) => { dot(x, y, v[5] === 'glow' ? rr * 1.35 : rr, btnFor(v)); if (v[5] === 'glow') GLOW.push([x, y, rr * 2.2]); else if (v[4]) SHINE.push([x, y, rr, v[4] / 4]); };
   // trousers (always: a rider is never bare-legged), then whatever the legs slot says
-  const pants = GV.legs || ['trousers', spec.pants || '#3c3428', '#20180f', 'weave', 0];
+  const pants = better(GV.legs) || ['trousers', spec.pants || '#3c3428', '#20180f', 'weave', 0];
   const lookL = pants[0];
   fabric(torso, -Math.PI, Math.PI, 0, 0.42, pants); fabric(uleg, -Math.PI, Math.PI, 0, 1, pants); fabric(lleg, -Math.PI, Math.PI, 0, 1, pants);
   for (const g of [uleg, lleg]) { line(AX(g, Math.PI / 2), g.y, AX(g, Math.PI / 2), g.y + g.h, shade(pants[1], 0.6), 1); }
@@ -408,9 +475,16 @@ HP.paint = function (cv, spec, H) {
     if (lookL === 'chaps' && pants[4] >= 1) for (let i = 0; i < 3; i++) dot(AX(uleg, 1.8), uleg.y + uleg.h * (0.3 + i * 0.25), 2.2, metalFor(pants));
   }
   if (lookL === 'breeches') { fabric(uleg, -Math.PI, Math.PI, 0, 1, pants); modelLight(uleg, 1.05, 1.1, 0.8, 0.7); }
-  if (lookL === 'greaves') for (const g of [uleg, lleg]) { fillA(g, -1.4, 1.4, 0.05, 0.95, pants[1]); fillA(g, -1.4, 1.4, 0.05, 0.95, pat('plate', pants[1], pants[2])); for (let i = 0; i < 4; i++) dot(AX(g, -1.2 + i * 0.8), g.y + g.h * 0.12, 1.4, metalFor(pants)); }
+  if (lookL === 'greaves') {   // dark arming breeches under a cuisse on the thigh and a greave on the shin
+    for (const g of [uleg, lleg]) { fillA(g, -Math.PI, Math.PI, 0, 1, '#3a2c20'); fillA(g, -Math.PI, Math.PI, 0, 1, pat('leather', '#3a2c20')); }
+    plateP(uleg, pants, -1.75, 1.75, 0.08, 0.62, { lames: 1, ridge: true }); plateP(uleg, pants, -1.75, 1.75, 0.62, 0.92, { lames: 2 });
+    plateP(lleg, pants, -2.0, 2.0, 0.04, 0.94, { lames: 1, ridge: true });
+    for (const [g, t] of [[uleg, 0.3], [uleg, 0.72], [lleg, 0.3], [lleg, 0.7]]) for (const a of [1.75, -Math.PI]) {   // the straps that hold them on, buckled
+      const a1 = a < 0 ? -1.75 : Math.PI; fillA(g, a, a1, t, t + 0.06, '#6a4628'); fillA(g, a, a1, t, t + 0.015, '#1e1008'); }
+    for (const g of [uleg, lleg]) for (const a of [2.5, -2.5]) concho(pants, AX(g, a), TY(g, 0.33), 1.6);
+  }
   // boots and shoes
-  const ft = GV.feet || ['shoes', '#3a2a1e', '#1e140c', 'leather', 0], lookF = ft[0];
+  const ft = better(GV.feet) || ['shoes', '#3a2a1e', '#1e140c', 'leather', 0], lookF = ft[0];
   fillR(foot, ft[1]); clip(foot, () => { X.fillStyle = pat(ft[3], ft[1], ft[2]); X.fillRect(foot.x, foot.y, foot.w, foot.h); });
   fillA(foot, Math.PI * 0.62, Math.PI * 1.38, 0, 1, shade(ft[1], 0.5)); fillA(foot, -Math.PI * 1.38, -Math.PI * 0.62, 0, 1, shade(ft[1], 0.5));   // the sole
   const shaft = lookF === 'tallboots' || lookF === 'spurred' ? 0.95 : lookF === 'boots' || lookF === 'sabatons' ? 0.55 : lookF === 'spats' ? 0.3 : lookF === 'moccasins' ? 0.12 : 0.08;
@@ -418,14 +492,14 @@ HP.paint = function (cv, spec, H) {
   if (shaft > 0.4) { fillA(lleg, -Math.PI, Math.PI, shaft - 0.06, shaft, shade(ft[1], 0.65)); line(AX(lleg, -Math.PI / 2), TY(lleg, shaft), AX(lleg, -Math.PI / 2), TY(lleg, 0.05), shade(ft[1], 0.6), 1); }
   if (lookF === 'moccasins') { for (let i = 0; i < 7; i++) dot(foot.x + foot.w * (0.3 + i * 0.06), foot.y + foot.h * 0.6, 1.2, ['#c83030', '#e8e0c8', '#2a5a9a', '#e8b030'][i % 4]); }
   if (lookF === 'spats') fillA(lleg, -Math.PI, Math.PI, 0.02, 0.3, ft[2] === '#1e140c' ? '#d8d0bc' : ft[2]);
-  if (lookF === 'sabatons') { fillR(foot, ft[1]); clip(foot, () => { X.fillStyle = pat('plate', ft[1], ft[2]); X.fillRect(foot.x, foot.y, foot.w, foot.h); }); }
+  if (lookF === 'sabatons') { plateP(foot, ft, -Math.PI * 0.62, Math.PI * 0.62, 0, 1, { lames: 5, rivets: false }); plateP(lleg, ft, -Math.PI, Math.PI, 0.03, shaft, { lames: 3 }); }
   // shirt, the default under everything
   const shirt = spec.shirt || '#d6cdb8';
   fabric(torso, -Math.PI, Math.PI, 0.4, 1, ['shirt', shirt, shade(shirt, 0.7), 'weave', 0]);
   for (const g of [uarm, larm]) fabric(g, -Math.PI, Math.PI, 0, 1, ['shirt', shirt, shade(shirt, 0.7), 'weave', 0]);
   fillA(larm, -Math.PI, Math.PI, 0.0, 0.08, shade(shirt, 0.85));
   // what the chest slot is: a coat, a vest, a jacket, a breastplate...
-  const ch = GV.chest, lookC = ch && ch[0];
+  const ch = better(GV.chest), lookC = ch && ch[0];
   if (ch) {
     const c1 = ch[1], c2 = ch[2], full = (g) => fabric(g, -Math.PI, Math.PI, 0, 1, ch);
     const placket = (col) => { line(AX(torso, 0), TY(torso, 0.97), AX(torso, 0), TY(torso, 0.4), col, 1.5); for (let i = 0; i < 5; i++) button(ch, AX(torso, 0) + 2 * S, TY(torso, 0.9 - i * 0.11), 1.2); };
@@ -470,10 +544,17 @@ HP.paint = function (cv, spec, H) {
         for (const g of [uarm]) for (let i = 0; i < 6; i++) dot(AX(g, Math.PI / 2), g.y + g.h * (0.15 + i * 0.14), 1.2, metalFor(ch));
         break;
       case 'plate': case 'boiler': case 'scale':
-        fabric(torso, -Math.PI, Math.PI, 0.36, 1, ['', '#5a4a3a', '#3a2a20', 'leather', 0]); sleeves();
-        fillA(torso, -Math.PI, Math.PI, 0.42, 0.95, c1); fillA(torso, -Math.PI, Math.PI, 0.42, 0.95, pat(lookC === 'scale' ? 'scale' : lookC === 'boiler' ? 'rivet' : 'plate', c1, c2));
-        for (let i = 0; i < 16; i++) { const a = -Math.PI + TAU * i / 16; dot(AX(torso, a), TY(torso, 0.92), 1.3, metalFor(ch)); dot(AX(torso, a), TY(torso, 0.45), 1.3, metalFor(ch)); }
-        fillA(uarm, -Math.PI, Math.PI, 0.5, 1, c1); fillA(uarm, -Math.PI, Math.PI, 0.5, 1, pat('plate', c1, c2));
+        fabric(torso, -Math.PI, Math.PI, 0.36, 1, ['', '#4a3a2c', '#3a2a20', 'leather', 0]); sleeves();
+        fabric(uarm, -Math.PI, Math.PI, 0, 1, ['', '#3a2c22', '#2a1a10', 'leather', 0]); fabric(larm, -Math.PI, Math.PI, 0, 1, ['', '#3a2c22', '#2a1a10', 'leather', 0]);
+        plateP(torso, ch, -Math.PI, Math.PI, 0.36, 0.52, { lames: 2, rivets: lookC === 'boiler' });          // the waist lames
+        plateP(torso, ch, -Math.PI, Math.PI, 0.52, 0.97, { lames: lookC === 'boiler' ? 3 : 1, ridge: lookC === 'plate', gap: 0.55 });
+        if (lookC === 'scale') for (let j = 0; j < 8; j++) for (let i = 0; i < 22; i++) { const a = -Math.PI + TAU * (i + 0.5 * (j % 2)) / 22, t = 0.54 + j * 0.052; X.strokeStyle = 'rgba(0,0,0,0.6)'; X.lineWidth = 1 * S; X.beginPath(); X.arc(AX(torso, a), TY(torso, t + 0.03), 4.6 * S, 0.1, Math.PI - 0.1); X.stroke(); X.strokeStyle = 'rgba(255,255,255,0.3)'; X.beginPath(); X.arc(AX(torso, a), TY(torso, t + 0.038), 4 * S, 0.5, Math.PI - 0.5); X.stroke(); }
+        else if (lookC === 'plate') for (const s2 of [-1, 1]) {   // the swell of the breast, and the roll round the arm
+          X.strokeStyle = 'rgba(0,0,0,0.4)'; X.lineWidth = 1.6 * S; X.beginPath(); X.moveTo(AX(torso, s2 * 0.08), TY(torso, 0.64)); X.quadraticCurveTo(AX(torso, s2 * 0.75), TY(torso, 0.6), AX(torso, s2 * 1.15), TY(torso, 0.82)); X.stroke();
+          line(AX(torso, s2 * 1.45), TY(torso, 0.97), AX(torso, s2 * 1.2), TY(torso, 0.74), 'rgba(0,0,0,0.5)', 2); line(AX(torso, s2 * 1.36), TY(torso, 0.97), AX(torso, s2 * 1.12), TY(torso, 0.75), tierOf(ch) > 2 ? fit(ch) : 'rgba(255,255,255,0.35)', 1.4); }
+        plateP(uarm, ch, -Math.PI, Math.PI, 0.3, 1, { lames: 3, rivets: false });
+        plateP(larm, ch, -Math.PI, Math.PI, 0.14, 0.78, { lames: 1, gap: 1.6 });
+        for (const a of [-Math.PI / 2, Math.PI / 2]) concho(ch, AX(larm, a), TY(larm, 0.7), 2);
         break;
       case 'uniform': {   // 0.62 a soldier's coat: closed to the collar, one row of buttons, a standing collar and cuffs in the trim colour
         fabric(torso, -Math.PI, Math.PI, 0.3, 1, ch); sleeves();
@@ -502,7 +583,7 @@ HP.paint = function (cv, spec, H) {
     }
   }
   // wrists
-  const wr = GV.wrist;
+  const wr = better(GV.wrist);
   if (wr) {
     const look = wr[0];
     if (look === 'garters') fillA(uarm, -Math.PI, Math.PI, 0.32, 0.38, wr[1]);
@@ -512,17 +593,18 @@ HP.paint = function (cv, spec, H) {
       fillA(larm, -Math.PI, Math.PI, 0.5, 0.55, shade(wr[1], 0.65)); }
   }
   // hands
-  const hd = GV.hands;
+  const hd = better(GV.hands);
   if (hd) {
     fillR(hand, hd[1]); clip(hand, () => { X.fillStyle = pat(hd[3], hd[1], hd[2]); X.fillRect(hand.x, hand.y, hand.w, hand.h); });
     if (hd[0] === 'mitts') fillA(hand, -Math.PI, Math.PI, 0, 0.42, skinHex);
-    if (hd[0] === 'gauntlet' || hd[0] === 'igauntlet') fabric(larm, -Math.PI, Math.PI, 0, 0.5, hd);
+    if (hd[0] === 'igauntlet') { plateP(hand, hd, -Math.PI, Math.PI, 0, 1, { lames: 4, rivets: false }); plateP(larm, hd, -Math.PI, Math.PI, 0, 0.5, { lames: 2 }); }
+    else if (hd[0] === 'gauntlet') fabric(larm, -Math.PI, Math.PI, 0, 0.5, hd);
     else fillA(larm, -Math.PI, Math.PI, 0, 0.1, hd[1]);
     if (hd[0] === 'sgloves' || hd[0] === 'igloves' || hd[0] === 'igauntlet') for (let i = 0; i < 4; i++) dot(AX(hand, Math.PI / 2 + (i - 1.5) * 0.35), TY(hand, 0.45), 1.3, metalFor(hd));
     line(AX(hand, Math.PI / 2 - 0.6), TY(hand, 0.42), AX(hand, Math.PI / 2 + 0.6), TY(hand, 0.42), shade(hd[1], 0.6), 1);
   } else { const g = hand; X.globalAlpha = 0.25; line(AX(g, Math.PI / 2 - 0.5), TY(g, 0.42), AX(g, Math.PI / 2 + 0.5), TY(g, 0.42), shade(skinHex, 0.6), 1); X.globalAlpha = 1; }
   // the belt
-  const wa = GV.waist || (spec.belt ? ['gunbelt', spec.belt, '#1e140c', 'leather', 0] : ['belt', '#3a2618', '#1e140c', 'leather', 0]);
+  const wa = better(GV.waist) || (spec.belt ? ['gunbelt', spec.belt, '#1e140c', 'leather', 0] : ['belt', '#3a2618', '#1e140c', 'leather', 0]);
   { const thick = wa[0] === 'sash' ? 0.075 : wa[0] === 'cord' ? 0.015 : wa[0] === 'gunbelt' || wa[0] === 'cartridge' || wa[0] === 'girdle' ? 0.05 : 0.035, t0 = 0.4;
     fabric(torso, -Math.PI, Math.PI, t0 - thick, t0 + thick, wa);
     if (wa[0] === 'cartridge' || wa[0] === 'gunbelt') for (let i = 0; i < 26; i++) { const a = -Math.PI + TAU * i / 26; if (Math.abs(a) < 0.3) continue; fillA(torso, a, a + 0.08, t0 - thick * 0.6, t0 + thick * 0.6, '#b8923e'); }
@@ -534,19 +616,40 @@ HP.paint = function (cv, spec, H) {
   // ---- the duster (back slot): its own panels ----
   const bk = GV.back;
   if (bk) {
-    const coat = R('coat'), s1 = R('sleeve1'), s2 = R('sleeve2'), sk2 = R('skirt'), tone = bk[0] === 'buffalo' ? 'fur' : bk[3];
-    for (const g of [coat, s1, s2, sk2]) { fillR(g, bk[1]); clip(g, () => { X.fillStyle = pat(tone, bk[1], bk[2]); X.fillRect(g.x, g.y, g.w, g.h); }); }
+    const coat = R('coat'), s1 = R('sleeve1'), s2 = R('sleeve2'), sk2 = R('skirt'), tr = tierOf(bk), ti = Math.min(4, tr) - 1, tone = GEARFX.coatTone(spec.child ? [bk[0], bk[1], bk[2], bk[3], 0] : bk), ink = GEARFX.inkOf(bk);
+    // plain worn canvas, then oiled, then fine leather, then the richest and deepest
+    const col = GEARFX.mix(bk[1], ['#a39a84', '#14100a', '#5a2008', '#1a0604'][ti], [0.42, 0.34, 0.16, 0.34][ti]), dk = (k) => shade(col, k), gilt = fit(bk);
+    for (const g of [coat, s1, s2, sk2]) { fillR(g, col); clip(g, () => { X.fillStyle = pat(tone, col, bk[2]); X.fillRect(g.x, g.y, g.w, g.h); }); }
     modelLight(coat, 0.95, 1.0, 0.85, 0.75); modelLight(sk2, 1.0, 0.95, 0.78, 0.7);
     for (const g of [s1, s2]) modelLight(g, 0.95, 1.0, 0.86, 0.75);
-    // seams, the vent at the back, the lapels and the hem
-    line(AX(sk2, Math.PI) - 0.5, sk2.y + sk2.h * 0.35, AX(sk2, Math.PI) - 0.5, sk2.y + sk2.h, shade(bk[1], 0.5), 1.4);
-    line(AX(coat, Math.PI), coat.y, AX(coat, Math.PI), coat.y + coat.h, shade(bk[1], 0.7), 1);
-    fillA(coat, -0.62, -0.36, 0.55, 1.1, shade(bk[1], 0.78)); fillA(coat, 0.36, 0.62, 0.55, 1.1, shade(bk[1], 0.78));
-    fillA(sk2, -Math.PI, Math.PI, 0.0, 0.04, shade(bk[1], 0.62)); fillA(s2, -Math.PI, Math.PI, 0.0, 0.1, shade(bk[1], 0.7));
-    if (bk[0] === 'greatcoat') { fillA(coat, -Math.PI, Math.PI, 0.55, 1.1, shade(bk[1], 1.06)); fillA(coat, -Math.PI, Math.PI, 0.55, 0.58, shade(bk[1], 0.6));
-      for (let i = 0; i < 5; i++) { dot(AX(coat, -0.5), TY(coat, 0.85 - i * 0.16), 1.6, metalFor(bk)); dot(AX(coat, 0.5), TY(coat, 0.85 - i * 0.16), 1.6, metalFor(bk)); } }
-    if (bk[0] === 'slicker') fillA(coat, -Math.PI, Math.PI, 0.95, 1.1, bk[2]);
-    if (bk[4] >= 2) { fillA(sk2, -Math.PI, Math.PI, 0.04, 0.06, tierMetal(bk[4])); fillA(coat, -0.62, -0.58, 0.5, 1.1, tierMetal(bk[4])); fillA(coat, 0.58, 0.62, 0.5, 1.1, tierMetal(bk[4])); }
+    if (ti === 0) for (const g of [coat, sk2, s1, s2]) clip(g, () => {   // sun-faded patches, a darned elbow, dust at the hem
+      for (let i = 0; i < 14; i++) { X.fillStyle = r() < 0.5 ? 'rgba(226,212,176,0.22)' : 'rgba(40,28,16,0.22)'; X.beginPath(); X.ellipse(g.x + r() * g.w, g.y + r() * g.h, (3 + r() * 9) * S, (2 + r() * 6) * S, r() * 3, 0, TAU); X.fill(); }
+      for (let i = 0; i < 2; i++) { const x = g.x + (0.15 + r() * 0.6) * g.w, y = g.y + (0.2 + r() * 0.5) * g.h; X.fillStyle = dk(i ? 0.74 : 1.2); X.fillRect(x, y, 13 * S, 11 * S); X.strokeStyle = '#2a1c10'; X.setLineDash([2 * S, 2 * S]); X.lineWidth = S; X.strokeRect(x, y, 13 * S, 11 * S); X.setLineDash([]); } });
+    if (ti === 0) fillA(sk2, -Math.PI, Math.PI, 0, 0.16, 'rgba(150,120,82,0.4)');
+    if (ti === 1) for (const g of [coat, sk2, s1, s2]) clip(g, () => { for (let i = 0; i < 9; i++) { const x = g.x + g.w * (i + r()) / 9, gr = X.createLinearGradient(x - 5 * S, 0, x + 5 * S, 0); gr.addColorStop(0, 'rgba(255,240,210,0)'); gr.addColorStop(0.5, 'rgba(255,240,210,0.2)'); gr.addColorStop(1, 'rgba(255,240,210,0)'); X.fillStyle = gr; X.fillRect(x - 5 * S, g.y, 10 * S, g.h); } });   // the wet sheen of oil
+    // seams, the storm yoke, the front edges and the hem
+    for (const a of [-1.9, 1.9]) line(AX(sk2, a), sk2.y, AX(sk2, a), sk2.y + sk2.h, dk(0.66), 1);
+    line(AX(coat, Math.PI), TY(coat, 0.62), AX(coat, Math.PI), TY(coat, 0), dk(0.66), 1);
+    for (const sg of [-1, 1]) {
+      fillA(coat, sg > 0 ? 0.3 : -0.55, sg > 0 ? 0.55 : -0.3, 0, 1, dk(0.84));                    // the button placket
+      line(AX(coat, sg * 0.55), TY(coat, 0.9), AX(coat, sg * 0.55), TY(coat, 0), dk(0.6), 0.8);
+    }
+    fillA(sk2, -Math.PI, Math.PI, 0.0, 0.035, dk(0.55)); fillA(s2, -Math.PI, Math.PI, 0.0, 0.1, dk(0.7));
+    if (ti >= 1) for (const [g, t] of [[sk2, 0.05], [s2, 0.115]]) for (let a = -Math.PI; a < Math.PI; a += 0.16) line(AX(g, a), TY(g, t), AX(g, a + 0.08), TY(g, t), dk(1.5), 0.8);   // stitching
+    if (ti >= 2) { fillA(sk2, -Math.PI, Math.PI, 0.075, 0.095, gilt); fillA(coat, -0.6, -0.55, 0, 1, gilt); fillA(coat, 0.55, 0.6, 0, 1, gilt); fillA(s2, -Math.PI, Math.PI, 0.12, 0.15, gilt); fillA(coat, -Math.PI, Math.PI, 0.625, 0.64, gilt); }
+    if (bk[0] === 'greatcoat') for (let i = 0; i < 4; i++) for (const a of [-0.75, 0.75]) concho(bk, AX(coat, a), TY(coat, 0.56 - i * 0.14), 1.7);
+    if (bk[0] === 'slicker') fillA(coat, -Math.PI, Math.PI, 0.93, 1.1, bk[2]);
+    if (ti === 0) for (let i = 0; i < 4; i++) dot(AX(coat, 0.42), TY(coat, 0.6 - i * 0.16), 1.6, '#4a3a28');
+    // the hem of tail and capelet: ornament from Rare, inlay from Epic
+    if (tr >= 3) { const c = tr === 3 ? GEARFX.mix(col, '#f0e0b0', 0.55) : gilt; motifA(sk2, bk, tr === 3 ? 'scroll' : 'inlay', -Math.PI, Math.PI, 0.12, 0.3, c); motifA(coat, bk, tr === 3 ? 'border' : 'scroll', -Math.PI, Math.PI, 0.645, 0.735, c); motifA(s2, bk, 'border', -Math.PI, Math.PI, 0.17, 0.36, c); }
+    // ward work on the back panel, below the capelet; smaller marks on the capelet itself and the tails
+    if (tr >= 4) { for (const sg of [-1, 1]) { fillA(coat, Math.PI + sg * 1.02 - 0.03, Math.PI + sg * 1.02 + 0.03, 0.05, 0.6, gilt); } }
+    ward(coat, bk, Math.PI, 0.33, tr >= 4 ? 0.92 : 0.72, tr >= 4 ? 0.27 : 0.21);
+    if (tr >= 4) { ward(coat, bk, Math.PI, 0.82, 0.42, 0.095); for (const a of [2.35, -2.35]) ward(sk2, bk, a, 0.5, 0.33, 0.13); }
+    if (tr >= 5) { GLOWF.push(() => { motifA(sk2, bk, 'inlay', -Math.PI, Math.PI, 0.12, 0.3, '#000'); }); motifA(sk2, bk, 'inlay', -Math.PI, Math.PI, 0.12, 0.3, ink);
+      const lit = (g, a0, a1, t0, t1) => { fillA(g, a0, a1, t0, t1, ink); GLOWF.push(() => fillA(g, a0, a1, t0, t1, '#000')); };
+      lit(sk2, -Math.PI, Math.PI, 0.05, 0.072); lit(coat, -0.47, -0.39, 0, 0.6); lit(coat, 0.39, 0.47, 0, 0.6); lit(coat, -Math.PI, Math.PI, 0.615, 0.645); lit(s2, -Math.PI, Math.PI, 0.1, 0.14);
+    }
   }
   // robes and dresses fill their skirt
   if (ch && (lookC === 'robe' || lookC === 'dress') || lookL === 'skirt') {
@@ -556,34 +659,119 @@ HP.paint = function (cv, spec, H) {
     if (lookC === 'robe') { fillA(g, -0.22, -0.1, 0, 1, rv[2]); fillA(g, 0.1, 0.22, 0, 1, rv[2]); }
   }
 
+  // ---- what each tier adds to the clothes: stitching, shining buckles and conchos, fur, and wards ----
+  {
+    const lower = !(ch && (lookC === 'robe' || lookC === 'dress'));
+    if (ch && !isPlate(ch)) {
+      const tr = tierOf(ch), thread = tr >= 4 ? fit(ch) : GEARFX.mix(ch[1], '#f0e0b0', 0.55);
+      if (tr >= 2) for (let a = -Math.PI; a < Math.PI; a += 0.2) { line(AX(torso, a), TY(torso, 0.815), AX(torso, a + 0.1), TY(torso, 0.815), thread, 0.9); }          // the yoke seam
+      if (tr >= 3) { for (const sg of [-1, 1]) for (let i = 0; i < 4; i++) concho(ch, AX(torso, sg * 0.46), TY(torso, 0.77 - i * 0.095), 2.1);
+        motifA(torso, ch, tr === 3 ? 'scroll' : 'inlay', -Math.PI, Math.PI, 0.825, 0.93, thread); motifA(larm, ch, 'border', -Math.PI, Math.PI, 0.1, 0.3, thread); }
+      if (tr >= 4) { furA(torso, ch, -Math.PI, Math.PI, 0.945, 1.02); furA(larm, ch, -Math.PI, Math.PI, 0.02, 0.13);
+        for (const a of [-1.57, 1.57]) { concho(ch, AX(uarm, a), TY(uarm, 0.6), 2.6); concho(ch, AX(larm, a), TY(larm, 0.2), 2); } }
+      ward(torso, ch, Math.PI, 0.66, 0.6, 0.15);
+      if (tr >= 4) for (const sg of [-1, 1]) ward(uarm, ch, sg * 1.57, 0.36, 0.55, 0.14);
+    } else if (ch) { const tr = tierOf(ch); ward(torso, ch, Math.PI, 0.7, 0.6, 0.15); if (tr >= 4) { motifA(torso, ch, 'scroll', -Math.PI, Math.PI, 0.53, 0.62, fit(ch)); ward(torso, ch, 0, 0.75, 0.34, 0.09); } }
+    if (GV.legs && lower) {
+      const tr = tierOf(pants), thread = tr >= 4 ? fit(pants) : GEARFX.mix(pants[1], '#f0e0b0', 0.55);
+      if (tr === 1 && !isPlate(pants)) { fillA(uleg, -0.3, 0.55, 0.1, 0.3, 'rgba(210,195,160,0.35)'); fillA(lleg, -0.5, 0.2, 0.6, 0.85, 'rgba(20,12,6,0.35)'); }
+      for (const g of [uleg, lleg]) for (const a of [-1.45, 1.45]) {
+        if (tr >= 3 && !isPlate(pants)) motifA(g, pants, tr === 3 ? 'border' : 'scroll', a - 0.28, a + 0.28, 0, 1, thread);
+        const n = [0, 1, 3, 4, 4][tr - 1];
+        for (let i = 0; i < n; i++) if (g === uleg || tr >= 3) concho(pants, AX(g, a), TY(g, 0.86 - i * (0.7 / Math.max(1, n - 1))), tr >= 4 ? 2.4 : 1.8);
+      }
+      if (tr >= 3) for (const sg of [-1, 1]) ward(uleg, pants, sg * 0.45, 0.45, 0.42, 0.15);
+    }
+    if (GV.feet) {
+      const tr = tierOf(ft), top = Math.max(0.16, shaft);
+      if (tr >= 2 && lookF !== 'sabatons') { fillA(lleg, -Math.PI, Math.PI, 0.09, 0.135, '#1a0e06'); concho(ft, AX(lleg, 1.2), TY(lleg, 0.112), 2); concho(ft, AX(lleg, -1.2), TY(lleg, 0.112), 2); }
+      if (tr >= 3 && lookF !== 'sabatons') { motifA(lleg, ft, tr === 3 ? 'scroll' : 'inlay', -Math.PI, Math.PI, top - 0.2, top - 0.07, tr === 3 ? GEARFX.mix(ft[1], '#f0e0b0', 0.55) : fit(ft)); concho(ft, AX(foot, 0), TY(foot, 0.5), 2.4); }
+      if (tr >= 4) { if (lookF !== 'sabatons') furA(lleg, ft, -Math.PI, Math.PI, top - 0.06, top + 0.04); for (const a of [-1.3, 0, 1.3]) concho(ft, AX(lleg, a), TY(lleg, top - 0.12), 2); }
+      ward(lleg, ft, Math.PI, top * 0.5, 0.45, Math.min(0.12, top * 0.3));
+    }
+    if (hd) {
+      const tr = tierOf(hd), thread = tr >= 4 ? fit(hd) : GEARFX.mix(hd[1], '#f0e0b0', 0.55);
+      if (tr >= 2) for (let i = 0; i < 4; i++) concho(hd, AX(hand, Math.PI / 2 + (i - 1.5) * 0.36), TY(hand, 0.46), 1.2 + tr * 0.12);
+      if (tr >= 3) { fillA(larm, -Math.PI, Math.PI, 0.1, 0.125, thread); concho(hd, AX(hand, Math.PI / 2), TY(hand, 0.68), 2.6); }
+      if (tr >= 4) { motifA(larm, hd, 'scroll', -Math.PI, Math.PI, 0.13, 0.27, thread); }
+      if (tr >= 5) GLOWF.push(() => motifA(larm, hd, 'scroll', -Math.PI, Math.PI, 0.13, 0.27, '#000'));
+    }
+    if (wr && wr[0] !== 'garters') {
+      const tr = tierOf(wr);
+      if (tr >= 2) for (let a = -Math.PI; a < Math.PI; a += TAU / 8) concho(wr, AX(larm, a), TY(larm, 0.32), 1.1 + tr * 0.15);
+      if (tr >= 3) motifA(larm, wr, tr === 3 ? 'scroll' : 'inlay', -Math.PI, Math.PI, 0.36, 0.49, tr === 3 ? GEARFX.mix(wr[1], '#f0e0b0', 0.55) : fit(wr));
+      ward(larm, wr, 1.57, 0.2, 0.7, 0.1);
+    }
+    for (const [v, list] of [[ch, [[torso, -Math.PI, Math.PI, 0.522, 0.545], [torso, -Math.PI, Math.PI, 0.935, 0.955], [uarm, -Math.PI, Math.PI, 0.31, 0.345], [larm, -Math.PI, Math.PI, 0.76, 0.8]]],
+      [GV.legs && pants, [[uleg, -1.62, -1.52, 0, 1], [uleg, 1.52, 1.62, 0, 1], [lleg, -1.62, -1.52, 0.3, 1], [lleg, 1.52, 1.62, 0.3, 1]]], [GV.feet && ft, [[lleg, -Math.PI, Math.PI, 0.14, 0.165]]]]) {
+      if (!v || tierOf(v) < 5) continue;
+      const ink = GEARFX.inkOf(v);
+      for (const [g, a0, a1, t0, t1] of list) { fillA(g, a0, a1, t0, t1, ink); GLOWF.push(() => fillA(g, a0, a1, t0, t1, '#000')); }
+    }
+    if (GV.waist) {
+      const tr = tierOf(wa), thread = tr >= 4 ? fit(wa) : GEARFX.mix(wa[1], '#f0e0b0', 0.55);
+      if (tr >= 3 && wa[0] !== 'cord') motifA(torso, wa, tr === 3 ? 'border' : 'scroll', -Math.PI, Math.PI, 0.362, 0.44, thread);
+      if (tr >= 2) for (let i = 0; i < 10; i++) { const a = -Math.PI + TAU * (i + 0.5) / 10; concho(wa, AX(torso, a), TY(torso, 0.4), [0, 1.1, 1.6, 2.4, 2.4][tr - 1]); }
+    }
+  }
+
   // ---- swatches for the models: hat, shoulders, weapon, off hand, neck, holster and spurs ----
-  const sw = (key, v, kinds) => {
-    const g = R(key), h2 = g.w / 2;
-    kinds.forEach((k, q) => {
-      if (!k) return; const x = g.x + (q % 2) * h2, y = g.y + (q >> 1) * h2;
-      X.fillStyle = k[0]; X.fillRect(x, y, h2, h2);
-      if (k[1]) { X.fillStyle = X.createPattern(tile(k[1], k[0], k[2] || k[0]), 'repeat'); X.fillRect(x, y, h2, h2); }
-    });
+  // Each gear model says what its four quarters are (gear.js k, from assets/human-src/gearlib.py); gear-fx.js paints
+  // that material at the item's tier.
+  const C = GEARFX.C, models = window.HUMAN_GEAR || {};
+  const sw = (key, v, model, each) => {
+    const g = R(key), h2 = g.w / 2, kinds = (models[model] && models[model].k) || [C.leather, C.leather, C.metal, C.glass], tier = GEARFX.tierOf(v);
+    for (let q = 0; q < 4; q++) {
+      const o = Object.assign({ cls: kinds[q], tier, seed: q + 1 + (spec.seed || 0) % 97 }, each(q, kinds[q]));
+      GEARFX.paintQuarter(X, g.x + (q % 2) * h2, g.y + (q >> 1) * h2, h2, o);
+    }
   };
-  const metalTile = (q) => [tierMetal(q), 'metal'];
+  const tiled = (kind, c2) => (base) => tile(kind || 'plain', base, c2 || base);
   const glowCol = spec.glow || '#ffd080';
-  if (GV.head) { const v = GV.head; sw('sw_hat', v, [[v[1], v[0] === 'straw' ? 'straw' : v[3]], [v[2], v[0] === 'ironhelm' ? 'plate' : 'leather'], metalTile(v[4]), [glowCol, null]]); }
-  if (GV.shoulders) { const v = GV.shoulders; sw('sw_sho', v, [[v[1], v[3], v[2]], [v[2], 'leather'], metalTile(v[4]), [v[2], 'fur']]); }
-  if (GV.weapon) { const v = GV.weapon, glass = { lantern: '#ffd890', censer: '#ffa040', galvrod: '#a0f0ff', leydenstaff: '#a0f0ff', teslagauntlet: '#a0f0ff', hexdoll: '#c090ff', ravenstaff: '#c090ff' }[v[0]] || '#e8e0d0';
-    const steel = v[0] === 'hexdoll' ? ['#8a6a4a', 'hide'] : v[0] === 'ravenstaff' ? ['#24201e', 'wood'] : [v[2], 'metal'];
-    sw('sw_wpn', v, [steel, [v[1], 'wood'], metalTile(Math.max(v[4], v[0] === 'lantern' || v[0] === 'censer' || v[0] === 'galvrod' ? 1 : 0)), [glass, null]]); }
-  if (GV.offhand) { const v = GV.offhand, paper = v[0] === 'bible' || v[0] === 'cards';
-    sw('sw_off', v, [[v[1], v[3], v[2]], [v[2], 'wood'], metalTile(v[4]), [paper ? '#e8e0c8' : '#d8e8f0', null]]); }
+  if (GV.head) { const v = GV.head; sw('sw_hat', v, 'hat_' + v[0], (q, c) => q === 3 ? { col: glowCol } : { col: q === 1 ? v[2] : v[1], fit: q === 2, tile: q === 0 ? tiled(v[0] === 'straw' ? 'straw' : v[3], v[2]) : tiled('leather') }); }
+  if (GV.shoulders) { const v = GV.shoulders; sw('sw_sho', v, 'sho_' + v[0], (q) => ({ col: q === 0 ? v[1] : v[2], fit: q === 2, tile: q === 0 ? tiled(v[3], v[2]) : q === 1 ? tiled('leather') : null })); }
+  if (GV.weapon) { const v = GV.weapon, w = v[0], lit = GEARFX.tierOf(v) === 5 && GEARFX.inkOf(v);   // a Legendary's glass and stones take its family's light
+    const glass = { lantern: '#ffd890', signallamp: '#ffd890', shiplamp: '#ffd890', censer: '#ffa040', galvrod: '#a0f0ff', voltaicrod: '#a0f0ff', leydenstaff: '#a0f0ff', teslagauntlet: '#a0f0ff', hexdoll: '#c090ff', bonefetish: '#c090ff', grisgris: '#c090ff', ravenstaff: '#c090ff' }[w] || '#e8e0d0';
+    const own = { hexdoll: '#8a6a4a', ravenstaff: '#24201e', bonefetish: '#d8ccb0', grisgris: '#86302a' }[w];
+    const brass = ['#7a6434', '#9a7a3a', '#c49a44', '#f2c454'], copper = ['#74493a', '#a05a3a', '#c8744a', '#f09a6a'];
+    const metal = /^(galvrod|voltaicrod|leydenstaff|teslagauntlet)$/.test(w) ? { 0: copper } : /^(repeater|enfield)$/.test(w) ? { 3: brass } : {};
+    sw('sw_wpn', v, 'wpn_' + w, (q) => metal[q] ? { base: metal[q] } : q === 3 ? { col: /^(bowie|twinblades|saber|caneknife|tomahawk)$/.test(w) ? v[1] : lit || glass } : { col: q === 0 ? own || v[2] : v[1], fit: q === 2, tile: w === 'hexdoll' && q === 0 ? tiled('hide') : null }); }
+  if (GV.offhand) { const v = GV.offhand, paper = v[0] === 'bible' || v[0] === 'cards', lit = GEARFX.tierOf(v) === 5 && GEARFX.inkOf(v);
+    sw('sw_off', v, 'off_' + v[0], (q) => q === 3 ? { col: paper ? '#e8e0c8' : lit || '#d8e8f0' } : { col: q === 0 ? v[1] : v[2], fit: q === 2, tile: q === 0 ? tiled(v[3], v[2]) : null }); }
   const nk = GV.tabard || GV.neck;   // 0.60 the bandana is the tabard slot; it covers any neckwear
   if (nk) { if (nk[0] === 'bandana') { const g = R('sw_neck'); fillR(g, nk[1]); X.fillStyle = pat(nk[3] || 'plain', nk[1], nk[2]); X.fillRect(g.x, g.y, g.w, g.h); }
-    else sw('sw_neck', nk, [[nk[1], 'metal'], ['#3a2a1e', 'leather'], metalTile(Math.max(1, nk[4])), [nk[0] === 'medallion' ? '#3aa8a0' : '#d8ccb0', null]]); }
+    else sw('sw_neck', nk, 'neck_' + nk[0], (q) => ({ col: q === 3 ? (nk[0] === 'medallion' ? '#3aa8a0' : '#d8ccb0') : q === 1 ? '#3a2a1e' : nk[1], fit: q === 2 })); }
   else if (spec.kerchief) { const g = R('sw_neck'); fillR(g, spec.kerchief); X.fillStyle = pat('paisley', spec.kerchief, '#e8e0d0'); X.fillRect(g.x, g.y, g.w, g.h); }
-  // misc: holster leather, spur iron, and the glow in an undead's eyes
-  sw('sw_misc', null, [spec.undead ? ['#c0ffd0', null] : [wa[1] || '#4a3020', 'leather'], ['#2a1e14', 'leather'], metalTile(ft[4] || 0), ['#ffe0a0', null]]);
+  // misc: holster leather and fittings (the weapon's tier), spur metal (the boots'), and the glow in an undead's eyes
+  { const g = R('sw_misc'), h2 = g.w / 2, rig = GV.weapon || wa;
+    GEARFX.paintQuarter(X, g.x, g.y, h2, spec.undead ? { cls: C.none, tier: 1, col: '#c0ffd0' } : { cls: C.leather, tier: GEARFX.tierOf(rig), col: wa[1] || '#4a3020' });
+    GEARFX.paintQuarter(X, g.x + h2, g.y, h2, { cls: C.leather, tier: GEARFX.tierOf(rig), col: '#2a1e14' });
+    GEARFX.paintQuarter(X, g.x, g.y + h2, h2, { cls: C.metal, tier: Math.max(GEARFX.tierOf(ft), GEARFX.tierOf(rig)), fit: 1 });
+    X.fillStyle = '#ffe0a0'; X.fillRect(g.x + h2, g.y + h2, h2, h2); }
+  // the trim cells of the clothing pieces and their tier add-ons (build_human.py TRIM): hardware, fur, straps, plate
+  {
+    const slotFor = { coat: 'back', belt: 'waist', chest: 'chest', legs: 'legs', hands: 'hands', feet: 'feet' };
+    HP.TRIM.forEach((name, i) => {
+      const [slot, mat] = name.split('_'), v = GV[slotFor[slot]]; if (!v) return;
+      const tr = tierOf(v), ti = Math.min(4, tr) - 1, h = 32 * S, x = (448 + 32 * (i % 2)) * S, y = 32 * (i >> 1) * S;
+      const solid = (slot === 'chest' || slot === 'legs') && isPlate(v);       // armour plate, not fittings
+      const col = mat === 'metal' ? v[1] : mat === 'fur' ? GEARFX.mix(['#8a7a62', '#7a5634', '#96704a', '#c4b6a0'][ti], v[1], 0.12) : mat === 'lining' ? v[2]
+        : GEARFX.mix(v[1], ['#8a8070', '#1a0e06', '#140a04', '#0e0604'][ti], [0.2, 0.3, 0.45, 0.55][ti]);
+      GEARFX.paintQuarter(X, x, y, h, { cls: GEARFX.C[mat === 'lining' ? 'cloth' : mat], tier: tr, col, fit: mat === 'metal' && !solid, seed: i + 3 });
+      if (solid && mat === 'metal') { if (ti >= 2) { X.fillStyle = 'rgba(44,52,72,0.4)'; X.fillRect(x, y, h, h); }
+        X.fillStyle = 'rgba(0,0,0,0.4)'; X.fillRect(x, y + h - 5 * S, h, 2 * S); X.fillStyle = ti >= 2 ? fit(v) : 'rgba(255,255,255,0.22)'; X.fillRect(x, y + h - 3 * S, h, 3 * S); }
+    });
+  }
   if (spec.undead) {   // grave-pale skin, the clothes rotted
     const faceG = { x: 0, y: 512 * S, w: 384 * S, h: 320 * S };
     for (const g of [faceG].concat(['torso', 'uarm', 'larm', 'hand', 'uleg', 'lleg', 'foot', 'coat', 'skirt'].map(R))) { clip(g, () => { X.globalAlpha = 0.25; for (let i = 0; i < 40; i++) { X.fillStyle = r() < 0.5 ? '#1a1a12' : '#5a6a4a'; X.beginPath(); X.ellipse(g.x + r() * g.w, g.y + r() * g.h, 2 + r() * 6 * S, 1 + r() * 3 * S, r() * 3, 0, TAU); X.fill(); } X.globalAlpha = 1; }); }
   }
+  // buckles and buttons catch the sky: alpha a little under 1 is the shine mask (below 0.6 it glows)
+  if (SHINE_R.length) { X.save(); X.globalCompositeOperation = 'destination-out';   // plate mirrors the sky, more the finer it is
+    for (const [g, a0, a1, t0, t1, k] of SHINE_R) { X.globalAlpha = 0.05 + k * 0.17; fillA(g, a0, a1, t0, t1, '#000'); } X.restore(); }
+  if (GLOWF.length) { X.save(); X.globalCompositeOperation = 'destination-out'; X.globalAlpha = 0.55; for (const f of GLOWF) f(); X.restore(); }   // Legendary ward work shines
+  if (SHINE.length) { X.save(); X.globalCompositeOperation = 'destination-out'; X.fillStyle = '#000';
+    for (const [sx, sy, sr, k] of SHINE) { X.globalAlpha = 0.05 + k * 0.17; X.beginPath(); X.arc(sx, sy, Math.max(0.8, sr * S), 0, TAU); X.fill(); } X.restore(); }
   // 0.62 punch the glow mask: human.js makes these pixels shine (galvanic buttons)
   if (GLOW.length) { X.save(); X.globalCompositeOperation = 'destination-out'; X.globalAlpha = 0.6; X.fillStyle = '#000';
     for (const [gx, gy, gr] of GLOW) { X.beginPath(); X.arc(gx, gy, Math.max(0.8, gr * S), 0, TAU); X.fill(); } X.restore(); }

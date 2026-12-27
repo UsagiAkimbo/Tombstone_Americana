@@ -26,9 +26,10 @@ function decodeGear() {
     const M = HUMAN_GEAR[k], q = new Uint16Array(raw(M.pos)), p = new Float32Array(q.length);
     for (let i = 0; i < q.length; i++) { const c = i % 3; p[i] = M.mn[c] + q[i] / 65535 * (M.mx[c] - M.mn[c]); }
     const n8 = new Int8Array(raw(M.nor)), nor = new Float32Array(n8.length); for (let i = 0; i < n8.length; i++) nor[i] = n8[i] / 127;
-    const u16 = new Uint16Array(raw(M.uv)), uv = new Float32Array(u16.length); for (let i = 0; i < u16.length; i++) uv[i] = u16[i] / 65535;
+    const u8 = new Uint8Array(raw(M.uv)), uv = new Float32Array(u8.length); for (let i = 0; i < u8.length; i++) uv[i] = u8[i] / 255;
     const ce = new Uint8Array(raw(M.ce));
-    gearA[k] = { bone: M.b, anchor: M.a, n: M.n, pos: p, nor, uv, ce, idx: new Uint16Array(raw(M.idx)) };
+    const G1 = GEARFX.parts(p, M.p);
+    gearA[k] = { bone: M.b, anchor: M.a, n: M.n, pos: p, nor, uv, ce, idx: new Uint16Array(raw(M.idx)), euv: G1.euv, parts: G1.parts, quarters: M.k };
   }
   return gearA;
 }
@@ -118,6 +119,12 @@ function lru(map, key, make, dispose) {
   return v;
 }
 
+// the gear slot a clothing piece is dressed by
+const geoSlot = (k, gv) => /^geo_coat/.test(k) ? 'back' : /^geo_(plate|vest)/.test(k) ? 'chest' : /^geo_greaves/.test(k) ? 'legs' : /^geo_(belt|pouch)/.test(k) ? 'waist' : /^geo_robe/.test(k) ? (gv.chest && (gv.chest[0] === 'robe' || gv.chest[0] === 'dress') ? 'chest' : 'legs') : /^geo_boots/.test(k) ? 'feet' : /^geo_cuffs/.test(k) ? 'hands' : /^geo_bandana/.test(k) ? (gv.tabard ? 'tabard' : 'neck') : null;
+// each attached model is dressed by one slot: its tier and family
+const slotOf = (k, gv) => ({ hat: 'head', sho: 'shoulders', wpn: 'weapon', off: 'offhand', neck: 'neck', spur: 'feet' })[k.split('_')[0]] || (gv.weapon ? 'weapon' : 'waist');
+// how much of a model a tier shows: [vertices, indices] (its parts are stored lowest tier first)
+function shown(M, tier) { let nv = 0, ni = 0; for (const p of M.parts) if (p.tier <= tier) { nv += p.nv; ni += p.ni; } return [nv, ni]; }
 // which pieces a spec calls for
 function pieces(R, spec) {
   const L = D.LOOK, lk = spec.look, sex = spec.sex === 'f' ? 'f' : 'm', gv = spec.gv || {};
@@ -128,12 +135,23 @@ function pieces(R, spec) {
     const bk = !spec.child && (L.beards[sex] || [])[lk[6]]; if (bk && R.parts['beard_' + bk]) P.push('beard_' + bk);
   }
   if (gv.back) P.push('geo_coat');
+  if (!spec.child) {   // armour pieces over the painted clothes, for grown riders only (build_human.py)
+    const ch = gv.chest && gv.chest[0];
+    if (/^(plate|boiler|scale)$/.test(ch) && !gv.back) P.push('geo_plate');
+    else if (ch && !gv.back && ch !== 'robe' && ch !== 'dress' && !gv.tabard) for (let t = 3; t <= Math.min(4, GEARFX.tierOf(gv.chest)); t++) P.push('geo_vest_t' + t);
+    if (gv.legs && gv.legs[0] === 'greaves') P.push('geo_greaves');
+    if (gv.waist && gv.waist[0] !== 'sash' && gv.waist[0] !== 'cord') { P.push('geo_belt'); if (!gv.back && GEARFX.tierOf(gv.waist) >= 3) P.push('geo_pouch_t3'); }
+  }
   if (gv.chest && (gv.chest[0] === 'robe' || gv.chest[0] === 'dress') || gv.legs && gv.legs[0] === 'skirt') P.push('geo_robe');
   if (gv.feet && (gv.feet[0] === 'tallboots' || gv.feet[0] === 'spurred')) P.push('geo_boots');
   if (gv.hands && (gv.hands[0] === 'gauntlet' || gv.hands[0] === 'igauntlet')) P.push('geo_cuffs');
   if (gv.tabard || gv.neck && gv.neck[0] === 'bandana' || spec.kerchief) P.push('geo_bandana');
   if (spec.mask && !spec.headless) P.push('geo_mask');
   if ((spec.undead || spec.ash) && !spec.headless) P.push('geo_glints');
+  // under a duster only the front of the belt shows: the buckle and what is round it (to tier 2)
+  if (!spec.child && gv.back && P.indexOf('geo_belt') >= 0 && GEARFX.tierOf(gv.waist) >= 2 && R.parts.geo_belt_t2) P.push('geo_belt_t2');
+  // tier add-ons of a clothing piece: geo_coat_t2.. t4 from build_human.py are worn with their piece (docs/GEAR_TIERS.md)
+  if (!spec.child) for (const k of P.filter(k => k.indexOf('geo_') === 0 && !(k === 'geo_belt' && gv.back))) { const v = gv[geoSlot(k, gv)]; for (let t = 2; v && t <= Math.min(4, GEARFX.tierOf(v)); t++) if (R.parts[k + '_t' + t]) P.push(k + '_t' + t); }
   return P;
 }
 function attachments(spec) {
@@ -142,11 +160,12 @@ function attachments(spec) {
   if (gv.head && !spec.headless) add('hat_' + gv.head[0]);
   if (gv.shoulders) { add('sho_' + gv.shoulders[0]); add('sho_' + gv.shoulders[0], true); }
   if (gv.weapon) add('wpn_' + gv.weapon[0]);
+  if (gv.weapon && gv.weapon[0] === 'twinblades' && !gv.offhand) add('wpn_twinblades', true);   // the pair's second knife, mirrored into the other fist
   if (gv.offhand) add('off_' + gv.offhand[0]);
   if (gv.neck && gv.neck[0] !== 'bandana' && !gv.tabard) add('neck_' + gv.neck[0]);   // a bandana covers neckwear
   const w = gv.weapon && gv.weapon[0];
-  if (w === 'revolver' || w === 'longiron') add('belt_holster');
-  if (w === 'bowie' || w === 'tomahawk') add('belt_sheath');
+  if (w === 'revolver' || w === 'longiron' || w === 'navy') add('belt_holster');
+  if (w === 'bowie' || w === 'tomahawk' || w === 'twinblades' || w === 'caneknife') add('belt_sheath');
   if (gv.feet && gv.feet[0] === 'spurred') { add('spur_L'); add('spur_R'); }
   return out;
 }
@@ -161,13 +180,14 @@ function uncovered(R, P, coat, boots) {
   for (let i = 0; i < idx.length; i += 3) {
     const t = [idx[i], idx[i + 1], idx[i + 2]];
     if (coat && (within(reg.uarm, t, -1, 2) || within(reg.larm, t, 0.18, 2))) continue;
+    if (coat && within(reg.torso, t, -1, 0.86) && t.every(a => Math.abs((P.uv[a * 2] * 512 - reg.torso[0]) / reg.torso[2] - 0.5) / R.H.wrap * Math.PI * 2 > 0.68)) continue;
     if (boots && within(reg.lleg, t, -1, 0.80)) continue;
     out.push(t[0], t[1], t[2]);
   }
   return out;
 }
 function buildGeometry(R, spec) {
-  const L = D.LOOK, lk = spec.look, PN = pieces(R, spec), AT = attachments(spec);
+  const L = D.LOOK, lk = spec.look, PN = pieces(R, spec), AT = attachments(spec).filter(([k]) => !(spec.gv && spec.gv.back && /^belt_/.test(k)));   // the duster's skirt hides a holster or sheath
   // face shape and build, baked from the shape keys
   const mw = Object.assign({}, L.faces[lk[3]] || {}); mw['man' + (lk[3] | 0)] = 1; if (lk[9] === 1) mw.heavy = 1; if (lk[9] === 2) mw.lean = 1;   // man0..6: the man's own bone structure per face (build_human.py MEN; others have no such key)
   const hatOn = !!(spec.gv && spec.gv.head) && !spec.headless;
@@ -185,32 +205,48 @@ function buildGeometry(R, spec) {
       keep[k] = kept; ni += kept.length;
     } else ni += P.idx.length;
   }
-  for (const [k] of AT) { nv += gearA[k].n; ni += gearA[k].idx.length; }
+  const gv = spec.gv || {}, cuts = AT.map(([k]) => shown(gearA[k], spec.child ? 1 : GEARFX.tierOf(gv[slotOf(k, gv)])));
+  for (const c of cuts) { nv += c[0]; ni += c[1]; }
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3), emi = new Float32Array(nv), sway = new Float32Array(nv);
   const si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4), index = new Uint32Array(ni);
+  const gm = new Uint8Array(nv * 4), euv = new Float32Array(nv * 2), ranges = [];   // gear material: class, tier, family, etch | mark << 1
   let v0 = 0, i0 = 0;
+  // the trim cells (hardware, fur, straps): each is dressed by its own slot and material, and is not moved by remap
+  const TRIM = window.HUMAN_PAINT.TRIM, trim = new Uint8Array(nv);
   const swayLo = R.sex === 'c' ? 0.9 : 1.36 * R.fz;
   for (const k of PN) {
     const P = R.parts[k];
     pos.set(P.pos, v0 * 3); nor.set(P.nor, v0 * 3); uv.set(P.uv, v0 * 2); si.set(P.j, v0 * 4); sw.set(P.w, v0 * 4);
     for (const m in mw) { const M = P.mo[m], wt = mw[m]; if (!M || !wt) continue; for (let i = 0; i < M.i.length; i++) { const b = (v0 + M.i[i]) * 3; pos[b] += M.d[i * 3] * 0.0005 * wt; pos[b + 1] += M.d[i * 3 + 1] * 0.0005 * wt; pos[b + 2] += M.d[i * 3 + 2] * 0.0005 * wt; } }
     for (let i = 0; i < P.n; i++) { col[(v0 + i) * 3] = col[(v0 + i) * 3 + 1] = col[(v0 + i) * 3 + 2] = 1; }
-    if (k === 'geo_coat' || k === 'geo_robe') for (let i = 0; i < P.n; i++) { const y = P.pos[i * 3 + 1]; sway[v0 + i] = Math.max(0, Math.min(1, (swayLo - y) / (swayLo * 0.7))); }
+    if (/^geo_(coat|robe)/.test(k)) for (let i = 0; i < P.n; i++) { const y = P.pos[i * 3 + 1]; sway[v0 + i] = Math.max(0, Math.min(1, (swayLo - y) / (swayLo * 0.7))); }
     if (k === 'geo_glints') for (let i = 0; i < P.n; i++) emi[v0 + i] = 2.2;
+    const gs = gv[geoSlot(k, gv)];   // a clothing piece shines as its material and tier do (etching and wards on it are painted)
+    if (gs) { const c = GEARFX.classOfPattern(/^geo_coat/.test(k) ? GEARFX.coatTone(gs) : gs[3]), t = GEARFX.tierOf(gs), f = GEARFX.familyOf(gs); for (let i = 0; i < P.n; i++) gm.set([c, t, f, 0], (v0 + i) * 4); }
+    if (k.indexOf('geo_') === 0) for (let i = 0; i < P.n; i++) {
+      const x = P.uv[i * 2] * 512, y = P.uv[i * 2 + 1] * 512; if (x < 447.9 || y >= 256) continue;
+      const cell = TRIM[(y >> 5) * 2 + (x >= 480 ? 1 : 0)].split('_'), v = gv[{ coat: 'back', belt: 'waist', chest: 'chest', legs: 'legs', hands: 'hands', feet: 'feet' }[cell[0]]];
+      trim[v0 + i] = 1;
+      if (v) gm.set([GEARFX.C[cell[1] === 'lining' ? 'cloth' : cell[1]], GEARFX.tierOf(v), GEARFX.familyOf(v), 0], (v0 + i) * 4);
+    }
     const idx = keep[k] || P.idx; for (let i = 0; i < idx.length; i++) index[i0 + i] = idx[i] + v0;
     v0 += P.n; i0 += idx.length;
   }
   const reg = R.H.reg;
-  for (const [k, mirror] of AT) {
+  for (let a = 0; a < AT.length; a++) {
+    const [k, mirror] = AT[a], [mn, mi] = cuts[a], it = gv[slotOf(k, gv)], tier = spec.child ? 1 : GEARFX.tierOf(it), fam = GEARFX.familyOf(it);
     const M = gearA[k], cat = k.split('_')[0], swk = SWATCH[cat], sr = reg[swk];
+    ranges.push({ k, v0, nv: mn, i0, ni: mi });
+    for (const p of M.parts) if (p.tier <= tier) for (let i = p.v0; i < p.v0 + p.nv; i++) gm.set([p.cls, tier, fam, p.etch | p.mark << 1], (v0 + i) * 4);
+    euv.set(M.euv.subarray(0, mn * 2), v0 * 2);
     let bone = M.bone, anchor = M.anchor;
-    if (mirror) { bone = bone.replace('.L', '.R'); anchor = anchor.replace(/L$/, 'R'); }
+    if (mirror) { bone = bone.replace(/\.([LR])$/, (m, s) => s === 'L' ? '.R' : '.L'); anchor = anchor.replace(/[LR]$/, (s) => s === 'L' ? 'R' : 'L'); }
     const jb = R.jointOf[bone] != null ? R.jointOf[bone] : R.jointOf.head;
     const amale = MALE_AT[M.anchor] || [0, 0, 0], af = R.at[anchor] || amale;   // the gear was modelled on the man
     const sx = R.sex, fit = (HAND_FIT[sx] && /^hand\./.test(M.bone) ? HAND_FIT[sx] : FIT[sx][cat]) || [1, 0, 0, 0];
     const s = (cat === 'hat' ? HAT_SCALE[sx] : GEAR_SCALE[sx]) * fit[0];
     const fx = mirror || /(R|_R)$/.test(k) || /\.R$/.test(bone) ? -fit[1] : fit[1];
-    for (let i = 0; i < M.n; i++) {
+    for (let i = 0; i < mn; i++) {
       let x = M.pos[i * 3], y = M.pos[i * 3 + 1], z = M.pos[i * 3 + 2], nx = M.nor[i * 3], ny = M.nor[i * 3 + 1], nz = M.nor[i * 3 + 2];
       x = (x - amale[0]) * s; y = (y - amale[1]) * s; z = (z - amale[2]) * s;
       if (mirror) { x = -x; nx = -nx; }
@@ -222,22 +258,24 @@ function buildGeometry(R, spec) {
       emi[v0 + i] = M.ce[i * 2 + 1] / 255 * 2;
       si[(v0 + i) * 4] = jb; sw[(v0 + i) * 4] = 1;
     }
-    for (let i = 0; i < M.idx.length; i += 3) {
+    for (let i = 0; i < mi; i += 3) {
       if (mirror) { index[i0 + i] = M.idx[i] + v0; index[i0 + i + 1] = M.idx[i + 2] + v0; index[i0 + i + 2] = M.idx[i + 1] + v0; }
       else { index[i0 + i] = M.idx[i] + v0; index[i0 + i + 1] = M.idx[i + 1] + v0; index[i0 + i + 2] = M.idx[i + 2] + v0; }
     }
-    v0 += M.n; i0 += M.idx.length;
+    v0 += mn; i0 += mi;
   }
   // head, neck, hair and beard read the larger paintings in the strip under the atlas (human-paint.js remap)
   const HP = window.HUMAN_PAINT;
-  for (let i = 0; i < nv; i++) { const m = HP.remap(uv[i * 2] * 512, uv[i * 2 + 1] * 512); uv[i * 2] = m[0] / HP.W; uv[i * 2 + 1] = m[1] / HP.H; }
+  for (let i = 0; i < nv; i++) { if (trim[i]) { uv[i * 2] *= 512 / HP.W; uv[i * 2 + 1] *= 512 / HP.H; continue; } const m = HP.remap(uv[i * 2] * 512, uv[i * 2 + 1] * 512); uv[i * 2] = m[0] / HP.W; uv[i * 2 + 1] = m[1] / HP.H; }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2));
   g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('emi', new T.BufferAttribute(emi, 1)); g.setAttribute('sway', new T.BufferAttribute(sway, 1));
+  g.setAttribute('gm', new T.BufferAttribute(gm, 4)); g.setAttribute('euv', new T.BufferAttribute(euv, 2));
   g.setAttribute('skinIndex', new T.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(sw, 4));
   g.setIndex(new T.BufferAttribute(nv > 65535 ? index : Uint16Array.from(index), 1));
   g.boundingSphere = new T.Sphere(new T.Vector3(0, 1.1, 0), 1.9);
   g.userData.tris = ni / 3;
+  g.userData.ranges = ranges;
   return g;
 }
 
@@ -259,11 +297,12 @@ function material(tex) {
         transformed.x += sw * 0.03 * sin(uTime * 2.3 + position.z * 4.0);
         transformed.y += sw * 0.08 * uMove;`)
       .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\n vNw = normalize(transformedNormal);');
-    sh.fragmentShader = 'varying float vEmi;\nvarying vec3 vNw;\n' + sh.fragmentShader
+    GEARFX.patch(sh);
+    sh.fragmentShader = 'uniform float uTime;\nvarying float vEmi;\nvarying vec3 vNw;\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         // 0.62 the atlas alpha is a glow mask the painter punches (galvanic buttons); the rider stays opaque
         #ifdef USE_MAP
-        float glowM = clamp((1.0 - sampledDiffuseColor.a) * 2.0, 0.0, 1.0);
+        float glowM = clamp((0.6 - sampledDiffuseColor.a) * 5.0, 0.0, 1.0);
         #else
         float glowM = 0.0;
         #endif
@@ -290,7 +329,7 @@ function material(tex) {
         }
         #endif`);
   };
-  m.customProgramCacheKey = () => 'human074';
+  m.customProgramCacheKey = () => 'human075';
   return m;
 }
 function texture(R, spec, size) {
@@ -307,15 +346,43 @@ function texture(R, spec, size) {
   }, (t) => t.dispose());
 }
 
+// one piece of gear by itself, for close looks (assets/human-src/gear_shots.js; icons): slot and its visual, the way
+// D.visualOf gives it. A weapon or off-hand is laid level: barrel or blade toward +X, its top up, seen from +Z.
+G.gearModel = function (slot, visual, opts) {
+  if (!ready('m') || !gearA) return null;
+  const gv = {}; gv[slot] = visual;
+  const spec = Object.assign({ sex: 'm', look: D.defaultLook('m', 0), gv, size: 512 }, opts);
+  const whole = buildGeometry(A.m, spec), pre = { head: 'hat_', shoulders: 'sho_', weapon: 'wpn_', offhand: 'off_', neck: 'neck_' }[slot];
+  const R0 = whole.userData.ranges.filter(r => r.k.indexOf(pre) === 0);
+  if (!R0.length) return null;
+  const nv = R0.reduce((s, r) => s + r.nv, 0), g = new T.BufferGeometry(), index = [];
+  for (const n of ['position', 'normal', 'uv', 'color', 'emi', 'sway', 'gm', 'euv']) {
+    const src = whole.attributes[n], s = src.itemSize, arr = new src.array.constructor(nv * s);
+    let at = 0; for (const r of R0) { arr.set(src.array.subarray(r.v0 * s, (r.v0 + r.nv) * s), at); at += r.nv * s; }
+    g.setAttribute(n, new T.BufferAttribute(arr, s));
+  }
+  let base = 0; for (const r of R0) { const I = whole.index.array; for (let i = r.i0; i < r.i0 + r.ni; i++) index.push(I[i] - r.v0 + base); base += r.nv; }
+  g.setIndex(index);
+  if (slot === 'weapon' || slot === 'offhand') {
+    const flat = gv[slot][0] === 'shield' || gv[slot][0] === 'riot';
+    if (!flat) g.applyMatrix4(new T.Matrix4().set(0, -1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0, 0, 0, 1));   // down the arm -> +X, top (+Z) -> +Y
+    else g.rotateY(-Math.PI / 2);
+  }
+  g.center(); g.computeBoundingSphere(); g.userData.tris = index.length / 3;
+  const mesh = new T.Mesh(g, material(texture(A.m, spec, spec.size))), root = new T.Group();
+  mesh.castShadow = true; mesh.position.y = -g.boundingBox.min.y; root.add(mesh); root.userData.tris = g.userData.tris;
+  return root;
+};
+
 // stand-ins for the old box limbs (other code still poses them); each one sits where the old limb hinged
 const PROXY = [['legL', -0.22, 0.95, 'thigh.R'], ['legR', 0.22, 0.95, 'thigh.L'], ['armL', -0.46, 1.73, 'upperarm.R'], ['armR', 0.46, 1.73, 'upperarm.L'], ['torso', 0, 0.95, 'spine'], ['head', 0, 1.93, 'head'],
   ['kneeL', -0.22, 0.5, 'shin.R'], ['kneeR', 0.22, 0.5, 'shin.L'], ['elbowL', -0.6, 1.4, 'forearm.R'], ['elbowR', 0.6, 1.4, 'forearm.L']];   // 0.63 knees and elbows for emotes
 function weaponClip(gv) {
   const w = gv && gv.weapon && gv.weapon[0];
   if (!w) return 'swing';
-  if (/revolver|longiron|pistol/.test(w)) return 'shoot1';
-  if (/rifle|carbine|repeater|shotgun|coachgun/.test(w)) return 'shoot2';
-  if (/lantern|censer|galvrod|leyden|raven|hexdoll|tesla/.test(w)) return 'cast';
+  if (/revolver|longiron|navy|pistol/.test(w)) return 'shoot1';
+  if (/rifle|enfield|whitworth|carbine|sharps|repeater|shotgun|coachgun|trenchgun|breachgun/.test(w)) return 'shoot2';
+  if (/lantern|censer|lamp|galvrod|voltaic|leyden|raven|hexdoll|bonefetish|grisgris|tesla/.test(w)) return 'cast';
   return 'swing';
 }
 // which body a spec wears: the man, the woman, or the child

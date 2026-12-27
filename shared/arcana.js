@@ -246,7 +246,7 @@ D.WARD_SLOTS = ['head', 'shoulders', 'chest', 'wrist', 'hands', 'waist', 'legs',
 const baseVis = D.visualOf;
 D.visualOfOwn = baseVis;
 D.visualOf = function (it) {
-  if (it && it.tm && Array.isArray(it.tm) && typeof it.tm[0] === 'string' && (!it.k || it.k === 'gear')) return it.tm.slice(0, 6);
+  if (it && it.tm && Array.isArray(it.tm) && typeof it.tm[0] === 'string' && (!it.k || it.k === 'gear')) return it.tm.slice(0, 7);
   return baseVis(it);
 };
 // what an item looks like, and what could wear that look
@@ -260,8 +260,8 @@ D.collectLooks = function (ch) {
   for (const s of D.WARD_SLOTS) {
     const it = ch.eq[s]; if (!it) continue;
     const e = D.wardEntry(it); if (!e) continue;
-    const list = ch.ward[s] = ch.ward[s] || [], key = e.v.join('|');
-    if (list.some(x => x.v.join('|') === key)) continue;
+    const list = ch.ward[s] = ch.ward[s] || [], same = (v) => v.slice(0, 5).join('|') + '|' + (v[5] || ''), key = same(e.v);
+    if (list.some(x => same(x.v) === key)) continue;
     list.push(e); n++; if (list.length > D.WARD_MAX) list.shift();
   }
   return n;

@@ -75,14 +75,14 @@ const B = {
   shield: [['Iron Shield', 'shield'], ['Riot Shield', 'riot'], ['Boiler-Plate Shield', 'shield'], ['Cavalry Buckler', 'shield']],
 };
 const W = {
-  warden: [['Scattergun', 'shotgun'], ['Coach Gun', 'coachgun'], ['Breaching Gun', 'shotgun'], ['Trench Gun', 'shotgun']],
-  gunslinger: [['Revolver', 'revolver'], ['Peacemaker', 'revolver'], ['Long Iron', 'longiron'], ['Navy Colt', 'revolver']],
-  lamplighter: [['Lantern', 'lantern'], ['Censer', 'censer'], ['Signal Lamp', 'lantern'], ['Ship\'s Lamp', 'lantern']],
-  hexer: [['Hex Doll', 'hexdoll'], ['Bone Fetish', 'hexdoll'], ['Raven Staff', 'ravenstaff'], ['Gris-Gris Bag', 'hexdoll']],
-  drifter: [['Bowie Knife', 'bowie'], ['Tomahawk', 'tomahawk'], ['Twin Blades', 'bowie'], ['Cane Knife', 'saber']],
+  warden: [['Scattergun', 'shotgun'], ['Coach Gun', 'coachgun'], ['Breaching Gun', 'breachgun'], ['Trench Gun', 'trenchgun']],
+  gunslinger: [['Revolver', 'revolver'], ['Peacemaker', 'revolver'], ['Long Iron', 'longiron'], ['Navy Colt', 'navy']],
+  lamplighter: [['Lantern', 'lantern'], ['Censer', 'censer'], ['Signal Lamp', 'signallamp'], ['Ship\'s Lamp', 'shiplamp']],
+  hexer: [['Hex Doll', 'hexdoll'], ['Bone Fetish', 'bonefetish'], ['Raven Staff', 'ravenstaff'], ['Gris-Gris Bag', 'grisgris']],
+  drifter: [['Bowie Knife', 'bowie'], ['Tomahawk', 'tomahawk'], ['Twin Blades', 'twinblades'], ['Cane Knife', 'caneknife']],
   usoldier: [['Springfield Rifle-Musket', 'rifle'], ['Spencer Carbine', 'carbine'], ['Henry Rifle', 'repeater'], ['Burnside Carbine', 'carbine']],
-  csoldier: [['Enfield Rifle-Musket', 'rifle'], ['Whitworth Rifle', 'rifle'], ['Sharps Carbine', 'carbine'], ['Richmond Rifle', 'rifle']],
-  madsci: [['Galvanic Rod', 'galvrod'], ['Tesla Gauntlet', 'teslagauntlet'], ['Leyden Staff', 'leydenstaff'], ['Voltaic Rod', 'galvrod']],
+  csoldier: [['Enfield Rifle-Musket', 'enfield'], ['Whitworth Rifle', 'whitworth'], ['Sharps Carbine', 'sharps'], ['Richmond Rifle', 'rifle']],
+  madsci: [['Galvanic Rod', 'galvrod'], ['Tesla Gauntlet', 'teslagauntlet'], ['Leyden Staff', 'leydenstaff'], ['Voltaic Rod', 'voltaicrod']],
 };
 // the bases loot draws from (names only, the way items.js uses them)
 for (const s of ['head', 'shoulders', 'chest', 'wrist', 'hands', 'waist', 'legs', 'feet']) for (const at in B[s]) D.BASES[s][at] = B[s][at].map(x => x[0]);
@@ -193,6 +193,7 @@ const baseMake = D.makeItem;
 D.makeItem = function (rand, lvl, q, slot, cls, uid, opts) {
   const it = baseMake.apply(this, arguments);
   opts = opts || {};
+  it.org = '';
   const id = D.catalogIdOf(Object.assign({ k: 'gear' }, it));
   if (id != null) {
     const ref = BASE_AT[it.s + '|' + (it.s === 'weapon' ? it.wc : it.s === 'offhand' ? it.oh : D.TYPED.includes(it.s) ? it.at : '') + '|' + it.base];
@@ -277,8 +278,45 @@ D.generalItems = function () {
   return out;
 };
 
+// ---------------- whose markings an item carries (docs/GEAR_TIERS.md) ----------------
+// Gear shows its quality as a tier, and from Uncommon up it is etched and warded in one of these families of original
+// decorative motifs. The family comes from where the item is from, the same for every rider: its own it.mf, a name that
+// says so, the map it was first received on (it.org), the boss or shop it comes from, and at last its base and name.
+// The order is part of the save data and of the shader's motif texture: add new families at the end only.
+D.MOTIFS = ['mesa', 'windgrass', 'marigold', 'sweetgrass', 'ironlace', 'cloud', 'knotwork', 'hexflower', 'frost', 'pomegranate', 'stripweave', 'quilt'];
+D.MOTIF_NAMES = { mesa: 'Mesa Sun', windgrass: 'Wind and Seed', marigold: 'Marigold', sweetgrass: 'Sweetgrass Tide', ironlace: 'Iron Lace', cloud: 'Cloud Scroll',
+  knotwork: 'Braided Knot', hexflower: 'Barn Flower', frost: 'North Frost', pomegranate: 'Pomegranate Vine', stripweave: 'Strip Weave', quilt: 'Homestead Quilt' };
+D.MOTIF_BY_MAP = { zone: 'mesa', basin: 'mesa', phoenix: 'marigold', tombstone: 'marigold', toughnut: 'marigold', deepweb: 'marigold', ubehebe: 'mesa',
+  comstock: 'cloud', piper: 'cloud', hourglass: 'cloud', deathvalley: 'cloud',
+  hudson: 'quilt', nyc: 'pomegranate', bowery: 'knotwork', octagon: 'knotwork',
+  bayou: 'ironlace', nola: 'ironlace', atchafalaya: 'ironlace', calaboose: 'ironlace', delta: 'stripweave',
+  prairie: 'hexflower', chicago: 'pomegranate', littleegypt: 'quilt', killingfloor: 'knotwork',
+  minnesota: 'frost', minneapolis: 'frost', amill: 'frost', boundary: 'windgrass',
+  georgia: 'quilt', savannah: 'sweetgrass', seaislands: 'sweetgrass', altamaha: 'sweetgrass', pulaski: 'sweetgrass', kinggeorge: 'quilt', bellenoire: 'stripweave', okefenokee: 'windgrass',
+  pines: 'hexflower', redriver: 'windgrass', lakeshore: 'windgrass', echodeep: 'quilt', mammoth: 'quilt',
+  gettysburg: 'hexflower', washington: 'quilt', wilderness: 'windgrass', richmond: 'pomegranate' };
+const MOTIF_WORDS = [[/sombrero|vaquero|rebozo|concho|charro|serape/i, 'marigold'], [/moccasin|quill|buckskin|trade-bead|coonskin/i, 'windgrass'], [/sweetgrass|lowcountry|gullah|tidewater/i, 'sweetgrass'],
+  [/creole|bayou|cypress|crescent city/i, 'ironlace'], [/jade|silk road|lotus|dragon/i, 'cloud'], [/shamrock|hibernian|donnybrook/i, 'knotwork'], [/dutch|hexenmeister|hex sign/i, 'hexflower'],
+  [/north ?woods|viking|norse|voyageur/i, 'frost'], [/parson|preacher|homestead|pioneer|prairie dress|sun bonnet/i, 'quilt']];
+let namedMap = null;
+const namedFrom = (n) => {   // the home map of the boss a named piece drops from
+  if (!namedMap || !namedMap.has(n)) { namedMap = new Map(); for (const b in D.NAMED || {}) for (const e of (D.NAMED[b] && D.NAMED[b].items) || []) namedMap.set(e.n, D.MOBS && D.MOBS[b] && D.MOBS[b].map); }
+  return namedMap.get(n);
+};
+D.motifOf = function (it) {
+  if (!it) return D.MOTIFS[0];
+  if (it.mf && D.MOTIFS.includes(it.mf)) return it.mf;
+  const words = (it.base || '') + ' ' + (it.n || '');
+  for (const [re, fam] of MOTIF_WORDS) if (re.test(words)) return fam;
+  const shop = D.SHOPS && typeof it.uid === 'string' && D.SHOPS[it.uid.split(':')[0]];
+  const from = D.MOTIF_BY_MAP[it.org] || D.MOTIF_BY_MAP[it.named && namedFrom(it.n)] || D.MOTIF_BY_MAP[shop && shop.map];
+  return from || D.MOTIFS[hash((it.base || '') + '|' + (it.n || '')) % D.MOTIFS.length];
+};
+// a look saved without its family (the wardrobe before tiers, the old NPC clothes) still agrees on every page
+D.motifOfVisual = (v) => v && D.MOTIFS.includes(v[6]) ? v[6] : D.MOTIFS[hash(v ? v[0] + '|' + v[1] + '|' + v[2] : '') % D.MOTIFS.length];
+
 // ---------------- what an item looks like on the body ----------------
-// [look, colour, second colour, pattern, quality]
+// [look, colour, second colour, pattern, quality, buttons or 0, motif family]
 D.visualOf = function (it) {
   if (!it || it.k && it.k !== 'gear' || !it.s) return null;
   let look = it.lk || LOOK[it.base] || LOOK[(it.n || '').replace(/ of .*$/, '').split(' ').slice(-2).join(' ')] || LOOK[(it.n || '').replace(/ of .*$/, '').split(' ').pop()] || '';
@@ -287,11 +325,11 @@ D.visualOf = function (it) {
       back: 'duster', tabard: 'bandana', neck: 'bolo', shoulders: it.at === 'iron' ? 'pauldron' : 'pads', weapon: D.WEAPON_LOOK[it.wc] || 'revolver', offhand: it.oh === 'shield' ? 'shield' : 'bible' };
     look = d[it.s] || '';
   }
-  if (it.s === 'tabard' && it.col) return ['bandana', it.col[0], it.col[1], it.col[2] || 'plain', it.q | 0];
+  if (it.s === 'tabard' && it.col) return ['bandana', it.col[0], it.col[1], it.col[2] || 'plain', it.q | 0, 0, D.motifOf(it)];
   let fin = it.fin;
   if (!fin) { const fam = FAMILY_OF(it.s, it.at, look), F = FIN[fam]; fin = fam + ':' + (hash(it.uid || it.n || '') % F.length); }
   const [fam, fi] = fin.split(':'), f = (FIN[fam] || FIN.leather)[+fi] || FIN.leather[0];
-  return it.btn ? [look, f[1], f[2], f[3], it.q | 0, it.btn] : [look, f[1], f[2], f[3], it.q | 0];
+  return [look, f[1], f[2], f[3], it.q | 0, it.btn || 0, D.motifOf(it)];
 };
 // 0.62 the cloths of each Calling's starting outfit (kept apart from the catalog's finishes, which name its items)
 FIN.starter = [['White', '#eeeae0', '#a8a294', 'weave'], ['Union Blue', '#28344f', '#1c2438', 'wool'], ['Sky Blue', '#7f9bbf', '#3a4a66', 'wool'],
@@ -316,7 +354,7 @@ D.starterOutfit = function (rand, cls) {
   const out = {};
   for (const [slot, base, at, fi, name, lk, btn] of D.STARTER_OUTFIT[cls] || []) {
     const it = D.makeItem(rand, 1, 0, slot, cls, null, { base, at, name: 1 });
-    it.fin = 'starter:' + fi; it.n = name; if (lk) it.lk = lk; if (btn) it.btn = btn; it.starter = 1;
+    delete it.org; it.fin = 'starter:' + fi; it.n = name; if (lk) it.lk = lk; if (btn) it.btn = btn; it.starter = 1;
     out[slot] = it;
   }
   return out;
@@ -336,6 +374,12 @@ const S = (typeof require === 'function' && typeof module !== 'undefined') ? req
 const World = S && S.World;
 if (World) {
   const CMD = World.commands = World.commands || {};
+  // gear made from now on carries it.org, filled with the map it is first received on; older items have none and never change
+  const baseGive = World.prototype.give;
+  World.prototype.give = function (e, it) {
+    if (it && it.org === '' && e && e.ch && e.map) it.org = e.map;
+    return baseGive.apply(this, arguments);
+  };
   // 0.62 every Calling starts dressed for it (the weapon stays as it was)
   if (!World.prototype._starterNew) {
     World.prototype._starterNew = World.prototype.newChar;

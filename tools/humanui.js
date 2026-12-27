@@ -26,12 +26,19 @@ ok(!errors.length, 'all scripts load' + (errors.length ? ': ' + errors.join(' | 
 const D = w.eval('WWD'), G = w.eval('GFX'), T = w.eval('THREE'), L = D.LOOK;
 const html2 = fs.readFileSync(base + '/index.html', 'utf8');
 ok(/js\/human\.js/.test(html2) && /js\/human-paint\.js/.test(html2) && !/js\/human\/human_[mfc]\.js/.test(html2), 'the people load on demand, not with the page');
-for (const f of ['js/human/human_m.js', 'js/human/human_f.js', 'js/human/human_c.js', 'js/human/gear.js']) ok(fs.existsSync(base + '/' + f) && fs.statSync(base + '/' + f).size < 840000, f + ' exists and is under 840 KB');
+for (const f of ['js/human/human_m.js', 'js/human/human_f.js', 'js/human/human_c.js']) ok(fs.existsSync(base + '/' + f) && fs.statSync(base + '/' + f).size < 840000, f + ' exists and is under 840 KB');
+// the gear file carries every tier's pieces (docs/GEAR_TIERS.md); the server sends it gzipped
+{ const b = fs.readFileSync(base + '/js/human/gear.js'), gz = require('zlib').gzipSync(b, { level: 9 }).length; ok(b.length < 900000 && gz < 400000, 'js/human/gear.js is ' + b.length + ' bytes, ' + gz + ' gzipped (budget 900000 / 400000)'); }
 ok(!G.humanReady('m'), 'before the files arrive nobody is ready');
 G.humanLoad('m');
 ok([...w.document.querySelectorAll('script[src]')].some(s => /human_m\.js/.test(s.getAttribute('src'))), 'asking for the man fetches js/human/human_m.js');
 run('js/human/gear.js'); run('js/human/human_m.js'); run('js/human/human_f.js');
 ok(G.humanReady('m') && G.humanReady('f'), 'the man and the woman decode when their files land');
+
+// ---- gear tiers ----
+{ const it = D.makeItem(D.rng(5), 12, 4, 'weapon', null, null), v = D.visualOf(it);
+  ok(v.length === 7 && D.MOTIFS.indexOf(v[6]) >= 0 && D.visualOf(JSON.parse(JSON.stringify(it)))[6] === v[6], 'an item has one motif family, the same every time (' + v[6] + ')');
+  ok(D.MOTIFS.indexOf(D.motifOfVisual(v.slice(0, 5))) >= 0, 'a visual sent without a family still gets one'); }
 
 // ---- the look options ----
 ok(L.heritages.map(h => h.n).join(',') === 'European,Native American,Black,Asian,Hispanic', 'five heritages: ' + L.heritages.map(h => h.n).join(', '));
@@ -63,7 +70,9 @@ ok(onBone('hand.R') > 60 && onBone('hand.L') > 40, 'the revolver rides the right
 ok(onBone('head') > 400, 'hat, hair and head ride the head bone');
 ok(gA.attributes.sway && [...gA.attributes.sway.array].some(v => v > 0.5), 'the duster\'s skirt is marked to swing');
 ok(onBone('upperarm.L') > 50 && onBone('upperarm.R') > 50, 'shoulder pieces on both arms (the right one mirrored)');
-ok(onBone('foot.L') > 50 && onBone('thigh.R') > 10, 'spurs on the boots and a holster on the hip');
+{ const gv = Object.assign({}, A.gv); delete gv.back;   // a duster's skirt hides the holster, so it is only drawn without one
+  const g = meshes(G.humanBuild({ sex: 'm', look: A.lk, gv, size: 64 }))[0].geometry;
+  ok(onBone('foot.L') > 50 && g.userData.ranges.some(r => r.k === 'belt_holster' && r.nv > 40), 'spurs on the boots, and a holster on the hip under no coat'); }
 ok(A.gv.tabard && A.gv.tabard[0] === 'bandana' && A.gv.tabard[1] === '#b2321e' && !A.gv.neck === false, 'the bandana is the tabard slot, in its own colours (' + A.gv.tabard.slice(0, 3).join(' ') + ')');
 const tex = skA[0].material.map; ok(tex && tex.image && tex.image.width === 512, 'a player gets a 512 px painted texture');
 const px = (cv, x, y) => { const d = cv.getContext('2d').getImageData(x, y, 1, 1).data; return [d[0], d[1], d[2]]; };
@@ -127,7 +136,15 @@ for (const sex of ['m', 'f']) for (let h = 0; h < L.hair[sex].length; h++) {
   const gv = JSON.parse(JSON.stringify(A.gv)); delete gv.head;
   const m = G.humanBuild({ sex, look: lk, gv, size: 64 }); heavy = Math.max(heavy, triOf(m));
 }
-ok(heavy <= 9000, 'bare-headed in a duster with any hair and the longest beard: ' + heavy + ' tris');
+ok(heavy <= 10000, 'bare-headed in a duster with any hair and the longest beard: ' + heavy + ' tris (budget 10000 with tier add-ons)');
+// the top tier shows every add-on piece: every hair, both sexes, the biggest shoulders, with and without a big hat
+{ let worst = 0;
+  for (const sex of ['m', 'f']) for (let h = 0; h < L.hair[sex].length; h++) for (const hat of [null, 'ironhelm', 'stetson']) {
+    const lk = D.defaultLook(sex, 0); lk[4] = h; if (sex === 'm') lk[6] = L.beards.m.length - 1;
+    const gv = JSON.parse(JSON.stringify(A.gv)); for (const k in gv) gv[k][4] = 4; gv.shoulders[0] = 'pauldron'; if (hat) gv.head[0] = hat; else delete gv.head;
+    worst = Math.max(worst, triOf(G.humanBuild({ sex, look: lk, gv, size: 64 })));
+  }
+  ok(worst <= 10000, 'the heaviest rider all in Legendary is ' + worst + ' tris (budget 10000 with tier add-ons)'); }
 
 // ---- animation: two layers, stand-in limbs ----
 const H = mA.userData.human, st = { moving: true };

@@ -51,7 +51,7 @@ function botLot(w) {
   let it;
   if (roll < 0.45 && D.MATS) { const ids = Object.keys(D.MATS), id = ids[Math.floor(r() * ids.length)], M = D.MATS[id]; it = { k: 'mat', id, n: M.n, c: 1 + Math.floor(r() * 10), v: M.v }; }
   else if (roll < 0.6) { const ids = Object.keys(D.CONSUMABLES), id = ids[Math.floor(r() * ids.length)]; it = { k: 'con', id, n: D.CONSUMABLES[id].n, c: 1 + Math.floor(r() * 5), v: Math.round((D.CONSUMABLES[id].price || 40) / 5) }; }
-  else it = Object.assign({ k: 'gear' }, D.makeItem(r, 2 + Math.floor(r() * 9), r() < 0.8 ? 1 : 2, null, null));
+  else { it = Object.assign({ k: 'gear' }, D.makeItem(r, 2 + Math.floor(r() * 9), r() < 0.8 ? 1 : 2, null, null)); delete it.org; }   // a listed piece looks the same once bought
   const val = D.mkValue(it), bo = Math.round(val * (2.2 + r() * 1.6)), start = Math.round(bo * (0.55 + r() * 0.2));
   return { id: mk(w).seq++, seller: name, bot: 1, item: it, bid: start, start, bo, hi: '', end: t + (2 + Math.floor(r() * 22)) * 3600e3, dep: 0, at: t };
 }
