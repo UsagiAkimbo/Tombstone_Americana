@@ -15,7 +15,7 @@ ok(W.BAY_BUILDINGS.length >= 20 && W.NOLA_BUILDINGS.length > 120, 'buildings: Ba
 ok(D.HOMELANDS.lawman.start === 'bayou' && D.HOMELANDS.lawman.capital === 'nola', 'the Lawman homeland is built: St. Martinville to New Orleans');
 for (const map of ['bayou', 'nola']) {
   const bad = [], wet = [];
-  for (const n of W.NPCS.filter(n => n.map === map)) { if (W.blocked(n.x, n.z, 0.3, map)) bad.push(n.id); if (W.deepAt(map, n.x, n.z) || W.HEIGHT[map](n.x, n.z) < W[map === 'bayou' ? 'BAY_WATER' : 'NOLA_WATER'].y + 0.2) wet.push(n.id); }
+  for (const n of W.NPCS.filter(n => n.map === map)) { if (!n.inside && W.blocked(n.x, n.z, 0.3, map)) bad.push(n.id); if (W.deepAt(map, n.x, n.z) || W.HEIGHT[map](n.x, n.z) < W[map === 'bayou' ? 'BAY_WATER' : 'NOLA_WATER'].y + 0.2) wet.push(n.id); }
   ok(!bad.length, 'nobody in ' + D.mapName(map) + ' stands inside a wall' + (bad.length ? ': ' + bad.join(', ') : ''));
   ok(!wet.length, 'nobody in ' + D.mapName(map) + ' stands in the water' + (wet.length ? ': ' + wet.join(', ') : ''));
   const R = D.REGIONS[map], spots = [R.start, R.grave, R.rail];

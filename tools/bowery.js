@@ -12,7 +12,7 @@ const pos = (e) => e.ty + '@' + Math.round(e.x) + ',' + Math.round(e.z);
 const map = 'bowery', R = D.REGIONS.bowery, WY = W.BW_WATER, H = W.HEIGHT[map];
 ok(R && R.lvl[0] === 15 && R.lvl[1] === 20 && R.third && R.under, 'the Bowery Below is a level 15 to 20 third zone, underground');
 const bad = [], wet = [];
-for (const n of W.NPCS.filter(n => n.map === map)) { if (W.blocked(n.x, n.z, 0.3, map)) bad.push(n.id); if (W.deepAt(map, n.x, n.z) || H(n.x, n.z) < WY + 0.5) wet.push(n.id + '@' + H(n.x, n.z).toFixed(1)); }
+for (const n of W.NPCS.filter(n => n.map === map)) { if (!n.inside && W.blocked(n.x, n.z, 0.3, map)) bad.push(n.id); if (W.deepAt(map, n.x, n.z) || H(n.x, n.z) < WY + 0.5) wet.push(n.id + '@' + H(n.x, n.z).toFixed(1)); }
 ok(!bad.length, 'nobody stands inside a wall' + (bad.length ? ': ' + bad.join(', ') : ''));
 ok(!wet.length, 'nobody stands in the water' + (wet.length ? ': ' + wet.join(', ') : ''));
 ok([R.start, R.grave, R.rail].every(s => !W.blocked(s.x, s.z, 0.6, map) && !W.deepAt(map, s.x, s.z)), 'the start, the graveyard and the station are on open ground');

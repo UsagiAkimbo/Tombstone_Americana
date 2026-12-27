@@ -16,7 +16,7 @@ module.exports = function run(cfg) {
   const map = cfg.map, R = D.REGIONS[map], WY = cfg.water, H = W.HEIGHT[map], [LO, HI] = cfg.lvl;
   ok(R && R.lvl[0] === LO && R.lvl[1] === HI && R.third, R.n + ' is a level ' + LO + ' to ' + HI + ' third zone');
   const bad = [], wet = [];
-  for (const n of W.NPCS.filter(n => n.map === map)) { if (W.blocked(n.x, n.z, 0.3, map)) bad.push(n.id); if (W.deepAt(map, n.x, n.z) || H(n.x, n.z) < WY + 0.3) wet.push(n.id + '@' + H(n.x, n.z).toFixed(1)); }
+  for (const n of W.NPCS.filter(n => n.map === map)) { if (!n.inside && W.blocked(n.x, n.z, 0.3, map)) bad.push(n.id); if (W.deepAt(map, n.x, n.z) || H(n.x, n.z) < WY + 0.3) wet.push(n.id + '@' + H(n.x, n.z).toFixed(1)); }
   ok(!bad.length, 'nobody stands inside a wall' + (bad.length ? ': ' + bad.join(', ') : ''));
   ok(!wet.length, 'nobody stands in the water' + (wet.length ? ': ' + wet.join(', ') : ''));
   ok([R.start, R.grave, R.rail].every(s => !W.blocked(s.x, s.z, 0.6, map) && !W.deepAt(map, s.x, s.z)), 'the start, the graveyard and the station are on open ground');

@@ -15,7 +15,7 @@ const npc = (ty) => [...w.ents.values()].find(e => e.kind === 'npc' && e.ty === 
 const goTo = (p, e, dz) => { p.map = e.map; p.inst = 0; p.x = e.x; p.z = e.z + (dz || 2); p.combat = 0; };
 const M = 'mammoth', DG = 'echodeep', R = D.REGIONS[M], H = W.HEIGHT[M];
 ok(R && R.lvl[0] === 18 && R.lvl[1] === 20, 'Mammoth Cave is a level 18 to 20 region');
-const bad = W.NPCS.filter(n => n.map === M && (W.blocked(n.x, n.z, 0.3, M) || W.deepAt(M, n.x, n.z))).map(n => n.id);
+const bad = W.NPCS.filter(n => n.map === M && ((!n.inside && W.blocked(n.x, n.z, 0.3, M)) || W.deepAt(M, n.x, n.z))).map(n => n.id);
 ok(!bad.length, 'nobody on the surface stands in a wall or the river ' + bad.join(' '));
 ok(!W.blocked(W.MC_DOOR.x, W.MC_DOOR.z + 3, 0.6, M) && !W.deepAt(M, W.MC_DOOR.x, W.MC_DOOR.z + 3), 'the Historic Entrance can be walked up to');
 // the spur line and the calls

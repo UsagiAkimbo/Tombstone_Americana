@@ -16,7 +16,7 @@ ok(W.PRA_BUILDINGS.length >= 30 && W.CHI_BUILDINGS.length > 150, 'buildings: Ill
 ok(D.HOMELANDS.outlaw.start === 'prairie' && D.HOMELANDS.outlaw.capital === 'chicago', 'the Outlaw homeland is built: Ottawa to Chicago');
 for (const map of ['prairie', 'chicago']) {
   const bad = [], wet = [];
-  for (const n of W.NPCS.filter(n => n.map === map)) { if (W.blocked(n.x, n.z, 0.3, map)) bad.push(n.id); if (W.deepAt(map, n.x, n.z) || W.HEIGHT[map](n.x, n.z) < WY[map] + 0.2) wet.push(n.id + '@' + W.HEIGHT[map](n.x, n.z).toFixed(1)); }
+  for (const n of W.NPCS.filter(n => n.map === map)) { if (!n.inside && W.blocked(n.x, n.z, 0.3, map)) bad.push(n.id); if (W.deepAt(map, n.x, n.z) || W.HEIGHT[map](n.x, n.z) < WY[map] + 0.2) wet.push(n.id + '@' + W.HEIGHT[map](n.x, n.z).toFixed(1)); }
   ok(!bad.length, 'nobody in ' + D.mapName(map) + ' stands inside a wall' + (bad.length ? ': ' + bad.join(', ') : ''));
   ok(!wet.length, 'nobody in ' + D.mapName(map) + ' stands in the water' + (wet.length ? ': ' + wet.join(', ') : ''));
   const R = D.REGIONS[map], spots = [R.start, R.grave, R.rail];

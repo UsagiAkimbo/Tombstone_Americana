@@ -10,7 +10,7 @@ const goTo = (p, e, dz) => { p.map = e.map; p.inst = 0; p.x = e.x; p.z = e.z + (
 ok(D.REGIONS.phoenix && W.HEIGHT.phoenix && W.OBSTS.phoenix.length > 80, 'Phoenix is a map with ' + W.PHX_BUILDINGS.length + ' buildings');
 ok(D.HOMELANDS.frontiersman.capital === 'phoenix' && Object.keys(D.HOMELANDS).length === 6, 'six homelands; Phoenix is the Frontiersman capital');
 // every NPC, spawn and the rail stop stand on open ground
-let bad = []; for (const n of W.NPCS.filter(n => n.map === 'phoenix')) if (W.blocked(n.x, n.z, 0.3, 'phoenix')) bad.push(n.id);
+let bad = []; for (const n of W.NPCS.filter(n => n.map === 'phoenix')) if (!n.inside && W.blocked(n.x, n.z, 0.3, 'phoenix')) bad.push(n.id);   // (people moved inside a building on purpose are checked in tools/indoors.js)
 ok(!bad.length, 'nobody in Phoenix stands inside a wall' + (bad.length ? ': ' + bad.join(', ') : ''));
 ok(!W.blocked(60, 146, 0.6, 'phoenix') && !W.blocked(-205, 60, 0.6, 'phoenix'), 'the station platform and the graveyard are open');
 // streets are open: walk Washington Street and Central Avenue

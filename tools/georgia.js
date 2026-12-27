@@ -16,7 +16,7 @@ ok(W.GA_BUILDINGS.length >= 30 && W.SV_BUILDINGS.length > 120, 'buildings: Georg
 ok(D.HOMELANDS.administrator.start === 'georgia' && D.HOMELANDS.administrator.capital === 'savannah', 'the Administrator homeland is built: Milledgeville to Savannah');
 for (const map of ['georgia', 'savannah']) {
   const bad = [], wet = [];
-  for (const n of W.NPCS.filter(n => n.map === map)) { if (W.blocked(n.x, n.z, 0.3, map)) bad.push(n.id); if (W.deepAt(map, n.x, n.z) || W.HEIGHT[map](n.x, n.z) < WY[map] + 0.2) wet.push(n.id + '@' + W.HEIGHT[map](n.x, n.z).toFixed(1)); }
+  for (const n of W.NPCS.filter(n => n.map === map)) { if (!n.inside && W.blocked(n.x, n.z, 0.3, map)) bad.push(n.id); if (W.deepAt(map, n.x, n.z) || W.HEIGHT[map](n.x, n.z) < WY[map] + 0.2) wet.push(n.id + '@' + W.HEIGHT[map](n.x, n.z).toFixed(1)); }
   ok(!bad.length, 'nobody in ' + D.mapName(map) + ' stands inside a wall' + (bad.length ? ': ' + bad.join(', ') : ''));
   ok(!wet.length, 'nobody in ' + D.mapName(map) + ' stands in the water' + (wet.length ? ': ' + wet.join(', ') : ''));
   const R = D.REGIONS[map], spots = [R.start, R.grave, R.rail];

@@ -87,6 +87,7 @@ require('../shared/holidays.js');           // holiday packs: decor, quests and 
 require('../shared/seasons.js');            // seasons by the real date, climates, weather, season-only content (0.72)
 require('../shared/seasons-fish.js'); require('../shared/seasons-plants.js'); require('../shared/seasons-creatures.js');
 require('../shared/weather-play.js');       // weather's small, friendly effects on play (0.72)
+require('../shared/indoors.js');            // townsfolk who stood out front move just inside their building (0.72.1)
 const H = require('../shared/host.js');
 const { D, W } = S;
 

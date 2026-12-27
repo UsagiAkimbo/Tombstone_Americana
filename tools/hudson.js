@@ -15,7 +15,7 @@ ok(W.HUD_BUILDINGS.length > 40 && W.NYC_BUILDINGS.length > 150, 'buildings: Huds
 ok(D.HOMELANDS.cityslicker.start === 'hudson' && D.HOMELANDS.cityslicker.capital === 'nyc', 'the City Slicker homeland is built: Albany to New York');
 for (const map of ['hudson', 'nyc']) {
   const bad = [], wet = [];
-  for (const n of W.NPCS.filter(n => n.map === map)) { if (W.blocked(n.x, n.z, 0.3, map)) bad.push(n.id); if (W.deepAt(map, n.x, n.z)) wet.push(n.id); }
+  for (const n of W.NPCS.filter(n => n.map === map)) { if (!n.inside && W.blocked(n.x, n.z, 0.3, map)) bad.push(n.id); if (W.deepAt(map, n.x, n.z)) wet.push(n.id); }
   ok(!bad.length, 'nobody in ' + D.mapName(map) + ' stands inside a wall' + (bad.length ? ': ' + bad.join(', ') : ''));
   ok(!wet.length, 'nobody in ' + D.mapName(map) + ' stands in deep water' + (wet.length ? ': ' + wet.join(', ') : ''));
   const R = D.REGIONS[map], spots = [R.start, R.grave, R.rail].concat((R.stations || []).map(s => s));

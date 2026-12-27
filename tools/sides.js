@@ -47,7 +47,7 @@ ok(D.REGIONS.gettysburg.lvl.join() === '1,10' && D.REGIONS.wilderness.lvl.join()
 ok(D.SIDES.union.capital === 'washington' && D.SIDES.confed.capital === 'richmond' && D.SIDES.union.start === 'gettysburg' && D.SIDES.confed.start === 'wilderness', 'D.SIDES names them');
 for (const m of MAPS) {
   const R = D.REGIONS[m], mobs = mobsOn(m), bad = mobs.filter(e => W.blocked(e.spawn.x, e.spawn.z, 0.4, m) || W.deepAt(m, e.spawn.x, e.spawn.z));
-  const npcs = W.NPCS.filter(n => n.map === m), nb = npcs.filter(n => W.blocked(n.x, n.z, 0.3, m) || W.deepAt(m, n.x, n.z));
+  const npcs = W.NPCS.filter(n => n.map === m), nb = npcs.filter(n => (!n.inside && W.blocked(n.x, n.z, 0.3, m)) || W.deepAt(m, n.x, n.z));   // (people moved inside a building on purpose are checked in tools/indoors.js)
   ok(!bad.length && !nb.length, R.n + ': ' + mobs.length + ' creatures and ' + npcs.length + ' people, none in walls or deep water ' + bad.concat(nb).map(e => (e.ty || e.id) + '@' + Math.round(e.x) + ',' + Math.round(e.z)).join(' '));
   const qs = R.order, missing = qs.filter(id => { const Q = D.QUESTS[id]; return !Q || !npc(Q.giver) || Q.obj.some(o => (o.k === 'kill' || o.k === 'drop') && o.mobs.some(t => !mobsOn(m).some(e => e.ty === t))); });
   ok(qs.length >= 8 && !missing.length, R.n + ': ' + qs.length + ' quests, every giver and creature there ' + missing.join(' '));
