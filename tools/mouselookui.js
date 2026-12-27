@@ -141,6 +141,9 @@ const settle = () => new Promise(r => setTimeout(r, 0));
   ok(/<td>A D<\/td><td>Step to the side/.test(ui) && /<td>Alt<\/td>/.test(ui), 'the Controls window says A and D step to the side, and what Alt does');
   ok(/'left', 'Step left', 'a'/.test(kb) && /'right', 'Step right', 'd'/.test(kb), 'Settings > Keys calls A and D Step left and Step right');
   ok(/#crosshair\{/.test(css) && /#lookhint\{/.test(css), 'the crosshair and the hint are styled');
+  // 0.72.2: the realm address in config.js may be a bare host name; it still reaches the game server
+  { const t = fs.readFileSync(base + '/js/title-ui.js', 'utf8').match(/const wsUrl = [^\n]+/); const f = t && new Function('return ' + t[0].replace(/^const wsUrl = /, '').replace(/;$/, ''))();
+    ok(f && f('tombstone.westus3-01.azurewebsites.net') === 'wss://tombstone.westus3-01.azurewebsites.net/ws' && f('wss://tombstone.westus3-01.azurewebsites.net') === 'wss://tombstone.westus3-01.azurewebsites.net/ws' && f('https://h.example.net/') === 'wss://h.example.net/ws' && f('ws://localhost:8080') === 'ws://localhost:8080/ws' && f('wss://h.example.net/ws') === 'wss://h.example.net/ws', 'a realm address written as a bare host name, or with https://, still reaches the game server'); }
   console.log(failed ? failed + ' FAILED' : 'ALL PASS');
   process.exit(failed ? 1 : 0);
 })();
