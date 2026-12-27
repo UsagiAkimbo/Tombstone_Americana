@@ -16,7 +16,8 @@ let opts = null, screen = 'start', sel = 0, cur = { cls: 'gunslinger', race: 'se
 const realm = () => { const r = LS.get('sundown.realm'); if (r) return r === 'online' ? 'online' : 'solo'; return opts && opts.realm === 'online' ? 'online' : 'solo'; };
 const serverUrl = () => (LS.get('sundown.server') || (opts && opts.server) || defaultServer()).trim();
 function defaultServer() { return /^https?:$/.test(location.protocol) && !/claude\.(ai|site)$|claudeusercontent/.test(location.hostname) ? (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host : ''; }
-const wsUrl = (url) => /^wss?:\/\/[^/]+\/?$/.test(url) ? url.replace(/\/?$/, '/ws') : url;
+// 0.72.2: a bare host name ('example.azurewebsites.net') or an https:// address still reaches the game server
+const wsUrl = (url) => { url = String(url || '').trim(); if (/^https?:\/\//i.test(url)) url = url.replace(/^http/i, 'ws'); else if (url && !/^[a-z]+:\/\//i.test(url) && /^[a-z0-9.-]+(:\d+)?\/?$/i.test(url)) url = 'wss://' + url; return /^wss?:\/\/[^/]+\/?$/.test(url) ? url.replace(/\/?$/, '/ws') : url; };
 
 // online riders live on the server; this browser remembers their names (and how they looked when last seen) per server
 const OKEY = () => 'sundown.online.' + serverUrl().toLowerCase();

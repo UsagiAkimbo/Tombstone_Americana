@@ -447,3 +447,6 @@ table.binds{width:100%;border-collapse:collapse}table.binds td{padding:2px 4px}t
 .fbox label.agree { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
 .fbox label.agree input { margin-top: 4px; }
 .fbox a { color: #f0c070; }
+/* 0.72.2 Mouse look: a small crosshair while the mouse is captured, and a hint while it is free */
+#crosshair{display:none;position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,240,210,.85);box-shadow:0 0 0 1px rgba(0,0,0,.55);pointer-events:none;z-index:40}
+#lookhint{display:none;position:fixed;left:50%;bottom:calc(150px * var(--ui,1));transform:translateX(-50%);padding:3px 10px;border-radius:4px;background:rgba(20,14,8,.55);color:#e8d8b8;font-size:12px;pointer-events:none;z-index:40;white-space:nowrap}

@@ -450,10 +450,10 @@ function makeWin(name) {
   }, 300);
   if (name === 'help') win('help', 'Controls', (o) => {
     o.body.innerHTML = `<table class="keys">
-      <tr><td>W S</td><td>Run forward and back</td></tr><tr><td>A D</td><td>Turn (strafe while holding the right mouse button)</td></tr>
+      <tr><td>W S</td><td>Run forward and back</td></tr><tr><td>A D</td><td>Step to the side</td></tr><tr><td>Arrow keys</td><td>Run and turn</td></tr>
       <tr><td>Q E</td><td>Strafe</td></tr><tr><td>Space</td><td>Jump</td></tr>
-      <tr><td>Right mouse drag</td><td>Steer the camera and your rider</td></tr><tr><td>Left mouse drag</td><td>Look around</td></tr><tr><td>Both buttons</td><td>Run forward</td></tr>
-      <tr><td>Wheel</td><td>Zoom</td></tr><tr><td>Left click</td><td>Target</td></tr><tr><td>Right click</td><td>Attack, or talk to folks</td></tr>
+      <tr><td>Mouse</td><td>Mouse look (click the world first): turn you and the camera</td></tr><tr><td>Hold right button</td><td>Swing the camera round you without turning</td></tr><tr><td>Alt</td><td>Free the cursor for menus, or take it back</td></tr><tr><td>Both buttons</td><td>Run forward</td></tr>
+      <tr><td>Wheel</td><td>Zoom</td></tr><tr><td>Left click</td><td>Target (what the crosshair is on)</td></tr><tr><td>Right click</td><td>Attack, or talk to folks</td></tr>
       <tr><td>Tab</td><td>Next enemy</td></tr><tr><td>1 - 6</td><td>Abilities</td></tr><tr><td>7 8</td><td>Snake Oil and Strong Coffee</td></tr><tr><td>F</td><td>Talk to the nearest person</td></tr>
       <tr><td>C B N L M G K</td><td>Character, Bags, Talents, Quests, Map, Group, Professions</td></tr><tr><td>Right-click</td><td>Ore veins and herbs to gather; bodies that sparkle to loot (Shift takes all), then again to skin; fires to cook (V); your Calling trainer (⚔) to learn new abilities as you level</td></tr><tr><td>Z</td><td>Saddle up or climb down (once you own a horse)</td></tr><tr><td>U O J Y</td><td>Reputation, Social (friends, outfit, ignore), Gallows Flats battleground, Achievements</td></tr><tr><td>/duel</td><td>Target a rider and type /duel (or press Duel on their frame) to challenge them; /yield to give up</td></tr><tr><td>Enter or /</td><td>Chat. /1 General, /2 Trade, /3 Looking for Posse, /g outfit, /p posse, /w Name to whisper, /r to reply, /help for the rest. Click a name in chat to whisper.</td></tr><tr><td>F3</td><td>Frame rate</td></tr><tr><td>Esc</td><td>Clear target, close windows, menu</td></tr></table>
       <p class="dim small">These are the starting keys. You can move any of them in Settings (P), under Keys.</p>

@@ -188,7 +188,8 @@ C.tabTarget = function () {
   const i = list.findIndex(x => x.id === C.target);
   C.setTarget(list[(i + 1) % list.length].id);
 };
-function pick(mx, my) {
+function pick(mx, my, atCursor) {
+  if (!atCursor && C.looking && C.looking()) { mx = innerWidth / 2; my = innerHeight / 2; }   // 0.72.2: in mouse look you aim with the crosshair
   let best = null, bd = 1e9; const v = new T.Vector3();
   for (const e of C.ents.values()) {
     if (!e.model || !e.model.visible || e.id === C.you) continue;
@@ -201,8 +202,9 @@ function pick(mx, my) {
   return best;
 }
 // camera settings (Settings > Camera): mouse sensitivity, invert up and down, swing behind you when you move
-C.camCfg = { sens: 1, inv: false, follow: true };
-try { const v = JSON.parse(LS.get('sundown.cam') || 'null'); if (v) { C.camCfg.sens = Math.max(0.2, Math.min(3, +v.sens || 1)); C.camCfg.inv = !!v.inv; C.camCfg.follow = v.follow !== false; } } catch (e) { }
+// 0.72.2: Mouse look (on by default) - moving the mouse turns you and the camera; hold the right button to look round you
+C.camCfg = { sens: 1, inv: false, follow: true, look: true };
+try { const v = JSON.parse(LS.get('sundown.cam') || 'null'); if (v) { C.camCfg.sens = Math.max(0.2, Math.min(3, +v.sens || 1)); C.camCfg.inv = !!v.inv; C.camCfg.follow = v.follow !== false; C.camCfg.look = v.look !== false; } } catch (e) { }
 C.saveCam = () => LS.set('sundown.cam', JSON.stringify(C.camCfg));
 const CAM_MIN = 0, CAM_MAX = 35;
 function bindInput() {
@@ -225,23 +227,86 @@ function bindInput() {
   addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); C.keys[k] = false; if (window.KB) C.keys[KB.tr(k)] = false; });
   addEventListener('blur', () => { C.keys = {}; C.mouse.l = C.mouse.r = false; });
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  // ---- 0.72.2 Mouse look ----
+  // With Mouse look on (Settings > Camera), a click on the world captures the mouse: moving it turns you and the camera
+  // together, holding the right button swings the camera round you without turning you, and a crosshair aims clicks.
+  // Alt frees the cursor for menus (Alt again, or a click on the world, takes it back). Opening a window frees it too,
+  // and a movement key takes it back once every window is shut. Esc always frees it (the browser's own rule).
+  const ML = C.ml = { want: false, altFree: false, hint: null, cross: null };
+  C.looking = () => !!(C.camCfg.look && document.pointerLockElement === cv);
+  const dead = () => { const me = C.ents.get(C.you); return !!(me && me.s && me.s.f & 1); };
+  const winOpen = () => { const ws = document.querySelectorAll('#wins > .win'); for (const w of ws) if (w.style.display === 'block') return true; return false; };
+  const lock = () => { if (!C.camCfg.look || document.pointerLockElement || !cv.requestPointerLock) return; try { const pr = cv.requestPointerLock(); if (pr && pr.catch) pr.catch(() => { }); } catch (er) { } };
+  const unlock = () => { if (document.pointerLockElement === cv) document.exitPointerLock(); };
+  C.lookCapture = lock; C.lookRelease = unlock;
+  ML.cross = document.createElement('div'); ML.cross.id = 'crosshair'; document.body.append(ML.cross);
+  ML.hint = document.createElement('div'); ML.hint.id = 'lookhint'; ML.hint.textContent = 'Click the world for mouse look. Alt frees the cursor.'; document.body.append(ML.hint);
+  const showHint = () => {
+    const inWorld = !!C.me && $('#title').style.display === 'none' && C.camCfg.look;
+    const on = C.looking();
+    ML.cross.style.display = on && inWorld ? 'block' : 'none';
+    ML.hint.style.display = inWorld && !on && !winOpen() && !UI.typing() ? 'block' : 'none';
+  };
+  C.lookHint = showHint;
+  document.addEventListener('pointerlockchange', () => {
+    if (!document.pointerLockElement) { C.mouse.l = C.mouse.r = false; C.cam.back = true; }
+    showHint();
+  });
+  // a window opening frees the cursor so you can use it (only on the moment it opens, so a click on the world still captures)
+  { const wins = $('#wins'); if (wins && window.MutationObserver) new MutationObserver((ms) => {
+      for (const m of ms) { const t = m.target; if (t.classList && t.classList.contains('win') && t.style.display === 'block' && m.oldValue && m.oldValue.indexOf('display: block') < 0) { unlock(); break; }
+        if (m.type === 'childList') for (const n of m.addedNodes) if (n.classList && n.classList.contains('win') && n.style.display === 'block') { unlock(); break; } }
+      showHint();
+    }).observe(wins, { attributes: true, attributeFilter: ['style'], attributeOldValue: true, subtree: true, childList: true }); }
+  addEventListener('keydown', (e) => {
+    if (!C.me || $('#title').style.display !== 'none' || !C.camCfg.look) return;
+    if (e.key === 'Alt') {   // Alt switches between the cursor and mouse look
+      e.preventDefault(); if (e.repeat) return;   // holding Alt down is one press
+      if (C.looking()) { ML.altFree = true; unlock(); } else if (!UI.typing()) { ML.altFree = false; ML.want = true; lock(); }
+      return;
+    }
+    // a movement key takes the mouse back once every window is shut (unless you freed it with Alt)
+    const k = window.KB ? KB.tr(e.key.toLowerCase()) : e.key.toLowerCase();
+    if (ML.want && !ML.altFree && !document.pointerLockElement && !UI.typing() && !winOpen() && ({ w: 1, a: 1, s: 1, d: 1, q: 1, e: 1, ' ': 1, arrowup: 1, arrowdown: 1, arrowleft: 1, arrowright: 1 })[k]) lock();
+  });
+  addEventListener('keyup', (e) => { if (e.key === 'Alt' && C.me && C.camCfg.look) e.preventDefault(); });
+  addEventListener('focus', showHint);
   cv.addEventListener('mousedown', (e) => {
     SFX.init();
-    if (e.button === 0) C.mouse.l = true; if (e.button === 2) C.mouse.r = true; C.mouse.moved = 0; C.mouse.x = e.clientX; C.mouse.y = e.clientY;
-    if (e.button === 2 && C.self && !(C.ents.get(C.you) && C.ents.get(C.you).s && C.ents.get(C.you).s.f & 1)) { C.self.ry = C.cam.yaw; C.posDirty = true; }   // right button: you turn to face where the camera looks
+    const wasLooking = C.looking();
+    if (e.button === 0) C.mouse.l = true; if (e.button === 2) C.mouse.r = true; C.mouse.moved = 0;
+    if (!wasLooking) { C.mouse.x = e.clientX; C.mouse.y = e.clientY; }
+    C.mouse.atCursor = !wasLooking;   // this click began with a free cursor: it picks where the cursor was
+    if (C.camCfg.look) {
+      // a click on the world captures the mouse (the click still targets what was under the cursor)
+      if (!wasLooking && (e.button === 0 || e.button === 2)) { ML.want = true; ML.altFree = false; lock(); }
+      return;   // right button now swings the camera round you without turning you
+    }
+    if (e.button === 2 && C.self && !dead()) { C.self.ry = C.cam.yaw; C.posDirty = true; }   // classic: right button turns you to face where the camera looks
   });
   addEventListener('mouseup', (e) => {
-    const click = C.mouse.moved < 5;
-    if (e.button === 0) { C.mouse.l = false; if (click && e.target === cv) { const p = pick(e.clientX, e.clientY); C.setTarget(p ? p.id : 0); } }
-    if (e.button === 2) { C.mouse.r = false; if (click && e.target === cv) { const p = pick(e.clientX, e.clientY); if (p) C.interact(p.id); } }
-    if (!C.mouse.l && !C.mouse.r && document.pointerLockElement) document.exitPointerLock();
+    const click = C.mouse.moved < 5, onWorld = e.target === cv || C.looking();
+    // a click that began with a free cursor picks where the cursor was; one made in mouse look picks at the crosshair
+    const pk = () => C.mouse.atCursor ? pick(C.mouse.x != null ? C.mouse.x : e.clientX, C.mouse.y != null ? C.mouse.y : e.clientY, true) : pick(e.clientX, e.clientY);
+    if (e.button === 0 && C.mouse.l) { C.mouse.l = false; if (click && onWorld) { const p = pk(); C.setTarget(p ? p.id : 0); } }
+    if (e.button === 2 && C.mouse.r) { C.mouse.r = false; if (C.camCfg.look) C.cam.back = true; if (click && onWorld) { const p = pk(); if (p) C.interact(p.id); } }
+    C.mouse.atCursor = false;
+    if (!C.camCfg.look && !C.mouse.l && !C.mouse.r && document.pointerLockElement) document.exitPointerLock();
   });
   addEventListener('mousemove', (e) => {
-    if (!C.mouse.l && !C.mouse.r) return;
-    const dx = e.movementX || 0, dy = e.movementY || 0; C.mouse.moved += Math.abs(dx) + Math.abs(dy);
+    const dx = e.movementX || 0, dy = e.movementY || 0, k = C.camCfg.sens;
+    if (C.looking()) {
+      if (C.mouse.l || C.mouse.r) C.mouse.moved += Math.abs(dx) + Math.abs(dy);
+      C.cam.yaw -= dx * 0.005 * k; C.cam.pitch = Math.max(-1.2, Math.min(1.45, C.cam.pitch + dy * 0.004 * k * (C.camCfg.inv ? -1 : 1)));
+      if (C.mouse.r) C.cam.back = false;   // the right button swings the camera round you; you stay as you are
+      else if (C.self && !dead()) { C.self.ry = C.cam.yaw; C.cam.back = false; C.posDirty = true; }   // the mouse turns you and the camera together
+      return;
+    }
+    if (!C.mouse.l && !C.mouse.r) { C.mouse.x = e.clientX; C.mouse.y = e.clientY; return; }
+    if (C.camCfg.look) return;   // the click is capturing the mouse; mouse look takes over once it has
+    C.mouse.moved += Math.abs(dx) + Math.abs(dy);
     if (C.mouse.moved > 5 && !document.pointerLockElement && cv.requestPointerLock) { try { const pr = cv.requestPointerLock(); if (pr && pr.catch) pr.catch(() => { }); } catch (er) { } }
-    // left drag orbits the camera round you; right drag turns you and the camera together (WoW-style)
-    const k = C.camCfg.sens;
+    // classic (Mouse look off): left drag orbits the camera round you; right drag turns you and the camera together (WoW-style)
     C.cam.yaw -= dx * 0.005 * k; C.cam.pitch = Math.max(-1.2, Math.min(1.45, C.cam.pitch + dy * 0.004 * k * (C.camCfg.inv ? -1 : 1)));
     if (C.mouse.r && C.self) { C.self.ry = C.cam.yaw; C.posDirty = true; }
   });
@@ -263,10 +328,17 @@ function moveSelf(dt) {
   let fwd = 0, str = 0, turn = 0;
   if (K.w || K.arrowup || (C.mouse.l && C.mouse.r)) fwd += 1; if (K.s || K.arrowdown) fwd -= 1;
   if (K.q) str -= 1; if (K.e) str += 1;
-  if (K.a || K.arrowleft) { if (C.mouse.r) str -= 1; else turn += 1; }
-  if (K.d || K.arrowright) { if (C.mouse.r) str += 1; else turn -= 1; }
+  // 0.72.2: A and D step to the side; the arrow keys still turn you (and strafe while the right button is held, classic)
+  if (K.a) str -= 1; if (K.d) str += 1;
+  if (K.arrowleft) { if (C.mouse.r && !C.camCfg.look) str -= 1; else turn += 1; }
+  if (K.arrowright) { if (C.mouse.r && !C.camCfg.look) str += 1; else turn -= 1; }
+  if (str > 1) str = 1; if (str < -1) str = -1;
   if (dead || stunned) { fwd = str = turn = 0; }
-  if (turn) { s.ry += turn * 2.6 * dt; if (!C.mouse.l) C.cam.yaw += turn * 2.6 * dt; C.posDirty = true; }   // A and D turn you, and the camera turns with you
+  if (turn) { s.ry += turn * 2.6 * dt; if (!C.mouse.l || C.looking()) C.cam.yaw += turn * 2.6 * dt; C.posDirty = true; }   // the arrow keys turn you, and the camera turns with you
+  const looking = C.looking();
+  if (looking && !C.mouse.r && (fwd || str) && !C.cam.back) { s.ry = C.cam.yaw; C.posDirty = true; }   // in mouse look you run where the camera looks
+  // after the right button lets go (or the mouse is freed), the camera swings back behind you
+  if (C.cam.back) { const dd = ((s.ry - C.cam.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; if (C.mouse.r || !C.camCfg.look || Math.abs(dd) < 0.01) C.cam.back = false; else C.cam.yaw += dd * Math.min(1, dt * 9); }
   let speed = D.RUN * (1 + (ent.s.a ? ent.s.a.reduce((v, a) => v + (D.AURA_SPEED[a[0]] || 0), 0) : 0));
   { let sp = (D.RACES[D.raceKey(me.race)].m.speedPct || 0); const tl = D.TALENTS[me.cls] || []; (me.tal || []).forEach((p, r) => { const t = tl[r] && tl[r][p]; if (t && t.m.speedPct) sp += t.m.speedPct; }); speed *= 1 + sp; }
   if (fwd < 0) speed *= 0.6;
@@ -283,11 +355,12 @@ function moveSelf(dt) {
     if (g1 - g0 > Math.max(stepUp, speed * dt * 1.25 + 0.03)) { r = [s.x, s.z]; }
     s.x = r[0]; s.z = r[1]; C.posDirty = true;
     // the camera eases back behind you while you move (unless you are holding it with the left button)
-    if (!C.mouse.l && !C.mouse.r && C.camCfg.follow && (fwd !== 0 || str !== 0)) C.cam.yaw += (((s.ry - C.cam.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * (fwd > 0 ? 2.5 : 1.2));
+    if (!looking && !C.mouse.l && !C.mouse.r && C.camCfg.follow && (fwd !== 0 || str !== 0)) C.cam.yaw += (((s.ry - C.cam.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * (fwd > 0 ? 2.5 : 1.2));
   }
   const g = W.heightAt(map, s.x, s.z);
   s.vy -= 22 * dt; s.y += s.vy * dt;
   if (s.y <= g) { s.y = g; s.vy = 0; s.grounded = true; } else if (s.y - g > 0.05 && s.vy <= 0 && s.y - g < 0.6 && ml > 0) { s.y = g; s.vy = 0; s.grounded = true; }
+  C.hintT = (C.hintT || 0) + dt; if (C.hintT > 0.5 && C.lookHint) { C.hintT = 0; C.lookHint(); }   // keep the crosshair and the hint true
   C.posT = (C.posT || 0) + dt;
   const rate = C.mode === 'solo' ? 1 / 30 : 0.1;
   if (C.posDirty && C.posT >= rate) { C.lastPosDt = C.posT; C.posT = 0; C.posDirty = false; C.send({ c: 'pos', x: Math.round(s.x * 100) / 100, z: Math.round(s.z * 100) / 100, r: Math.round(s.ry * 1000) / 1000 }); }
