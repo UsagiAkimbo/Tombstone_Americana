@@ -160,11 +160,32 @@ C.send = (m) => C.net && C.net.send(m);
 C.isFoe = (e) => !!(e && e.info && ((e.info.k === 'm' && !(D.MOBS[e.info.ty] && D.MOBS[e.info.ty].guard && (!C.me || D.MOBS[e.info.ty].guard === C.me.side || !C.me.side))) || (e.info.k === 'p' && C.me && C.me.foes && C.me.foes.includes(e.id))));   // 0.59: your own side's guards aren't foes
 C.cast = function (ab) {
   if (!C.me) return; const A = D.ABILITIES[ab]; if (!A) return;
+  if (A.tgt === 'enemy' && !liveFoe(C.target) && C.soft && liveFoe(C.soft)) C.setTarget(C.soft);   // action targeting
   const t = C.ents.get(C.target);
   // face the target when attacking it
   if (A.tgt === 'enemy' && t && t.s && C.self) { C.self.ry = Math.atan2(t.s.x - C.self.x, t.s.z - C.self.z); C.posDirty = true; }
   C.send({ c: 'cast', ab, id: A.tgt === 'friend' ? (t && t.info.k === 'p' && !C.isFoe(t) && !(t.s.f & 1) ? C.target : C.you) : C.target });
 };
+// 0.72.3 action targeting (after WoW): in mouse look, the living enemy nearest the crosshair (within a cone, 40 yards)
+// is your soft target. Its plate is underlined and the crosshair turns red. An attack with no living enemy targeted
+// takes the soft target; a click that misses everything takes it too.
+C.soft = 0;
+C.softPick = function () {
+  if (!C.self || !GFX.cam || !(C.looking && C.looking())) return 0;
+  const v = new T.Vector3(), cx = innerWidth / 2, cy = innerHeight / 2, lim = Math.min(innerWidth, innerHeight) * 0.22;
+  let best = 0, bk = 1e9;
+  for (const e of C.ents.values()) {
+    if (!e.s || !e.model || !e.model.visible || !C.isFoe(e) || (e.s.f & 1)) continue;
+    const d = Math.hypot(e.x - C.self.x, e.z - C.self.z); if (d > 40) continue;
+    const h = e.model.userData.h || 2;
+    v.set(e.x, e.y + h * 0.55 + (e.model.userData.fly ? 9 : 0), e.z).project(GFX.cam); if (v.z > 1) continue;
+    const sd = Math.hypot((v.x + 1) / 2 * innerWidth - cx, (1 - v.y) / 2 * innerHeight - cy);
+    if (sd > lim + 240 * h / Math.max(4, d)) continue;
+    const k = sd + d * 4; if (k < bk) { bk = k; best = e.id; }
+  }
+  return best;
+};
+const liveFoe = (id) => { const t = C.ents.get(id); return !!(t && t.s && !(t.s.f & 1) && C.isFoe(t)); };
 C.setTarget = function (id) { C.target = id; C.send({ c: 'tgt', id }); UI.onTarget(); };
 C.interact = function (id) {
   const e = C.ents.get(id); if (!e || !e.s) return;
@@ -203,8 +224,8 @@ function pick(mx, my, atCursor) {
 }
 // camera settings (Settings > Camera): mouse sensitivity, invert up and down, swing behind you when you move
 // 0.72.2: Mouse look (on by default) - moving the mouse turns you and the camera; hold the right button to look round you
-C.camCfg = { sens: 1, inv: false, follow: true, look: true };
-try { const v = JSON.parse(LS.get('sundown.cam') || 'null'); if (v) { C.camCfg.sens = Math.max(0.2, Math.min(3, +v.sens || 1)); C.camCfg.inv = !!v.inv; C.camCfg.follow = v.follow !== false; C.camCfg.look = v.look !== false; } } catch (e) { }
+C.camCfg = { sens: 1, inv: false, follow: true, look: true, actionTarget: true };
+try { const v = JSON.parse(LS.get('sundown.cam') || 'null'); if (v) { C.camCfg.sens = Math.max(0.2, Math.min(3, +v.sens || 1)); C.camCfg.inv = !!v.inv; C.camCfg.follow = v.follow !== false; C.camCfg.look = v.look !== false; C.camCfg.actionTarget = v.actionTarget !== false; } } catch (e) { }
 C.saveCam = () => LS.set('sundown.cam', JSON.stringify(C.camCfg));
 const CAM_MIN = 0, CAM_MAX = 35;
 function bindInput() {
@@ -288,8 +309,9 @@ function bindInput() {
     const click = C.mouse.moved < 5, onWorld = e.target === cv || C.looking();
     // a click that began with a free cursor picks where the cursor was; one made in mouse look picks at the crosshair
     const pk = () => C.mouse.atCursor ? pick(C.mouse.x != null ? C.mouse.x : e.clientX, C.mouse.y != null ? C.mouse.y : e.clientY, true) : pick(e.clientX, e.clientY);
-    if (e.button === 0 && C.mouse.l) { C.mouse.l = false; if (click && onWorld) { const p = pk(); C.setTarget(p ? p.id : 0); } }
-    if (e.button === 2 && C.mouse.r) { C.mouse.r = false; if (C.camCfg.look) C.cam.back = true; if (click && onWorld) { const p = pk(); if (p) C.interact(p.id); } }
+    const pkSoft = () => pk() || (!C.mouse.atCursor && C.soft ? C.ents.get(C.soft) : null);
+    if (e.button === 0 && C.mouse.l) { C.mouse.l = false; if (click && onWorld) { const p = pkSoft(); C.setTarget(p ? p.id : 0); } }
+    if (e.button === 2 && C.mouse.r) { C.mouse.r = false; if (C.camCfg.look) C.cam.back = true; if (click && onWorld) { const p = pkSoft(); if (p) C.interact(p.id); } }
     C.mouse.atCursor = false;
     if (!C.camCfg.look && !C.mouse.l && !C.mouse.r && document.pointerLockElement) document.exitPointerLock();
   });
@@ -361,6 +383,7 @@ function moveSelf(dt) {
   s.vy -= 22 * dt; s.y += s.vy * dt;
   if (s.y <= g) { s.y = g; s.vy = 0; s.grounded = true; } else if (s.y - g > 0.05 && s.vy <= 0 && s.y - g < 0.6 && ml > 0) { s.y = g; s.vy = 0; s.grounded = true; }
   C.hintT = (C.hintT || 0) + dt; if (C.hintT > 0.5 && C.lookHint) { C.hintT = 0; C.lookHint(); }   // keep the crosshair and the hint true
+  C.softT = (C.softT || 0) + dt; if (C.softT > 0.12) { C.softT = 0; C.soft = C.camCfg.actionTarget === false || !C.softPick ? 0 : C.softPick(); const ch = document.getElementById('crosshair'); if (ch) ch.classList.toggle('hot', !!C.soft); }
   C.posT = (C.posT || 0) + dt;
   const rate = C.mode === 'solo' ? 1 / 30 : 0.1;
   if (C.posDirty && C.posT >= rate) { C.lastPosDt = C.posT; C.posT = 0; C.posDirty = false; C.send({ c: 'pos', x: Math.round(s.x * 100) / 100, z: Math.round(s.z * 100) / 100, r: Math.round(s.ry * 1000) / 1000 }); }
@@ -411,10 +434,13 @@ function frame(now) {
   }
   // camera
   const s = C.self || sp;
-  const head = look.set(s.x, s.y + 1.75, s.z);
   // WoW-style camera: zoom eases to where the wheel left it; walls, ceilings and the ground pull it in at once and it
   // eases back out when they no longer stand in the way. All the way in is first person.
   const cm = C.cam; cm.dist += (cm.want - cm.dist) * Math.min(1, dt * 9);
+  // 0.72.3: the camera turns about a point above your head (more as you zoom out), so you stand below the middle of the
+  // screen and the crosshair sits over the world ahead of you, not on your back
+  const lift = cm.dist < 0.75 ? 0 : Math.min(W.insideOf && W.insideOf(map, s.x, s.z) ? 0.55 : 1.5, 0.45 + cm.dist * 0.055);   // under a roof it stays low
+  const head = look.set(s.x, s.y + 1.75 + lift, s.z);
   if (cm.dist < 0.05) cm.dist = 0;
   const cp = Math.cos(cm.pitch), fx = Math.sin(cm.yaw) * cp, fy = -Math.sin(cm.pitch), fz = Math.cos(cm.yaw) * cp;   // where the camera looks
   camPos.set(head.x - fx * cm.dist, head.y - fy * cm.dist, head.z - fz * cm.dist);

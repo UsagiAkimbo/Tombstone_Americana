@@ -119,6 +119,39 @@ const settle = () => new Promise(r => setTimeout(r, 0));
   // typing in chat never captures
   doc.exitPointerLock(); typing = true; key('keydown', 'w'); typing = false;
   ok(locked === null, 'typing in chat never captures the mouse');
+  // 0.72.3 action targeting: the living enemy nearest the crosshair is the soft target; an attack with nothing targeted takes it
+  { const sa = src.indexOf('// 0.72.3 action targeting'), sb = src.indexOf('C.tabTarget = function');
+    ok(sa > 0 && sb > sa, 'main.js has the action targeting code');
+    w.WWD.ABILITIES = { shot: { tgt: 'enemy' }, salve: { tgt: 'friend' } }; w.WWD.MOBS = { rat: {} };
+    const sends = []; C.send = (m) => sends.push(m);
+    w.eval('(function () { const T = THREE, D = WWD, W = WWW, C = window.C, UI = window.UI || { onTarget() { } }; ' + src.slice(src.indexOf('C.isFoe = '), sb) + ' })();');
+    key('keydown', 'w'); key('keyup', 'w');
+    ok(C.looking(), 'back in mouse look');
+    C.ents.set(7, { id: 7, x: 0, y: 0, z: 10, s: { f: 0, x: 0, z: 10 }, info: { k: 'm', ty: 'rat' }, model: { visible: true, position: { x: 0, y: 0, z: 10 }, userData: { h: 1 } } });
+    C.ents.set(8, { id: 8, x: 1, y: 0, z: 30, s: { f: 0, x: 1, z: 30 }, info: { k: 'm', ty: 'rat' }, model: { visible: true, position: { x: 1, y: 0, z: 30 }, userData: { h: 1 } } });
+    C.ents.set(9, { id: 9, x: 0, y: 0, z: 5, s: { f: 0 }, info: { k: 'n', ty: 'barkeep' }, model: { visible: true, position: { x: 0, y: 0, z: 5 }, userData: { h: 2 } } });
+    C.self.x = 0; C.self.z = 0;
+    w.__proj = (v) => v.z === 10 ? [0.02, 0.03, 0.5] : v.z === 30 ? [0.6, 0.5, 0.5] : [0, 0, 0.5];   // the near rat is on the crosshair, the far one off to the side
+    ok(C.softPick() === 7, 'the enemy nearest the crosshair is the soft target (a townsman on the crosshair is not)');
+    w.__proj = (v) => v.z === 10 ? [0.9, 0.9, 0.5] : [0.9, -0.9, 0.5];
+    ok(C.softPick() === 0, 'nothing near the crosshair: no soft target');
+    w.__proj = (v) => v.z === 10 ? [0.02, 0.03, 0.5] : [0.6, 0.5, 0.5];
+    C.soft = C.softPick(); C.target = 0; C.setTarget = (id) => { C.target = id; };
+    C.cast('shot');
+    ok(C.target === 7 && sends.some(m => m.c === 'cast' && m.ab === 'shot' && m.id === 7), 'an attack with nothing targeted takes the soft target');
+    C.target = 8; sends.length = 0; C.cast('shot');
+    ok(sends.some(m => m.c === 'cast' && m.id === 8), 'an attack keeps a living target you picked yourself');
+    C.ents.get(8).s.f = 1; C.cast('shot');
+    ok(C.target === 7, 'if your target has died, the attack takes the soft target');
+    C.target = 0; C.cast('salve');
+    ok(C.target === 0, 'a helpful spell never takes an enemy as its target');
+    doc.exitPointerLock(); C.soft = C.softPick();
+    ok(C.soft === 0, 'with the cursor free there is no soft target (click to target, as in WoW)');
+    ['7', '8', '9'].forEach(id => C.ents.delete(+id));
+    const ui = fs.readFileSync(base + '/js/settings-ui.js', 'utf8');
+    ok(/Action targeting/.test(ui) && /cfg\.actionTarget/.test(ui), 'Settings > Camera can switch action targeting off');
+    ok(/const lift = cm\.dist < 0\.75 \? 0 : Math\.min\(/.test(src) && /look\.set\(s\.x, s\.y \+ 1\.75 \+ lift, s\.z\)/.test(src), 'the camera turns about a point above your head, so you stand below the crosshair');
+  }
   // Mouse look off: the classic drag controls
   C.camCfg.look = false; C.self.ry = 0; C.cam.yaw = 0.5;
   mouse('mousedown', { button: 2, clientX: 400, clientY: 400 });

@@ -450,3 +450,12 @@ table.binds{width:100%;border-collapse:collapse}table.binds td{padding:2px 4px}t
 /* 0.72.2 Mouse look: a small crosshair while the mouse is captured, and a hint while it is free */
 #crosshair{display:none;position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,240,210,.85);box-shadow:0 0 0 1px rgba(0,0,0,.55);pointer-events:none;z-index:40}
 #lookhint{display:none;position:fixed;left:50%;bottom:calc(150px * var(--ui,1));transform:translateX(-50%);padding:3px 10px;border-radius:4px;background:rgba(20,14,8,.55);color:#e8d8b8;font-size:12px;pointer-events:none;z-index:40;white-space:nowrap}
+/* 0.72.3: windows docked to the side; a quest mark without the name further off; the soft (action) target */
+.win.docked{box-shadow:0 6px 22px rgba(0,0,0,.8)}
+.win .wt .wtt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.win .wt .x{flex:none;margin-left:8px;padding:0 2px;line-height:1}
+.win .wt .x:hover{color:#fff}
+.plate.noname .pn,.plate.noname .pb{display:none}
+.plate.soft .pn{color:#fff;text-decoration:underline;text-decoration-color:rgba(255,224,128,.8)}
+.plate.soft .pb{border-color:rgba(255,224,128,.7)}
+#crosshair.hot{background:#ff6048;width:8px;height:8px;margin:-4px 0 0 -4px}

@@ -1,0 +1,117 @@
+// 0.72.3 WoW-style windows and nameplates in the page (jsdom): every window keeps its close button, windows dock to the
+// left side below the portrait (bags on the right, the menu in the middle), names show for everyone in the building
+// you are in, quest marks show from further off without the name, and a plate whose head is off the top of the screen
+// is held at the top edge.
+const base = process.argv[2];
+const fs = require('fs');
+const { JSDOM } = require('jsdom');
+const { createCanvas } = require('@napi-rs/canvas');
+const html = fs.readFileSync(base + '/index.html', 'utf8').replace(/<script[^>]*><\/script>/g, '');
+const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://example.test/' });
+const w = dom.window;
+// canvases that really draw (napi), so the drawing code runs for real
+w.HTMLCanvasElement.prototype.getContext = function (t) { if (t !== '2d') return null; if (!this._c) { this._c = createCanvas(this.width || 300, this.height || 150); } if (this._c.width !== this.width || this._c.height !== this.height) { this._c.width = this.width; this._c.height = this.height; } const cx = this._c.getContext('2d'); if (!cx._wrapped) { const di = cx.drawImage.bind(cx); cx.drawImage = (im, ...a) => di(im && im._c ? im._c : im, ...a); cx._wrapped = 1; } return cx; };
+w.HTMLCanvasElement.prototype.toDataURL = function () { return this._c ? this._c.toDataURL() : 'data:,'; };
+const errors = []; w.addEventListener('error', (e) => errors.push((e.filename||'') + ': ' + e.message));
+const run = (f) => { const sc = w.document.createElement('script'); sc.textContent = fs.readFileSync(base + '/' + f, 'utf8') + '\n//# sourceURL=' + f; w.document.body.appendChild(sc); };
+const order = [...fs.readFileSync(base + '/index.html', 'utf8').matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
+for (const f of order) {
+  if (/town-gfx\.js$|main\.js$/.test(f)) continue;
+  // like the real gfx.js: GFX is a top-level const, NOT a window property; its map image is a canvas
+  if (/\/gfx\.js$/.test(f)) { const src = fs.readFileSync(base + '/js/gfx.js', 'utf8'); const a = src.indexOf('class Builder {'), b = src.indexOf('G.Builder = Builder;'); const sc = w.document.createElement('script'); sc.textContent = "const GFX = (() => { const T = THREE; " + src.slice(a, b) + " const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#c8a070'; x.fillRect(0, 0, 64, 64); const scene = new T.Group(); const G = { Builder, scene, zone: new T.Group(), basin: new T.Group(), makeModel: () => new T.Group(), TEXSETS: {}, mapImgs: { zone: c, basin: c }, mapImg: c, dayT: 0.4, mapRev: 0, vegMeshes: [], townLights: [], glowMat: new T.MeshLambertMaterial({ vertexColors: true }), map: 'zone' }; G.windMatFor = (col) => new T.MeshLambertMaterial({ color: col }); G.buildTerrainFor = (hf, colf, group, blds, railZ, map) => { const g = new T.PlaneGeometry(680, 680, 120, 120); g.rotateX(-Math.PI / 2); const p = g.attributes.position, col = new Float32Array(p.count * 3), spl = new Float32Array(p.count * 4), cc = new T.Color(), o4 = [0,0,0,0]; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), h = hf(x, z); p.setY(i, h); colf(x, z, h, 0.1, cc); col.set([cc.r, cc.g, cc.b], i * 3); G.SPLAT[map](x, z, h, 0.1, o4); spl.set(o4, i * 4); } g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('splat', new T.BufferAttribute(spl, 4)); group.add(new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true }))); }; " + 'const animWolf = () => {}; ' + src.slice(src.indexOf('G.animate = function'), src.indexOf('// ================= effects')) + "return G; })();"; w.document.body.appendChild(sc); continue; }
+  run(f);
+}
+const cssTxt = fs.readFileSync(base + '/style.css', 'utf8'); const stEl = w.document.createElement('style'); stEl.textContent = cssTxt; w.document.head.appendChild(stEl);
+const sent = [];
+w.eval("var C = window.C"); w.C = { ents: new Map(), you: 1, send: (m) => sent.push(m), cds: {}, gcd: 0, time: 1, target: 0, soft: 0, me: { id: 1, cls: 'gunslinger', race: 'settler', n: 'Tester', l: 1, xp: 0, xn: 100, $: 0, bags: [], eq: {}, tal: [], q: {}, qd: {}, st: { hp: 100, armor: 0, grit: 1, might: 1, spirit: 0, crit: 0, haste: 0, wmin: 1, wmax: 2 }, map: 'prairie' }, self: { x: 0, y: 0, z: 0, ry: 0 }, setTarget(id) { this.target = id; }, interact() { } };
+try { w.eval("UI").start(); } catch (e) { errors.push("U.start: " + e.message); }
+let failed = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed++; };
+ok(!errors.length, 'all interface scripts load' + (errors.length ? ': ' + errors.join(' | ') : ''));
+const U = w.eval("UI"), G = w.eval("GFX"), T = w.eval("THREE"), Wd = w.WWW, D = w.eval("WWD");
+const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)];
+w.innerWidth = 1600; w.innerHeight = 1000;
+
+// ---------------- windows ----------------
+U.toggle('dlg', true);
+const dlg = $$('#wins .win').find(b => b.style.display === 'block');
+dlg.querySelector('.wt').firstChild.textContent = 'Big Jim Coyle';   // what the dialogue code does when it opens for someone
+ok(dlg.querySelector('.wt .x') && dlg.querySelector('.wt .wtt').textContent === 'Big Jim Coyle', 'a dialogue window named after its person keeps its close button top right');
+ok($$('#wins .win').every(b => b.querySelector('.wt > .x')), 'every window has a close button in its title bar (' + $$('#wins .win').length + ' made so far)');
+dlg.querySelector('.wt .x').click();
+ok(dlg.style.display === 'none', 'the close button closes it');
+U.toggle('char', true);
+const winOf = (n) => U._wins ? U._wins[n].el : $$('#wins .win').filter(b => b.style.display === 'block').pop();
+const ch = $$('#wins .win').filter(b => b.style.display === 'block').pop();
+ok(ch.style.left === '16px' && ch.style.top === '112px' && ch.classList.contains('docked'), 'your Character sheet opens docked on the left below your portrait, not in the middle (' + ch.style.left + ', ' + ch.style.top + ')');
+U.toggle('talents', true);
+const tl = $$('#wins .win').filter(b => b.style.display === 'block').pop();
+ok(parseFloat(tl.style.left) > 16 + 300 && tl.style.top === '112px', 'a second panel opens beside it (' + tl.style.left + ')');
+U.toggle('char', false);
+ok(tl.style.left === '16px', 'close the first and the second slides over to the left edge');
+U.toggle('bags', true);
+const bg = $$('#wins .win').filter(b => b.style.display === 'block').pop();
+ok(parseFloat(bg.style.left) > 1000, 'your bags open on the right (' + bg.style.left + ')');
+U.toggle('menu', true);
+const mn = $$('#wins .win').filter(b => b.style.display === 'block').pop();
+ok(mn.style.left === '' && !mn.classList.contains('docked'), 'the game menu stays in the middle');
+U.toggle('menu', false); U.toggle('bags', false);
+// a window you drag stays where you put it
+tl.querySelector('.wt').dispatchEvent(new w.MouseEvent('mousedown', { bubbles: true, clientX: 50, clientY: 120 }));
+w.dispatchEvent(new w.MouseEvent('mousemove', { bubbles: true, clientX: 450, clientY: 320 })); w.dispatchEvent(new w.MouseEvent('mouseup', { bubbles: true }));
+const moved = tl.style.left; U.toggle('talents', false); U.toggle('talents', true);
+ok(tl.style.left === moved && moved !== '16px', 'a window you drag stays where you put it (' + moved + ')');
+ok(U.closeTop() && tl.style.display === 'none', 'Esc closes the newest window');
+// three on the left: the oldest gives way
+const shut = (n) => U.toggle(n, false);
+w.innerWidth = 1100; U.toggle('char', true); U.toggle('quests', true); U.toggle('social', true);
+const openLeft = $$('#wins .win.docked').filter(b => b.style.display === 'block' && parseFloat(b.style.left) < 900).length;
+ok(openLeft <= 2, 'on a narrow screen a third panel on the left pushes out the oldest (' + openLeft + ' open on the left)');
+['char', 'quests', 'social'].forEach(shut); w.innerWidth = 1600;
+
+// ---------------- nameplates ----------------
+const cam = G.cam || new T.PerspectiveCamera(60, 1.6, 0.1, 2000); G.cam = cam; cam.aspect = 1.6; cam.updateProjectionMatrix();
+w.C.ents.set(1, { id: 1, x: 0, y: 0, z: 0, s: { f: 0, h: 1, H: 1, l: 1 }, info: { k: "p", n: "Tester" }, model: new T.Object3D() });
+const jim = Wd.NPCS.find(n => n.id === 'ott_jim'), map = jim.map;
+const B = Wd.insideOf(map, jim.x, jim.z);
+ok(!!B, 'Big Jim Coyle stands inside the Canal Saloon');
+const mkNpc = (id, ty, n, x, z) => { const m = new T.Object3D(); m.position.set(x, 0, z); m.visible = true; m.userData.h = 1.9; w.C.ents.set(id, { id, x, y: Wd.heightAt(map, x, z), z, s: { f: 0, h: 1, H: 1, l: 5 }, info: { k: 'n', ty, n }, model: m }); };
+const look = (x, y, z, tx, ty, tz) => { cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); };
+const frame = () => { try { U.frame(0.016); } catch (e) { errors.push('frame: ' + e.message); } };
+const plateOf = (id) => $$('#plates .plate').find(p => p.querySelector('.pn').textContent.startsWith(id));
+// out in the street: a plain townsman far off shows nothing; near, his name shows
+const ox = jim.x + 60, oz = jim.z + 60;
+w.C.self = { x: ox, y: Wd.heightAt(map, ox, oz), z: oz, ry: 0 };
+mkNpc(60, 'nobody_here', 'Silas Plain', ox + 30, oz); look(ox, 8, oz - 30, ox + 15, 1, oz); frame();
+ok(!plateOf('Silas Plain'), 'out in the street, a townsman 30 yards off with no work shows no name');
+w.C.ents.get(60).x = ox + 8; w.C.ents.get(60).model.position.x = ox + 8; frame();
+ok(plateOf('Silas Plain') && !plateOf('Silas Plain').classList.contains('noname'), 'walk up to him and his name shows');
+w.C.ents.delete(60); frame();
+// a quest giver shows the ! from much further off, without the name
+mkNpc(61, 'ott_jim', 'Big Jim Coyle', ox + 50, oz); look(ox, 8, oz - 40, ox + 25, 1, oz); frame();
+const pj = plateOf('Big Jim Coyle');
+ok(pj && pj.classList.contains('noname') && pj.querySelector('.pq').textContent === '!', 'a quest giver 50 yards off shows the yellow ! (without the name)');
+w.C.ents.delete(61); frame();
+// inside the saloon everyone in the room is named, however far the street rule would say
+w.U_PLATE0 = U.PLATE.npcName; U.PLATE.npcName = 0.01;
+const cx = (B.inner.x0 + B.inner.x1) / 2, cz = (B.inner.z0 + B.inner.z1) / 2;
+w.C.self = { x: cx, y: Wd.heightAt(map, cx, cz), z: cz, ry: 0 };
+mkNpc(62, 'nobody_inside', 'Molly Tapp', jim.x, jim.z);
+mkNpc(63, 'nobody_out', 'Street Fellow', B.inner.x1 + 6, cz);
+look(cx, 2.4, cz, jim.x, 1.4 + w.C.self.y, jim.z); frame();
+ok(plateOf('Molly Tapp') && !plateOf('Molly Tapp').classList.contains('noname'), 'step into a building and the names of the people inside appear');
+ok(!plateOf('Street Fellow'), 'people out in the street stay unnamed while you are indoors');
+U.PLATE.npcName = w.U_PLATE0; w.C.ents.delete(62); w.C.ents.delete(63); frame();
+// a head above the top of the screen: the plate is held at the top edge
+mkNpc(64, 'ott_jim', 'Big Jim Coyle', jim.x, jim.z);
+const gy = Wd.heightAt(map, jim.x, jim.z);
+look(jim.x, gy + 1, jim.z + 1.3, jim.x, gy + 1, jim.z); frame();
+const pc = plateOf('Big Jim Coyle');
+const ty = pc ? +pc.style.transform.match(/translate\([^,]+,(-?[0-9.]+)px\)/)[1] : -1;
+ok(pc && ty >= 0 && ty < 40, 'standing right in front of someone, their plate is held at the top of the screen instead of vanishing (' + ty + 'px)');
+ok(pc && pc.querySelector('.pq').textContent === '!', 'and their quest mark still shows');
+w.C.ents.delete(64); frame();
+const css = fs.readFileSync(base + '/style.css', 'utf8');
+ok(/\.plate\.noname \.pn/.test(css) && /\.plate\.soft/.test(css) && /#crosshair\.hot/.test(css), 'the styles for a mark without a name, the soft target and the red crosshair are there');
+ok(!errors.length, 'no errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+console.log(failed ? failed + ' FAILED' : 'ALL PASS');
+process.exit(failed ? 1 : 0);

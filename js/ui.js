@@ -214,30 +214,47 @@ function partyFrames() {
   }
 }
 // ---------- nameplates ----------
-const plateMap = new Map(); const pv = new THREE.Vector3();
+const plateMap = new Map(); const pv = new THREE.Vector3(), pv2 = new THREE.Vector3();
 U.dropPlate = (e) => { const p = plateMap.get(e.id); if (p) { p.remove(); plateMap.delete(e.id); } };
+// 0.72.3 (after WoW): names show for people near you, for your target, and for everyone in the building you are in;
+// a quest mark (! or ?) shows from much further off so you can find who has work; a plate whose head is above the
+// screen top is held at the top edge instead of vanishing (close cameras indoors put heads off the top).
+U.PLATE = { npcName: 22, npcMark: 70, mob: 42, player: 42 };
 function plates() {
   const box = $('#plates'), cam = GFX.cam, sp = C.self;
-  const used = new Set();
+  const used = new Set(), map = C.me && C.me.map;
+  const inB = W.insideOf && map ? W.insideOf(map, sp.x, sp.z) : null;
   for (const e of C.ents.values()) {
     if (!e.s || !e.model || !e.model.visible || e.id === C.you) continue;
-    const d = Math.hypot(e.x - sp.x, e.z - sp.z);
-    if (d > (e.info.k === 'n' ? 35 : 42) || (e.s.f & 1 && e.info.k === 'm' && e.id !== C.target)) continue;
-    pv.set(e.x, e.y + (e.model.userData.h || 2) + 0.5 + (e.model.userData.fly ? 9 : 0), e.z).project(cam);
-    if (pv.z > 1 || Math.abs(pv.x) > 1.1 || Math.abs(pv.y) > 1.1) continue;
+    const d = Math.hypot(e.x - sp.x, e.z - sp.z), k = e.info.k;
+    if (k === 'm' && e.s.f & 1 && e.id !== C.target) continue;
+    const q = U.npcMark ? U.npcMark(e) : '';
+    let showName = true;
+    if (k === 'n') {
+      const sameRoom = !!inB && W.insideOf(map, e.x, e.z) === inB;
+      showName = sameRoom || d <= U.PLATE.npcName || C.target === e.id || C.soft === e.id;
+      if (!showName && !(q && d <= U.PLATE.npcMark)) continue;
+      if (!sameRoom && d > U.PLATE.npcMark) continue;
+    } else if (d > (k === 'o' ? 35 : k === 'm' ? U.PLATE.mob : U.PLATE.player)) continue;
+    const top = e.y + (e.model.userData.h || 2) + 0.5 + (e.model.userData.fly ? 9 : 0);
+    pv.set(e.x, top, e.z).project(cam);
+    if (pv.z > 1 || Math.abs(pv.x) > 1.1) continue;
+    if (pv.y > 0.97) { pv2.set(e.x, e.y + 1, e.z).project(cam); if (pv2.z > 1 || pv2.y > 1.05 || pv2.y < -1.05) continue; pv.y = 0.97; }   // the body is on screen: hold the plate at the top edge
+    else if (pv.y < -1.1) continue;
     let p = plateMap.get(e.id);
     if (!p) {
-      p = el('div', 'plate ' + e.info.k, `<div class="pn"></div><div class="pb"><i></i></div><div class="pq"></div>`); box.append(p); plateMap.set(e.id, p);
+      p = el('div', 'plate ' + k, `<div class="pn"></div><div class="pb"><i></i></div><div class="pq"></div>`); box.append(p); plateMap.set(e.id, p);
     }
     used.add(e.id);
     p.style.transform = `translate(${((pv.x + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - pv.y) / 2 * innerHeight).toFixed(0)}px) translate(-50%,-100%)`;
-    const nm = e.info.k === 'n' ? e.info.n : e.info.n + (e.info.k === 'm' ? ' ' + e.s.l : '');
+    const nm = k === 'n' ? e.info.n : e.info.n + (k === 'm' ? ' ' + e.s.l : '');
     setText($('.pn', p), 'pn' + e.id, nm);
     setW($('.pb i', p), 'pb' + e.id, e.s.h / e.s.H);
-    p.classList.toggle('sel', C.target === e.id); p.classList.toggle('tapped', !!(e.s.tg && C.me && e.s.tg !== (C.me.party ? 'p' + C.me.party.id : 'e' + C.you)));
+    p.classList.toggle('noname', !showName);
+    p.classList.toggle('sel', C.target === e.id); p.classList.toggle('soft', C.soft === e.id && C.target !== e.id);
+    p.classList.toggle('tapped', !!(e.s.tg && C.me && e.s.tg !== (C.me.party ? 'p' + C.me.party.id : 'e' + C.you)));
     p.classList.toggle('elite', !!(e.s.f & 4)); p.classList.toggle('rare', !!(e.s.f & 16));
-    if (e.info.k === 'p') p.classList.toggle('foe', !!(C.isFoe && C.isFoe(e)));
-    const q = U.npcMark ? U.npcMark(e) : '';
+    if (k === 'p') p.classList.toggle('foe', !!(C.isFoe && C.isFoe(e)));
     setText($('.pq', p), 'pq' + e.id, q);
   }
   for (const [id, p] of plateMap) if (!used.has(id)) { p.remove(); plateMap.delete(id); }
@@ -353,13 +370,14 @@ U.itemTip = function (it, cmp) {
 
 // ================= windows =================
 function win(name, title, build, refresh, w) {
-  const box = el('div', 'win', `<div class="wt">${title}<button class="x">✕</button></div><div class="wb"></div>`);
+  // 0.72.3: the title has its own span, so renaming a window (dialogues, shops, loot) never writes over its close button
+  const box = el('div', 'win', `<div class="wt"><span class="wtt">${title}</span><button class="x" title="Close (Esc)">✕</button></div><div class="wb"></div>`);
   if (w) box.style.width = w + 'px';
   $('#wins').append(box); $('.x', box).onclick = () => U.toggle(name, false);
   const o = { el: box, body: $('.wb', box), open: false, refresh: () => { if (o.open && refresh) refresh(o); } };
   build && build(o); windows[name] = o;
   // drag by title
-  const t = $('.wt', box); t.onmousedown = (e) => { const z = U.uiScale || 1, cs = getComputedStyle(box), l0 = parseFloat(cs.left) || box.offsetLeft, t0 = parseFloat(cs.top) || box.offsetTop, sx = e.clientX, sy = e.clientY; const mv = (ev) => { box.style.left = l0 + (ev.clientX - sx) / z + 'px'; box.style.top = t0 + (ev.clientY - sy) / z + 'px'; }; const up = () => { removeEventListener('mousemove', mv); removeEventListener('mouseup', up); }; addEventListener('mousemove', mv); addEventListener('mouseup', up); };
+  const t = $('.wt', box); t.onmousedown = (e) => { if (e.target.closest && e.target.closest('.x')) return; o.dragged = true; const z = U.uiScale || 1, cs = getComputedStyle(box), l0 = parseFloat(cs.left) || box.offsetLeft, t0 = parseFloat(cs.top) || box.offsetTop, sx = e.clientX, sy = e.clientY; const mv = (ev) => { box.style.left = l0 + (ev.clientX - sx) / z + 'px'; box.style.top = t0 + (ev.clientY - sy) / z + 'px'; }; const up = () => { removeEventListener('mousemove', mv); removeEventListener('mouseup', up); }; addEventListener('mousemove', mv); addEventListener('mouseup', up); };
   return o;
 }
 U.win = win; U.isOpen = (n) => !!(windows[n] && windows[n].open); U.refresh = (n) => { if (windows[n]) windows[n].refresh(); };
@@ -369,8 +387,30 @@ U.toggle = function (name, force) {
   const open = force == null ? !w.open : force;
   w.open = open; w.el.style.display = open ? 'block' : 'none';
   openStack = openStack.filter(n => n !== name); if (open) { openStack.push(name); w.refresh(); SFX.play('click'); }
+  U.layoutWins(open ? name : null);
   U.tip(null);
 };
+// ---------- 0.72.3 panel layout (after WoW's): people's windows, quests, shops and your own sheets open docked on
+// the left below your portrait, side by side; bags open on the right above the action bar; the game menu, Settings,
+// the map and help stay in the middle. A third panel on the left pushes out the oldest. A window you drag stays put.
+U.WIN_PLACE = { bags: 'right', menu: 'center', settings: 'center', map: 'center', help: 'center', loot: 'keep', ach: 'center', codex: 'center', journal: 'center', calendar: 'center' };
+U.placeOf = (name) => U.WIN_PLACE[name] || 'left';
+U.layoutWins = function (opened) {
+  const z = U.uiScale || 1, W0 = innerWidth, H0 = innerHeight, gap = 10, top0 = 112, left0 = 16;
+  const lefts = openStack.filter(n => windows[n] && windows[n].open && U.placeOf(n) === 'left' && !windows[n].dragged);
+  // too many on the left: the oldest gives way (like WoW, two side by side and a third in the middle at most)
+  let x = left0, room = W0 - 360;
+  const widths = lefts.map(n => windows[n].el.getBoundingClientRect().width || 340);
+  while (lefts.length > 1 && widths.reduce((a, b) => a + b + gap, left0) > room) { const n = lefts.shift(); widths.shift(); if (n !== opened) { windows[n].open = false; windows[n].el.style.display = 'none'; openStack = openStack.filter(k => k !== n); } else { lefts.push(n); widths.push(340); break; } }
+  lefts.forEach((n, i) => { const b = windows[n].el; b.style.left = (x / z) + 'px'; b.style.top = (top0 / z) + 'px'; b.classList.add('docked'); x += widths[i] + gap; });
+  for (const n of openStack) {
+    const o = windows[n]; if (!o || !o.open || o.dragged) continue;
+    const pl = U.placeOf(n), b = o.el, r = b.getBoundingClientRect();
+    if (pl === 'right') { b.style.left = (Math.max(left0, W0 - (r.width || 340) - 16) / z) + 'px'; b.style.top = (Math.max(top0, H0 - (r.height || 300) - 150) / z) + 'px'; b.classList.add('docked'); }
+    else if (pl === 'center') { b.style.left = ''; b.style.top = ''; b.classList.remove('docked'); }
+  }
+};
+addEventListener('resize', () => U.layoutWins && U.layoutWins(null));
 U.closeTop = function () { const n = openStack.pop(); if (!n) return false; U.toggle(n, false); return true; };
 function makeWin(name) {
   if (name === 'char') win('char', 'Character', null, (o) => {
@@ -453,7 +493,7 @@ function makeWin(name) {
       <tr><td>W S</td><td>Run forward and back</td></tr><tr><td>A D</td><td>Step to the side</td></tr><tr><td>Arrow keys</td><td>Run and turn</td></tr>
       <tr><td>Q E</td><td>Strafe</td></tr><tr><td>Space</td><td>Jump</td></tr>
       <tr><td>Mouse</td><td>Mouse look (click the world first): turn you and the camera</td></tr><tr><td>Hold right button</td><td>Swing the camera round you without turning</td></tr><tr><td>Alt</td><td>Free the cursor for menus, or take it back</td></tr><tr><td>Both buttons</td><td>Run forward</td></tr>
-      <tr><td>Wheel</td><td>Zoom</td></tr><tr><td>Left click</td><td>Target (what the crosshair is on)</td></tr><tr><td>Right click</td><td>Attack, or talk to folks</td></tr>
+      <tr><td>Wheel</td><td>Zoom</td></tr><tr><td>Left click</td><td>Target (what the crosshair is on; the crosshair turns red over an enemy, and an attack with nothing targeted takes that enemy)</td></tr><tr><td>Right click</td><td>Attack, or talk to folks</td></tr>
       <tr><td>Tab</td><td>Next enemy</td></tr><tr><td>1 - 6</td><td>Abilities</td></tr><tr><td>7 8</td><td>Snake Oil and Strong Coffee</td></tr><tr><td>F</td><td>Talk to the nearest person</td></tr>
       <tr><td>C B N L M G K</td><td>Character, Bags, Talents, Quests, Map, Group, Professions</td></tr><tr><td>Right-click</td><td>Ore veins and herbs to gather; bodies that sparkle to loot (Shift takes all), then again to skin; fires to cook (V); your Calling trainer (⚔) to learn new abilities as you level</td></tr><tr><td>Z</td><td>Saddle up or climb down (once you own a horse)</td></tr><tr><td>U O J Y</td><td>Reputation, Social (friends, outfit, ignore), Gallows Flats battleground, Achievements</td></tr><tr><td>/duel</td><td>Target a rider and type /duel (or press Duel on their frame) to challenge them; /yield to give up</td></tr><tr><td>Enter or /</td><td>Chat. /1 General, /2 Trade, /3 Looking for Posse, /g outfit, /p posse, /w Name to whisper, /r to reply, /help for the rest. Click a name in chat to whisper.</td></tr><tr><td>F3</td><td>Frame rate</td></tr><tr><td>Esc</td><td>Clear target, close windows, menu</td></tr></table>
       <p class="dim small">These are the starting keys. You can move any of them in Settings (P), under Keys.</p>
