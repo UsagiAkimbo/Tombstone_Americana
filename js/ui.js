@@ -215,11 +215,12 @@ function partyFrames() {
 }
 // ---------- nameplates ----------
 const plateMap = new Map(); const pv = new THREE.Vector3(), pv2 = new THREE.Vector3();
-U.dropPlate = (e) => { const p = plateMap.get(e.id); if (p) { p.remove(); plateMap.delete(e.id); } };
+const forgetPlate = (id) => { cache.delete('pn' + id); cache.delete('pb' + id); cache.delete('pq' + id); };   // 0.72.4: the text cache must die with the plate
+U.dropPlate = (e) => { const p = plateMap.get(e.id); if (p) { p.remove(); plateMap.delete(e.id); } forgetPlate(e.id); };
 // 0.72.3 (after WoW): names show for people near you, for your target, and for everyone in the building you are in;
 // a quest mark (! or ?) shows from much further off so you can find who has work; a plate whose head is above the
 // screen top is held at the top edge instead of vanishing (close cameras indoors put heads off the top).
-U.PLATE = { npcName: 22, npcMark: 70, mob: 42, player: 42 };
+U.PLATE = { npcName: 22, npcMark: 70, npcMarkIndoors: 30, mob: 42, player: 42 };
 function plates() {
   const box = $('#plates'), cam = GFX.cam, sp = C.self;
   const used = new Set(), map = C.me && C.me.map;
@@ -231,9 +232,10 @@ function plates() {
     const q = U.npcMark ? U.npcMark(e) : '';
     let showName = true;
     if (k === 'n') {
-      const sameRoom = !!inB && W.insideOf(map, e.x, e.z) === inB;
+      const theirB = W.insideOf(map, e.x, e.z), sameRoom = !!inB && theirB === inB;
       showName = sameRoom || d <= U.PLATE.npcName || C.target === e.id || C.soft === e.id;
-      if (!showName && !(q && d <= U.PLATE.npcMark)) continue;
+      const markRange = theirB && !sameRoom ? U.PLATE.npcMarkIndoors : U.PLATE.npcMark;   // 0.72.4: someone inside another building: their mark shows once you are near the door
+      if (!showName && !(q && d <= markRange)) continue;
       if (!sameRoom && d > U.PLATE.npcMark) continue;
     } else if (d > (k === 'o' ? 35 : k === 'm' ? U.PLATE.mob : U.PLATE.player)) continue;
     const top = e.y + (e.model.userData.h || 2) + 0.5 + (e.model.userData.fly ? 9 : 0);
@@ -243,6 +245,7 @@ function plates() {
     else if (pv.y < -1.1) continue;
     let p = plateMap.get(e.id);
     if (!p) {
+      forgetPlate(e.id);   // 0.72.4: a plate made again (after it left the screen or the range) used to come back blank, its name and mark 'already set'
       p = el('div', 'plate ' + k, `<div class="pn"></div><div class="pb"><i></i></div><div class="pq"></div>`); box.append(p); plateMap.set(e.id, p);
     }
     used.add(e.id);
@@ -257,8 +260,36 @@ function plates() {
     if (k === 'p') p.classList.toggle('foe', !!(C.isFoe && C.isFoe(e)));
     setText($('.pq', p), 'pq' + e.id, q);
   }
-  for (const [id, p] of plateMap) if (!used.has(id)) { p.remove(); plateMap.delete(id); }
+  for (const [id, p] of plateMap) if (!used.has(id)) { p.remove(); plateMap.delete(id); forgetPlate(id); }
+  interactPrompt();
 }
+// ---------- 0.72.4 interaction prompt (after WoW's interact key) ----------
+// Over the one thing the interact key (F) would use right now: a body to loot, ore or plants to gather, a fire, a
+// school of fish, a door, a mailbox or a person to talk to. It follows the thing on screen and names the key.
+U.interactVerb = function (e) {
+  if (!e || !e.info) return '';
+  const k = e.info.k, ty = e.info.ty;
+  if (k === 'm') return 'Loot';
+  if (k === 'n') return 'Talk';
+  if (k !== 'o') return '';
+  const N = D.NODE_TYPES && D.NODE_TYPES[ty];
+  if (N) return N.prof === 'prospecting' ? 'Mine' : 'Gather';
+  return { fire: 'Cook', fishpool: 'Fish', door: 'Enter', exit: 'Leave', mailbox: 'Mail' }[ty] || 'Pick up';
+};
+let promptEl = null; const pq = new THREE.Vector3();
+function interactPrompt() {
+  if (!promptEl) { promptEl = el('div', 'iprompt', '<b class="ik"></b><span class="iv"></span>'); $('#plates').append(promptEl); }
+  const e = C.self && U.nearestInteract && !U.typing() ? U.nearestInteract() : null;
+  if (!e || !e.model || !GFX.cam) { if (promptEl.style.display !== 'none') promptEl.style.display = 'none'; U.promptFor = 0; return; }
+  pq.set(e.x, e.y + Math.min(2.6, (e.model.userData.h || 1.2)) + (e.info.k === 'n' ? 0.2 : 0.35), e.z).project(GFX.cam);
+  if (pq.z > 1 || Math.abs(pq.x) > 1.05 || Math.abs(pq.y) > 1.05) { promptEl.style.display = 'none'; U.promptFor = 0; return; }
+  const key = window.KB ? KB.name(KB.key('interact')) : 'F';
+  setText($('.ik', promptEl), 'ipk', key); setText($('.iv', promptEl), 'ipv', U.interactVerb(e));
+  promptEl.style.display = 'block'; U.promptFor = e.id;
+  // a person's plate already floats over them: the prompt sits just above it
+  promptEl.style.transform = `translate(${((pq.x + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - pq.y) / 2 * innerHeight).toFixed(0)}px) translate(-50%,${e.info.k === 'n' ? '-260%' : '-100%'})`;
+}
+U.interactPrompt = interactPrompt;
 // ---------- floating combat text ----------
 const floats = [];
 U.floatText = function (pos, ent, ev) {
@@ -388,6 +419,9 @@ U.toggle = function (name, force) {
   w.open = open; w.el.style.display = open ? 'block' : 'none';
   openStack = openStack.filter(n => n !== name); if (open) { openStack.push(name); w.refresh(); SFX.play('click'); }
   U.layoutWins(open ? name : null);
+  // 0.72.4: a panel opening frees the cursor (mouse look); closing the last one with a click takes it back
+  if (open && U.placeOf(name) !== 'keep' && window.C && C.lookRelease) C.lookRelease();
+  if (!open && window.C && C.lookResume && !openStack.length) C.lookResume();
   U.tip(null);
 };
 // ---------- 0.72.3 panel layout (after WoW's): people's windows, quests, shops and your own sheets open docked on
@@ -510,7 +544,7 @@ U.fps = function (f, ms, calls, tris, pr) { const b = $('#fpsbox'); if (!b || b.
 U.onTarget = function () { };
 U.nearestInteract = function () {
   let best = null, bd = 8;
-  for (const e of C.ents.values()) { if (!e.s || (e.info.k !== 'n' && e.info.k !== 'o')) continue; const d = Math.hypot(e.x - C.self.x, e.z - C.self.z); if (d < bd) { bd = d; best = e; } }
+  for (const e of C.ents.values()) { if (!e.s || (e.info.k !== 'n' && e.info.k !== 'o') || (e.info.k === 'o' && e.s.on === false) || (e.model && !e.model.visible)) continue; const d = Math.hypot(e.x - C.self.x, e.z - C.self.z); if (d < bd) { bd = d; best = e; } }
   return best;
 };
 U.renderTracker = function () { if (U.tracker) U.tracker(); };

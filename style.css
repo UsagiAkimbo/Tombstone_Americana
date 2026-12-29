@@ -459,3 +459,6 @@ table.binds{width:100%;border-collapse:collapse}table.binds td{padding:2px 4px}t
 .plate.soft .pn{color:#fff;text-decoration:underline;text-decoration-color:rgba(255,224,128,.8)}
 .plate.soft .pb{border-color:rgba(255,224,128,.7)}
 #crosshair.hot{background:#ff6048;width:8px;height:8px;margin:-4px 0 0 -4px}
+/* 0.72.4: the interaction prompt over what F would use */
+#plates .iprompt{position:absolute;left:0;top:0;display:none;white-space:nowrap;font:bold 12px Arial,sans-serif;color:#fff0c8;text-shadow:0 1px 2px #000;background:rgba(20,12,6,.72);border:1px solid rgba(255,210,120,.55);border-radius:4px;padding:2px 7px 2px 3px}
+#plates .iprompt .ik{display:inline-block;min-width:14px;padding:0 4px;margin-right:5px;border:1px solid #e8c880;border-radius:3px;background:#3a2410;color:#ffe2a0;text-align:center;text-transform:uppercase}

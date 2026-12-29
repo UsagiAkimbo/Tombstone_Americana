@@ -110,6 +110,79 @@ const ty = pc ? +pc.style.transform.match(/translate\([^,]+,(-?[0-9.]+)px\)/)[1]
 ok(pc && ty >= 0 && ty < 40, 'standing right in front of someone, their plate is held at the top of the screen instead of vanishing (' + ty + 'px)');
 ok(pc && pc.querySelector('.pq').textContent === '!', 'and their quest mark still shows');
 w.C.ents.delete(64); frame();
+// ---------------- 0.72.4: the problems found live on Dec 29 ----------------
+const drop = (id) => w.C.ents.delete(id);
+// a plate that leaves and comes back must come back with its name (the text cache outlived the plate)
+w.C.self = { x: ox, y: Wd.heightAt(map, ox, oz), z: oz, ry: 0 };
+mkNpc(65, 'nobody_here', 'Silas Plain', ox + 8, oz); look(ox, 8, oz - 30, ox + 15, 1, oz); frame();
+ok(!!plateOf('Silas Plain'), 'a townsman near you is named');
+w.C.ents.get(65).x = ox + 200; w.C.ents.get(65).model.position.x = ox + 200; frame();
+ok(!plateOf('Silas Plain') && !$$('#plates .plate.n').length, 'walk away and his plate goes');
+w.C.ents.get(65).x = ox + 8; w.C.ents.get(65).model.position.x = ox + 8; frame();
+ok(!!plateOf('Silas Plain'), 'come back and his name is there again (it used to come back blank)');
+look(ox, 8, oz + 30, ox, 1, oz + 60); frame(); look(ox, 8, oz - 30, ox + 15, 1, oz); frame();
+ok(!!plateOf('Silas Plain'), 'turn away and back, and his name is still there');
+drop(65); frame();
+mkNpc(66, 'ott_jim', 'Big Jim Coyle', ox + 50, oz); look(ox, 8, oz - 40, ox + 25, 1, oz); frame();
+w.C.ents.get(66).x = ox + 300; w.C.ents.get(66).model.position.x = ox + 300; frame();
+w.C.ents.get(66).x = ox + 50; w.C.ents.get(66).model.position.x = ox + 50; frame();
+ok($$('#plates .plate.n').some(p => p.querySelector('.pq').textContent === '!'), 'a quest giver\'s ! comes back too after he leaves the range and returns');
+drop(66); frame();
+// someone with work inside another building: their mark shows once you are near, not over the roof from afar
+{
+  const bx = (B.inner.x0 + B.inner.x1) / 2, bz = (B.inner.z0 + B.inner.z1) / 2;
+  mkNpc(67, 'ott_jim', 'Big Jim Coyle', bx, bz);
+  const away = (dd) => { w.C.self = { x: bx, y: 0, z: B.inner.z1 + dd, ry: Math.PI }; w.C.self.y = Wd.heightAt(map, w.C.self.x, w.C.self.z); look(bx, w.C.self.y + 9, w.C.self.z + 12, bx, 1, bz); frame(); };
+  away(45);
+  ok(!$$('#plates .plate.n').some(p => p.querySelector('.pq').textContent), 'from 45 yards outside, a quest giver indoors shows no ! over the roof');
+  away(12);
+  ok($$('#plates .plate.n').some(p => p.querySelector('.pq').textContent === '!'), 'near the building, their ! shows');
+  drop(67); frame();
+}
+// a window opening frees the mouse every time, the first time too
+{
+  let freed = 0, resumed = 0; w.C.lookRelease = () => freed++; w.C.lookResume = () => resumed++;
+  U.toggle('rep', true); ok(freed === 1, 'opening a panel frees the cursor (the first time it opens, too)');
+  U.toggle('rep', false); ok(resumed === 1, 'closing the last panel takes the mouse back');
+  U.toggle('rep', true); U.toggle('char', true); U.toggle('char', false); ok(resumed === 1, 'closing one of two panels leaves the cursor free');
+  U.toggle('rep', false); w.C.lookRelease = null; w.C.lookResume = null;
+}
+// the interaction prompt over what F would use
+{
+  w.C.self = { x: ox, y: Wd.heightAt(map, ox, oz), z: oz, ry: 0 }; look(ox, 6, oz - 12, ox, 1, oz + 4);
+  const P = () => $('#plates .iprompt'), shown = () => !!P() && P().style.display === 'block', verb = () => P().querySelector('.iv').textContent, keyc = () => P().querySelector('.ik').textContent;
+  const mk = (id, info, s, dx, h) => { const m = new T.Object3D(); m.position.set(ox + (dx || 0), 0, oz + 3); m.visible = true; m.userData.h = h || 1; w.C.ents.set(id, { id, x: ox + (dx || 0), y: Wd.heightAt(map, ox, oz + 3), z: oz + 3, s: Object.assign({ f: 0, h: 1, H: 1, l: 3 }, s), info, model: m }); };
+  frame(); ok(!shown(), 'with nothing in reach there is no prompt');
+  mk(70, { k: 'm', ty: 'rat', n: 'Canal Rat' }, { f: 1 | 256, h: 0 }); frame();
+  ok(shown() && verb() === 'Loot' && /^f$/i.test(keyc()), 'a body you can loot shows "F Loot" over it');
+  drop(70);
+  mk(71, { k: 'o', ty: 'copper', n: 'Copper Vein' }, { on: true }); frame();
+  ok(shown() && verb() === 'Mine', 'an ore vein shows "F Mine"');
+  w.C.ents.get(71).s.on = false; frame();
+  ok(!shown(), 'a vein already mined shows nothing');
+  drop(71);
+  mk(72, { k: 'o', ty: 'sage', n: 'Desert Sage' }, { on: true }); frame();
+  ok(shown() && verb() === 'Gather', 'a plant shows "F Gather"');
+  drop(72);
+  mk(73, { k: 'o', ty: 'fire', n: 'Cookfire' }, { on: true }); frame(); ok(shown() && verb() === 'Cook', 'a cookfire shows "F Cook"'); drop(73);
+  mk(74, { k: 'o', ty: 'fishpool', n: 'School of Fish' }, { on: true }); frame(); ok(shown() && verb() === 'Fish', 'a school of fish shows "F Fish"'); drop(74);
+  mk(75, { k: 'n', ty: 'nobody_here', n: 'Silas Plain' }, {}, 0, 1.9); frame(); ok(shown() && verb() === 'Talk', 'a person in reach shows "F Talk"'); drop(75);
+  frame(); ok(!shown(), 'and the prompt goes when nothing is in reach');
+}
+// the aim pose wears off on the new character models
+{
+  const H = w.eval('GFX').humanAnimate;
+  ok(typeof H === 'function', 'the character animation is loaded');
+  const stub = () => ({ reset() { return this; }, play() { return this; }, stop() { }, setEffectiveWeight() { }, crossFadeFrom() { }, timeScale: 1, getClip: () => ({ duration: 0.4 }) });
+  const acts = new Proxy({}, { get: (o, k) => (o[k] || (o[k] = stub())) });
+  const rig = new Proxy({}, { get: (o, k) => (o[k] || (o[k] = { rotation: { x: 0, y: 0, z: 0, set(a, b, c) { this.x = a; this.y = b; this.z = c; } } })) });
+  const m = { position: new T.Vector3(), userData: { human: { act: acts, cur: {}, mixer: { update() { } }, rig, bones: {}, R: { restQ: {} }, inner: { position: { y: 0 } }, mat: { userData: { uMove: { value: 0 } } }, spd: 0, acc: 0, wclip: 'pistol' }, body: { position: { y: 0 } } } };
+  const st = { ranged: true, aim: 1.5, atk: 1 };
+  let shooting = 0;
+  for (let i = 0; i < 60 * 6; i++) { H(m, st, 1 / 60); if (m.userData.human.cur.U === 'U_pistol') shooting = i; }
+  ok(st.aim === 0 && shooting < 60 * 4, 'after the last shot the gun comes down within a few seconds (last aimed frame ' + shooting + ' of 360)');
+  ok(m.userData.human.cur.U === 'U_idle', 'and the rider stands at ease again');
+}
 const css = fs.readFileSync(base + '/style.css', 'utf8');
 ok(/\.plate\.noname \.pn/.test(css) && /\.plate\.soft/.test(css) && /#crosshair\.hot/.test(css), 'the styles for a mark without a name, the soft target and the red crosshair are there');
 ok(!errors.length, 'no errors' + (errors.length ? ': ' + errors.join(' | ') : ''));

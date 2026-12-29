@@ -116,6 +116,13 @@ const settle = () => new Promise(r => setTimeout(r, 0));
   win.style.display = 'none'; await settle();
   key('keydown', 'w'); key('keyup', 'w');
   ok(locked === cv, 'once the window is shut, a movement key takes the mouse back');
+  // 0.72.4: a window's first opening (no style yet) frees the cursor too; this is what the game's windows do the first time
+  key('keydown', 'w'); key('keyup', 'w');
+  ok(locked === cv, 'back in mouse look before a new window opens');
+  const fresh = doc.createElement('div'); fresh.className = 'win'; doc.getElementById('wins').append(fresh); await settle();
+  fresh.style.display = 'block'; await settle();
+  ok(locked === null, 'a window opening for the very first time frees the cursor (it used to be missed)');
+  fresh.style.display = 'none'; await settle();
   // typing in chat never captures
   doc.exitPointerLock(); typing = true; key('keydown', 'w'); typing = false;
   ok(locked === null, 'typing in chat never captures the mouse');

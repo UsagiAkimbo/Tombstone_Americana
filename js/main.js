@@ -260,6 +260,8 @@ function bindInput() {
   const lock = () => { if (!C.camCfg.look || document.pointerLockElement || !cv.requestPointerLock) return; try { const pr = cv.requestPointerLock(); if (pr && pr.catch) pr.catch(() => { }); } catch (er) { } };
   const unlock = () => { if (document.pointerLockElement === cv) document.exitPointerLock(); };
   C.lookCapture = lock; C.lookRelease = unlock;
+  // 0.72.4: shutting the last panel takes the mouse back (only works when a click or key shut it, the browser's rule), unless Alt freed it
+  C.lookResume = () => { if (ML.want && !ML.altFree && !UI.typing() && !winOpen()) lock(); };
   ML.cross = document.createElement('div'); ML.cross.id = 'crosshair'; document.body.append(ML.cross);
   ML.hint = document.createElement('div'); ML.hint.id = 'lookhint'; ML.hint.textContent = 'Click the world for mouse look. Alt frees the cursor.'; document.body.append(ML.hint);
   const showHint = () => {
@@ -275,7 +277,7 @@ function bindInput() {
   });
   // a window opening frees the cursor so you can use it (only on the moment it opens, so a click on the world still captures)
   { const wins = $('#wins'); if (wins && window.MutationObserver) new MutationObserver((ms) => {
-      for (const m of ms) { const t = m.target; if (t.classList && t.classList.contains('win') && t.style.display === 'block' && m.oldValue && m.oldValue.indexOf('display: block') < 0) { unlock(); break; }
+      for (const m of ms) { const t = m.target; if (t.classList && t.classList.contains('win') && t.style.display === 'block' && (!m.oldValue || m.oldValue.indexOf('display: block') < 0)) { unlock(); break; }   // 0.72.4: a window's first opening has no old style at all
         if (m.type === 'childList') for (const n of m.addedNodes) if (n.classList && n.classList.contains('win') && n.style.display === 'block') { unlock(); break; } }
       showHint();
     }).observe(wins, { attributes: true, attributeFilter: ['style'], attributeOldValue: true, subtree: true, childList: true }); }

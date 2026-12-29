@@ -449,6 +449,7 @@ G.humanAnimate = function (m, st, dt) {
   body.position.y = 0; H.inner.position.y = 0;
   const mounted = !!m.userData.mount, moving = st.moving || H.spd > 0.6;
   const atkNow = st.atk || 0; st.atk = Math.max(0, atkNow - dt * 3.5);
+  if (st.aim) st.aim = Math.max(0, st.aim - dt * 0.6);   // 0.72.4: the gun comes down about two seconds after the last shot (this never counted down, so the aim pose looped for good)
   let lo = 'idle', up = 'idle';
   if (st.dead) { lo = up = 'death'; H.one = null; }
   else {
