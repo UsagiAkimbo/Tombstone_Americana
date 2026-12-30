@@ -183,6 +183,51 @@ drop(66); frame();
   ok(st.aim === 0 && shooting < 60 * 4, 'after the last shot the gun comes down within a few seconds (last aimed frame ' + shooting + ' of 360)');
   ok(m.userData.human.cur.U === 'U_idle', 'and the rider stands at ease again');
 }
+// ---------------- 0.72.5: selling ends when the shop window closes (found live Dec 30) ----------------
+{
+  const hat = Wd.NPCS.find(n => n.id === 'ott_store');
+  w.C.self = { x: hat.x, y: Wd.heightAt(map, hat.x, hat.z), z: hat.z + 2, ry: Math.PI };
+  mkNpc(80, 'ott_store', hat.n, hat.x, hat.z);
+  const gear = D.makeItem(D.rng(9), 2, 1, 'feet', 'gunslinger');
+  w.C.me.bags = [gear];
+  const sends = []; w.C.send = (m) => sends.push(m);
+  w.EXTRA_EVENTS.dlg({ id: 80, ty: 'ott_store' });
+  let browse = $$('#wins .win button').find(b => b.style && /Browse the goods/.test(b.textContent) && b.closest('.win').style.display === 'block');
+  if (!browse) { const back = $$('#wins .win button').find(b => /^Back$/.test(b.textContent) && b.closest('.win').style.display === 'block'); if (back) back.click(); browse = $$('#wins .win button').find(b => /Browse the goods/.test(b.textContent) && b.closest('.win').style.display === 'block'); }
+  ok(!!browse, 'Hattie Pruett offers her goods');
+  browse.click();
+  const bagCell = () => $$('#wins .win').find(b => b.style.display === 'block' && /click to equip/.test(b.textContent)).querySelector('.grid .cell');
+  ok(U.isOpen('vendor') && U.isOpen('bags'), 'her shop and your bags open');
+  sends.length = 0; bagCell().click();
+  ok(sends.some(m => m.c === 'sell'), 'with her shop open, clicking a bag item sells it');
+  { const t = $$('#wins .win').find(x => x.style.display === 'block' && x.querySelector('.wtt') && /Hattie/.test(x.querySelector('.wtt').textContent));
+    ok(!!t, 'the shop window carries her name, not the Pettigrew Mercantile\'s'); }
+  w.C.me.bags = [gear, { k: 'bag', sz: 4, n: 'Small Saddlebag', v: 100 }]; U.refresh('bags');
+  sends.length = 0; $$('#wins .win').find(x => x.style.display === 'block' && /click to equip/.test(x.textContent)).querySelectorAll('.grid .cell')[1].click();
+  ok(sends.some(m => m.c === 'equipBag' && m.i === 1) && !sends.some(m => m.c === 'sell'), 'with her shop open, clicking a saddlebag you bought puts it on (a right-click sells it)');
+  w.C.me.bags = [gear]; U.refresh('bags');
+  // close the shop with its close button and stay right where you are
+  const shopWin = $$('#wins .win').find(b => b.style.display === 'block' && b.querySelector('.wtt') && /Mercantile|Pruett|General/.test(b.querySelector('.wtt').textContent) && !/click to equip/.test(b.textContent));
+  ok(!!shopWin, 'the shop window is on screen');
+  shopWin.querySelector('.wt .x').click();
+  frame();
+  ok(!U.isOpen('vendor'), 'the close button shuts her shop');
+  sends.length = 0; if (!U.isOpen('bags')) U.toggle('bags', true); bagCell().click();
+  ok(!sends.some(m => m.c === 'sell') && sends.some(m => m.c === 'equip'), 'with the shop shut, clicking a bag item equips it (it used to sell it)');
+  const ev = new w.MouseEvent('contextmenu', { bubbles: true, cancelable: true }); sends.length = 0; bagCell().dispatchEvent(ev);
+  ok(!sends.some(m => m.c === 'sell'), 'and a right-click on it doesn\'t sell it either');
+  ok(!/or to sell/.test($$('#wins .win').find(b => b.style.display === 'block' && /click to equip/.test(b.textContent)).textContent), 'the bags no longer say a click sells');
+  // Esc closes the shop the same way
+  w.EXTRA_EVENTS.dlg({ id: 80, ty: 'ott_store' });
+  let b2 = $$('#wins .win button').find(b => /Browse the goods/.test(b.textContent) && b.closest('.win').style.display === 'block');
+  if (!b2) { const back = $$('#wins .win button').find(b => /^Back$/.test(b.textContent) && b.closest('.win').style.display === 'block'); if (back) back.click(); b2 = $$('#wins .win button').find(b => /Browse the goods/.test(b.textContent) && b.closest('.win').style.display === 'block'); }
+  b2.click(); U.toggle('bags', false);
+  ok(U.isOpen('vendor'), 'open her shop again');
+  U.closeTop(); frame();
+  sends.length = 0; U.toggle('bags', true); bagCell().click();
+  ok(sends.some(m => m.c === 'equip') && !sends.some(m => m.c === 'sell'), 'close it with Esc and a bag click equips again');
+  U.toggle('bags', false); w.C.ents.delete(80); w.C.me.bags = []; w.C.send = (m) => sent.push(m); frame();
+}
 const css = fs.readFileSync(base + '/style.css', 'utf8');
 ok(/\.plate\.noname \.pn/.test(css) && /\.plate\.soft/.test(css) && /#crosshair\.hot/.test(css), 'the styles for a mark without a name, the soft target and the red crosshair are there');
 ok(!errors.length, 'no errors' + (errors.length ? ': ' + errors.join(' | ') : ''));

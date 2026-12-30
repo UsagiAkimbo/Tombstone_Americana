@@ -51,6 +51,7 @@ U.extraWin = function (name) {
   }, 380);
   if (name === 'dlg') U.win('dlg', '', null, (o) => renderDlg(o), 380);
   if (name === 'vendor') U.win('vendor', 'Pettigrew Mercantile', null, (o) => {
+    { const n = dlgNpc && W.NPCS.find(x => x.id === dlgNpc.ty), t = o.el.querySelector('.wtt'); if (t) t.textContent = n ? n.n + (n.t ? ' · ' + n.t : '') : 'Pettigrew Mercantile'; }   // 0.72.5: whose shop this is
     const disc = D.repDiscount && C.me.rep ? D.repDiscount(C.me.rep.saltlick || 0) : 0, pr = (c) => D.money(c - Math.floor(c * disc));
     o.body.innerHTML = `<div class="dim">${D.money(C.me.$)} · Click items in your bags to sell them.${disc ? ' · Township discount ' + Math.round(disc * 100) + '%' : ''}</div>`;
     for (const k in D.CONSUMABLES) {
@@ -167,7 +168,7 @@ U.frame = function (dt) {
   if (!C.me || !C.self) return;
   for (const e of C.ents.values()) if (e.info && e.info.k === 'o' && e.model) e.model.visible = !!(e.s && e.s.on);
   if (dlgNpc) { const e = C.ents.get(dlgNpc.id); const open = (U._wins && U._wins.dlg && U._wins.dlg.open); if (!e || Math.hypot(e.x - C.self.x, e.z - C.self.z) > 12) { dlgNpc = null; U.toggle('dlg', false); U.toggle('vendor', false); U.vendorOpen = false; } }
-  if (U.vendorOpen && !dlgNpc) { U.vendorOpen = false; U.toggle('vendor', false); }
+  if (U.vendorOpen && (!dlgNpc || !(U.isOpen('vendor') || U.isOpen('shop')))) { U.vendorOpen = false; U.toggle('vendor', false); if (U.isOpen('bags')) U.refresh('bags'); }   // 0.72.5: a closed shop window ends selling
 };
 // keep the dialog in step with quest changes
 const baseOnMe = U.onMe;

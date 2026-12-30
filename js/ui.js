@@ -411,13 +411,17 @@ function win(name, title, build, refresh, w) {
   const t = $('.wt', box); t.onmousedown = (e) => { if (e.target.closest && e.target.closest('.x')) return; o.dragged = true; const z = U.uiScale || 1, cs = getComputedStyle(box), l0 = parseFloat(cs.left) || box.offsetLeft, t0 = parseFloat(cs.top) || box.offsetTop, sx = e.clientX, sy = e.clientY; const mv = (ev) => { box.style.left = l0 + (ev.clientX - sx) / z + 'px'; box.style.top = t0 + (ev.clientY - sy) / z + 'px'; }; const up = () => { removeEventListener('mousemove', mv); removeEventListener('mouseup', up); }; addEventListener('mousemove', mv); addEventListener('mouseup', up); };
   return o;
 }
-U.win = win; U.isOpen = (n) => !!(windows[n] && windows[n].open); U.refresh = (n) => { if (windows[n]) windows[n].refresh(); };
+U.win = win; U.isOpen = (n) => !!(windows[n] && windows[n].open);
+// 0.72.5: a bag click sells only while a merchant's window is really open (the flag outlived a closed shop window,
+// so after closing the shop every bag click sold the item instead of equipping it)
+U.selling = () => !!U.vendorOpen && (U.isOpen('vendor') || U.isOpen('shop')); U.refresh = (n) => { if (windows[n]) windows[n].refresh(); };
 U.toggle = function (name, force) {
   if (!windows[name]) makeWin(name);
   const w = windows[name]; if (!w) return;
   const open = force == null ? !w.open : force;
   w.open = open; w.el.style.display = open ? 'block' : 'none';
   openStack = openStack.filter(n => n !== name); if (open) { openStack.push(name); w.refresh(); SFX.play('click'); }
+  if (!open && (name === 'vendor' || name === 'shop') && U.vendorOpen && !U.isOpen(name === 'vendor' ? 'shop' : 'vendor')) { U.vendorOpen = false; if (U.isOpen('bags')) U.refresh('bags'); }
   U.layoutWins(open ? name : null);
   // 0.72.4: a panel opening frees the cursor (mouse look); closing the last one with a click takes it back
   if (open && U.placeOf(name) !== 'keep' && window.C && C.lookRelease) C.lookRelease();
@@ -460,7 +464,7 @@ function makeWin(name) {
     }
   }, 300);
   if (name === 'bags') win('bags', 'Bags', null, (o) => {
-    const me = C.me, cap = me.cap || 20; o.body.innerHTML = `<div class="dim">${D.money(me.$)} · ${me.bags.length} / ${cap} · click to equip or use${U.vendorOpen ? ', or to sell' : U.bankOpen ? ', or to store in the vault' : ''}</div><div class="bagslots"></div><div class="grid"></div>`;
+    const me = C.me, cap = me.cap || 20; o.body.innerHTML = `<div class="dim">${D.money(me.$)} · ${me.bags.length} / ${cap} · click to equip or use${U.selling() ? ', or to sell' : U.bankOpen ? ', or to store in the vault' : ''}</div><div class="bagslots"></div><div class="grid"></div>`;
     const bs = $('.bagslots', o.body);
     if (me.bagsEq) me.bagsEq.forEach((b, s) => { const c = el('div', 'cell bs', b ? `<span>${U.itemIcon(Object.assign({ k: 'bag' }, b))}</span><small>${b.sz}</small>` : '<span class="dim">·</span>'); if (b) { c.title = b.n + ' (click to take off)'; c.onclick = () => C.send({ c: 'unequipBag', s }); } else c.title = 'Empty bag slot'; bs.append(c); });
     const g = $('.grid', o.body);
@@ -470,8 +474,8 @@ function makeWin(name) {
       if (it) {
         c.style.borderColor = U.itemCol(it);
         c.onmouseenter = (e) => U.tip(U.itemTip(it, true), e); c.onmouseleave = () => U.tip(null);
-        c.onclick = () => { U.tip(null); if (U.bankOpen) C.send({ c: 'deposit', i }); else if (U.vendorOpen && it.k !== 'con') C.send({ c: 'sell', i }); else if (it.k === 'gear') C.send({ c: 'equip', i }); else if (it.k === 'bag') C.send({ c: 'equipBag', i }); else if (it.k === 'con') C.cast(it.id); else if (U.itemClick) U.itemClick(it, i); };
-        c.oncontextmenu = (e) => { e.preventDefault(); if (U.vendorOpen) C.send({ c: 'sell', i }); };
+        c.onclick = () => { U.tip(null); if (U.bankOpen) C.send({ c: 'deposit', i }); else if (U.selling() && it.k !== 'con' && it.k !== 'bag') C.send({ c: 'sell', i }); else if (it.k === 'gear') C.send({ c: 'equip', i }); else if (it.k === 'bag') C.send({ c: 'equipBag', i }); else if (it.k === 'con') C.cast(it.id); else if (U.itemClick) U.itemClick(it, i); };
+        c.oncontextmenu = (e) => { e.preventDefault(); if (U.selling()) C.send({ c: 'sell', i }); };
       }
       g.append(c);
     }

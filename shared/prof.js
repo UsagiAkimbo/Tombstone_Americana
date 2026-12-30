@@ -228,12 +228,14 @@ CMD.withdraw = function (w, p, m) {
   if (ch.bags.length >= w.cap(p)) return w.msg(p.id, 'Your bags are full.', 'err');
   ch.bags.push(it); ch.bank.splice(m.i, 1);
 };
-// the Mercantile also sells a small saddlebag
+// every merchant also sells a small saddlebag (0.72.5: it used to sell only at the Pettigrew Mercantile, though every
+// merchant's window offered it, so a bag bought anywhere else silently never arrived)
+const anyVendorNear = (w, p) => { for (const e of w.npcsAt(p)) if (e.kind === 'npc' && e.npc && e.npc.vendor && w.same(e, p) && d2(e, p) < 12 * 12) return true; return npcNear(w, p, 'hob'); };
 const baseBuy = CMD.buy;
 CMD.buy = function (w, p, m) {
   if (m.it !== 'bag4') { if (D.CONSUMABLES[m.it] && D.CONSUMABLES[m.it].craft) return; return baseBuy(w, p, m); }
-  if (!npcNear(w, p, 'hob')) return; if (p.ch.money < 400) return w.msg(p.id, 'You can\'t afford that.', 'err');
-  if (!w.give(p, { k: 'bag', sz: 4, n: D.BAGS[4], v: 100 }, true)) return; p.ch.money -= 400; w.ev({ e: 'loot', to: p.id, txt: 'You buy a Small Saddlebag.', q: -1 });
+  if (!anyVendorNear(w, p)) return w.msg(p.id, 'Nobody here sells saddlebags.', 'err'); if (p.ch.money < 400) return w.msg(p.id, 'You can\'t afford that.', 'err');
+  if (!w.give(p, { k: 'bag', sz: 4, n: D.BAGS[4], v: 100 }, true)) return w.msg(p.id, 'Your bags are full.', 'err'); p.ch.money -= 400; w.ev({ e: 'loot', to: p.id, txt: 'You buy a Small Saddlebag.', q: -1 });
 };
 
 const P = { ensure, countMat };
